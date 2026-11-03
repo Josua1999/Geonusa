@@ -86,5 +86,8 @@ class DatabaseSeeder extends Seeder
 
         // 4. Authentic Verified WKP Dataset
         $this->call(WkpSeeder::class);
+
+        // 5. Data Intelligence Portfolio (Fields, Wells, PLTP, Infrastructure, Datasets, Research)
+        $this->call(DataIntelligenceSeeder::class);
     }
 }

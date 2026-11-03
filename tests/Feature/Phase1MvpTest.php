@@ -197,3 +197,4 @@ test('admin can toggle wkp publication status', function () {
         'auditable_id' => $wkp->id,
     ]);
 });
+

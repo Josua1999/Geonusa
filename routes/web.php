@@ -1,10 +1,16 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\GeospatialController as AdminGeospatialController;
 use App\Http\Controllers\Admin\WkpController as AdminWkpController;
 use App\Http\Controllers\AtlasController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\DatasetController;
+use App\Http\Controllers\FieldController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PowerPlantController;
+use App\Http\Controllers\ResearchController;
+use App\Http\Controllers\WellController;
 use App\Http\Controllers\WkpController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -15,20 +21,36 @@ use Inertia\Inertia;
 |--------------------------------------------------------------------------
 */
 
-// Public Website
+// Public Website & Core Intelligence Explorers
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/atlas', [AtlasController::class, 'index'])->name('atlas');
+
+// WKP Intelligence
 Route::get('/wkp', [WkpController::class, 'index'])->name('wkp.index');
 Route::get('/wkp/{slug}', [WkpController::class, 'show'])->name('wkp.show');
 
-Route::get('/data', function () {
-    return Inertia::render('Public/DataExplorer');
-})->name('data.index');
+// Fields Explorer
+Route::get('/fields', [FieldController::class, 'index'])->name('fields.index');
+Route::get('/fields/{slug}', [FieldController::class, 'show'])->name('fields.show');
 
-Route::get('/research', function () {
-    return Inertia::render('Public/Research');
-})->name('research.index');
+// Wells Explorer
+Route::get('/wells', [WellController::class, 'index'])->name('wells.index');
+Route::get('/wells/{id}', [WellController::class, 'show'])->name('wells.show');
 
+// Power Plants Explorer
+Route::get('/power-plants', [PowerPlantController::class, 'index'])->name('power-plants.index');
+Route::get('/power-plants/{slug}', [PowerPlantController::class, 'show'])->name('power-plants.show');
+
+// Datasets Explorer
+Route::get('/data', [DatasetController::class, 'index'])->name('data.index');
+Route::get('/data/{slug}', [DatasetController::class, 'show'])->name('data.show');
+Route::get('/data/{dataset:id}/download', [DatasetController::class, 'download'])->name('data.download');
+
+// Research & Publications Repository
+Route::get('/research', [ResearchController::class, 'index'])->name('research.index');
+Route::get('/research/{slug}', [ResearchController::class, 'show'])->name('research.show');
+
+// Academy & Expedition
 Route::get('/academy', function () {
     return Inertia::render('Public/Academy');
 })->name('academy.index');
@@ -64,7 +86,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/wkp/{wkp:id}', [AdminWkpController::class, 'destroy'])->name('wkp.destroy');
     Route::post('/wkp/{wkp:id}/toggle-publish', [AdminWkpController::class, 'togglePublish'])->name('wkp.toggle-publish');
 
-    // Placeholders for related administrative entities
+    // Geospatial Layer Management
+    Route::get('/geospatial', [AdminGeospatialController::class, 'index'])->name('geospatial.index');
+    Route::post('/geospatial/validate', [AdminGeospatialController::class, 'validateGeometry'])->name('geospatial.validate');
+
+    // Placeholders for related entities
     Route::get('/fields', function () {
         return Inertia::render('Admin/Fields/Index');
     })->name('fields.index');
@@ -76,10 +102,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/power-plants', function () {
         return Inertia::render('Admin/PowerPlants/Index');
     })->name('power-plants.index');
-
-    Route::get('/geospatial', function () {
-        return Inertia::render('Admin/Geospatial/Index');
-    })->name('geospatial.index');
 
     Route::get('/datasets', function () {
         return Inertia::render('Admin/Datasets/Index');

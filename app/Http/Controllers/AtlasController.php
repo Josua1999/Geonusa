@@ -156,3 +156,4 @@ class AtlasController extends Controller
         ]);
     }
 }
+

@@ -214,3 +214,4 @@ class WkpController extends Controller
         return redirect()->route('admin.wkp.index')->with('success', "WKP {$wkp->name} berhasil dihapus.");
     }
 }
+
