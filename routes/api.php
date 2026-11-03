@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AtlasController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,9 +14,6 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->group(function () {
-    // Public endpoints — Phase 1
-    // Route::get('/wkp', ...);
-    // Route::get('/wkp/{slug}', ...);
-    // Route::get('/atlas/wkp', ...);
+    // Atlas Geospatial Endpoints
+    Route::get('/atlas/wkp', [AtlasController::class, 'geojson']);
 });
-

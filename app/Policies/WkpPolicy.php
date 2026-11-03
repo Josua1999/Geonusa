@@ -60,3 +60,4 @@ class WkpPolicy
         return $user->isAdmin();
     }
 }
+

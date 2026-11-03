@@ -26,3 +26,4 @@ import GNEmptyState from '@/Components/UI/GNEmptyState.vue'
     </div>
   </PublicLayout>
 </template>
+

@@ -373,3 +373,4 @@ const intelligenceCategories = [
     </section>
   </PublicLayout>
 </template>
+

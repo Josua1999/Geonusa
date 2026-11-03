@@ -22,3 +22,4 @@ import GNEmptyState from '@/Components/UI/GNEmptyState.vue'
     </div>
   </AdminLayout>
 </template>
+

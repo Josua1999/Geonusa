@@ -101,3 +101,4 @@ test('user can login and logout', function () {
     $logoutResponse->assertRedirect('/');
     $this->assertGuest();
 });
+

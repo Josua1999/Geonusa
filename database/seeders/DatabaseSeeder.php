@@ -83,5 +83,8 @@ class DatabaseSeeder extends Seeder
                 $source
             );
         }
+
+        // 4. Authentic Verified WKP Dataset
+        $this->call(WkpSeeder::class);
     }
 }

@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\WkpController as AdminWkpController;
+use App\Http\Controllers\AtlasController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\WkpController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -14,24 +17,9 @@ use Inertia\Inertia;
 
 // Public Website
 Route::get('/', [HomeController::class, 'index'])->name('home');
-
-Route::get('/atlas', function () {
-    return Inertia::render('Public/Atlas', [
-        'title' => 'Geothermal Atlas Indonesia',
-    ]);
-})->name('atlas');
-
-Route::get('/wkp', function () {
-    return Inertia::render('Public/WkpDirectory', [
-        'title' => 'WKP Directory',
-    ]);
-})->name('wkp.index');
-
-Route::get('/wkp/{slug}', function ($slug) {
-    return Inertia::render('Public/WkpDetail', [
-        'slug' => $slug,
-    ]);
-})->name('wkp.show');
+Route::get('/atlas', [AtlasController::class, 'index'])->name('atlas');
+Route::get('/wkp', [WkpController::class, 'index'])->name('wkp.index');
+Route::get('/wkp/{slug}', [WkpController::class, 'show'])->name('wkp.show');
 
 Route::get('/data', function () {
     return Inertia::render('Public/DataExplorer');
@@ -63,14 +51,20 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-// Administrative Dashboard
+// Administrative Control Center
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/wkp', function () {
-        return Inertia::render('Admin/Wkp/Index');
-    })->name('wkp.index');
+    // WKP Management
+    Route::get('/wkp', [AdminWkpController::class, 'index'])->name('wkp.index');
+    Route::get('/wkp/create', [AdminWkpController::class, 'create'])->name('wkp.create');
+    Route::post('/wkp', [AdminWkpController::class, 'store'])->name('wkp.store');
+    Route::get('/wkp/{wkp:id}/edit', [AdminWkpController::class, 'edit'])->name('wkp.edit');
+    Route::put('/wkp/{wkp:id}', [AdminWkpController::class, 'update'])->name('wkp.update');
+    Route::delete('/wkp/{wkp:id}', [AdminWkpController::class, 'destroy'])->name('wkp.destroy');
+    Route::post('/wkp/{wkp:id}/toggle-publish', [AdminWkpController::class, 'togglePublish'])->name('wkp.toggle-publish');
 
+    // Placeholders for related administrative entities
     Route::get('/fields', function () {
         return Inertia::render('Admin/Fields/Index');
     })->name('fields.index');
