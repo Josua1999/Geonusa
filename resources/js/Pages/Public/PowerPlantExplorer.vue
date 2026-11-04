@@ -184,3 +184,4 @@ watch([type, status, sort], applyFilters)
     </div>
   </PublicLayout>
 </template>
+

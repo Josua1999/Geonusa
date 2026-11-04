@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AcademyModule;
 use App\Models\Dataset;
+use App\Models\Expedition;
 use App\Models\GeothermalField;
 use App\Models\GeothermalWell;
+use App\Models\NewsArticle;
 use App\Models\PowerPlant;
 use App\Models\ResearchPublication;
 use App\Models\Wkp;
@@ -37,9 +40,16 @@ class HomeController extends Controller
             ->take(6)
             ->get();
 
+        $latestNews = NewsArticle::orderBy('published_at', 'desc')->take(3)->get();
+        $academyModules = AcademyModule::where('published', true)->orderBy('order_num')->take(3)->get();
+        $expeditions = Expedition::with('stops')->orderBy('start_date', 'desc')->take(2)->get();
+
         return Inertia::render('Public/Home', [
             'stats' => $stats,
             'featuredWkps' => $featuredWkps,
+            'latestNews' => $latestNews,
+            'academyModules' => $academyModules,
+            'expeditions' => $expeditions,
         ]);
     }
 }

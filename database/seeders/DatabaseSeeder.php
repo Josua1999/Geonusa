@@ -89,5 +89,8 @@ class DatabaseSeeder extends Seeder
 
         // 5. Data Intelligence Portfolio (Fields, Wells, PLTP, Infrastructure, Datasets, Research)
         $this->call(DataIntelligenceSeeder::class);
+
+        // 6. Knowledge Platform (Academy, Expeditions, Organizations, Researchers)
+        $this->call(KnowledgePlatformSeeder::class);
     }
 }

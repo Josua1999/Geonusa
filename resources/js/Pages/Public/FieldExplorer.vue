@@ -148,3 +148,4 @@ watch([wkp, type], applyFilters)
     </div>
   </PublicLayout>
 </template>
+

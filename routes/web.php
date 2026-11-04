@@ -1,15 +1,21 @@
 <?php
 
+use App\Http\Controllers\AcademyController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\GeospatialController as AdminGeospatialController;
 use App\Http\Controllers\Admin\WkpController as AdminWkpController;
 use App\Http\Controllers\AtlasController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DatasetController;
+use App\Http\Controllers\ExpeditionController;
 use App\Http\Controllers\FieldController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NewsController;
+use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PowerPlantController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ResearchController;
+use App\Http\Controllers\ResearcherController;
 use App\Http\Controllers\WellController;
 use App\Http\Controllers\WkpController;
 use Illuminate\Support\Facades\Route;
@@ -50,18 +56,37 @@ Route::get('/data/{dataset:id}/download', [DatasetController::class, 'download']
 Route::get('/research', [ResearchController::class, 'index'])->name('research.index');
 Route::get('/research/{slug}', [ResearchController::class, 'show'])->name('research.show');
 
-// Academy & Expedition
-Route::get('/academy', function () {
-    return Inertia::render('Public/Academy');
-})->name('academy.index');
+// Geothermal Academy
+Route::get('/academy', [AcademyController::class, 'index'])->name('academy.index');
+Route::get('/academy/{academyModule:slug}', [AcademyController::class, 'show'])->name('academy.show');
 
-Route::get('/expedition', function () {
-    return Inertia::render('Public/Expedition');
-})->name('expedition.index');
+// Nusantara Expeditions
+Route::get('/expedition', [ExpeditionController::class, 'index'])->name('expedition.index');
+Route::get('/expedition/{expedition:slug}', [ExpeditionController::class, 'show'])->name('expedition.show');
+
+// Organizations Directory
+Route::get('/organizations', [OrganizationController::class, 'index'])->name('organizations.index');
+Route::get('/organizations/{organization:slug}', [OrganizationController::class, 'show'])->name('organizations.show');
+
+// Researcher Profiles
+Route::get('/researchers', [ResearcherController::class, 'index'])->name('researchers.index');
+Route::get('/researchers/{researcherProfile:slug}', [ResearcherController::class, 'show'])->name('researchers.show');
+
+// Geothermal Projects
+Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+Route::get('/projects/{geothermalProject:slug}', [ProjectController::class, 'show'])->name('projects.show');
+
+// News & Updates
+Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+Route::get('/news/{newsArticle:slug}', [NewsController::class, 'show'])->name('news.show');
 
 Route::get('/about', function () {
     return Inertia::render('Public/About');
 })->name('about');
+
+Route::get('/contact', function () {
+    return Inertia::render('Public/Contact');
+})->name('contact');
 
 // Authentication Routes
 Route::middleware('guest')->group(function () {

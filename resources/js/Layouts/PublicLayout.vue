@@ -9,11 +9,13 @@ const mobileMenuOpen = ref(false)
 const navigation = [
   { name: 'Atlas', href: '/atlas' },
   { name: 'WKP Directory', href: '/wkp' },
-  { name: 'Data Intelligence', href: '/data' },
+  { name: 'Projects', href: '/projects' },
+  { name: 'Data', href: '/data' },
   { name: 'Research', href: '/research' },
   { name: 'Academy', href: '/academy' },
   { name: 'Expedition', href: '/expedition' },
-  { name: 'About', href: '/about' },
+  { name: 'News', href: '/news' },
+  { name: 'Organizations', href: '/organizations' },
 ]
 </script>
 
@@ -161,18 +163,25 @@ const navigation = [
             <h4 class="text-xs font-semibold text-gn-text uppercase tracking-wider mb-3">Intelligence</h4>
             <ul class="space-y-2 text-xs text-gn-text-secondary">
               <li><Link href="/atlas" class="hover:text-gn-deep-forest">Geothermal Atlas</Link></li>
-              <li><Link href="/wkp" class="hover:text-gn-deep-forest">WKP Explorer</Link></li>
+              <li><Link href="/wkp" class="hover:text-gn-deep-forest">WKP Directory</Link></li>
+              <li><Link href="/projects" class="hover:text-gn-deep-forest">Projects Pipeline</Link></li>
+              <li><Link href="/fields" class="hover:text-gn-deep-forest">Geothermal Fields</Link></li>
+              <li><Link href="/wells" class="hover:text-gn-deep-forest">Deep Wells Explorer</Link></li>
+              <li><Link href="/power-plants" class="hover:text-gn-deep-forest">Power Plants (PLTP)</Link></li>
               <li><Link href="/data" class="hover:text-gn-deep-forest">Geospatial Datasets</Link></li>
               <li><Link href="/research" class="hover:text-gn-deep-forest">Scientific Repository</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 class="text-xs font-semibold text-gn-text uppercase tracking-wider mb-3">Institute</h4>
+            <h4 class="text-xs font-semibold text-gn-text uppercase tracking-wider mb-3">Institute & Knowledge</h4>
             <ul class="space-y-2 text-xs text-gn-text-secondary">
               <li><Link href="/about" class="hover:text-gn-deep-forest">About GEONUSA</Link></li>
               <li><Link href="/academy" class="hover:text-gn-deep-forest">Geothermal Academy</Link></li>
               <li><Link href="/expedition" class="hover:text-gn-deep-forest">Nusantara Expedition</Link></li>
+              <li><Link href="/organizations" class="hover:text-gn-deep-forest">Ecosystem Directory</Link></li>
+              <li><Link href="/researchers" class="hover:text-gn-deep-forest">Researcher Profiles</Link></li>
+              <li><Link href="/news" class="hover:text-gn-deep-forest">News & Updates</Link></li>
               <li><Link href="/contact" class="hover:text-gn-deep-forest">Contact & Collaboration</Link></li>
             </ul>
           </div>

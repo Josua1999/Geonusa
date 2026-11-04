@@ -205,3 +205,4 @@ test('admin geospatial endpoint validates geojson geometry and bounds', function
         'crs' => 'EPSG:4326 (WGS 84)',
     ]);
 });
+

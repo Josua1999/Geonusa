@@ -253,3 +253,4 @@ watch([wkp, well_type, status, min_temp, sort], applyFilters)
     </div>
   </PublicLayout>
 </template>
+

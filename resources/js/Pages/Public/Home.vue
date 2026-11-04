@@ -17,6 +17,9 @@ defineProps<{
     total_datasets: number
   }
   featuredWkps: Wkp[]
+  latestNews?: any[]
+  academyModules?: any[]
+  expeditions?: any[]
 }>()
 
 const intelligenceCategories = [
@@ -310,6 +313,98 @@ const intelligenceCategories = [
               Jelajahi Metadata →
             </Link>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Geothermal Academy & Education -->
+    <section v-if="academyModules && academyModules.length > 0" class="py-16 bg-gn-bg border-b border-gn-border">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-10">
+          <div>
+            <div class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider mb-1">Pusat Pembelajaran</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-gn-text tracking-tight">Geothermal Academy</h2>
+            <p class="text-sm text-gn-text-secondary mt-1 max-w-xl">
+              Kurikulum terstruktur sistem panas bumi nusantara dengan studi kasus WKP dan publikasi riset terindeks.
+            </p>
+          </div>
+          <Link href="/academy" class="text-xs font-semibold text-gn-deep-forest hover:underline mt-4 sm:mt-0">
+            Lihat Semua Modul →
+          </Link>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <GNCard v-for="mod in academyModules" :key="mod.id" hoverable>
+            <div class="flex flex-col h-full justify-between space-y-3">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-gn-soft text-gn-deep-forest font-semibold">
+                    {{ mod.category }}
+                  </span>
+                  <span class="text-2xs text-gn-text-secondary">{{ mod.estimated_minutes }} mnt</span>
+                </div>
+                <h3 class="text-sm font-bold text-gn-text leading-snug">
+                  <Link :href="'/academy/' + mod.slug" class="hover:text-gn-deep-forest">
+                    {{ mod.title }}
+                  </Link>
+                </h3>
+                <p class="text-xs text-gn-text-secondary mt-2 line-clamp-3 leading-relaxed">
+                  {{ mod.summary }}
+                </p>
+              </div>
+
+              <div class="pt-3 border-t border-gn-border flex items-center justify-between">
+                <span class="text-2xs text-gn-text-secondary">Modul #{{ mod.order_num }}</span>
+                <Link :href="'/academy/' + mod.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline">
+                  Pelajari →
+                </Link>
+              </div>
+            </div>
+          </GNCard>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: News & Regulatory Updates -->
+    <section v-if="latestNews && latestNews.length > 0" class="py-16 bg-white border-b border-gn-border">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-10">
+          <div>
+            <div class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider mb-1">Informasi Terkini</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-gn-text tracking-tight">Berita & Regulasi Panas Bumi</h2>
+            <p class="text-sm text-gn-text-secondary mt-1 max-w-xl">
+              Perkembangan kebijakan, lelang WKP, inovasi teknologi, dan wawasan industri geothermal nasional.
+            </p>
+          </div>
+          <Link href="/news" class="text-xs font-semibold text-gn-deep-forest hover:underline mt-4 sm:mt-0">
+            Arsip Berita →
+          </Link>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <GNCard v-for="news in latestNews" :key="news.id" hoverable>
+            <div class="flex flex-col h-full justify-between space-y-3">
+              <div>
+                <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-gn-bg text-gn-text-secondary border border-gn-border">
+                  {{ news.category }}
+                </span>
+                <h3 class="text-sm font-bold text-gn-text mt-2 leading-snug">
+                  <Link :href="'/news/' + news.slug" class="hover:text-gn-deep-forest">
+                    {{ news.title }}
+                  </Link>
+                </h3>
+                <p class="text-xs text-gn-text-secondary mt-2 line-clamp-3 leading-relaxed">
+                  {{ news.summary }}
+                </p>
+              </div>
+
+              <div class="pt-3 border-t border-gn-border">
+                <Link :href="'/news/' + news.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline">
+                  Baca Berita →
+                </Link>
+              </div>
+            </div>
+          </GNCard>
         </div>
       </div>
     </section>
