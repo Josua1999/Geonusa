@@ -162,3 +162,4 @@ const endpoints = [
     </div>
   </PublicLayout>
 </template>
+

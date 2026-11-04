@@ -3,8 +3,10 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
-        "dev": "vite"
+        "setup:maplibre": "mkdir -p public/vendor/maplibre-gl && cp node_modules/maplibre-gl/dist/maplibre-gl-worker* public/vendor/maplibre-gl/",
+        "postinstall": "npm run setup:maplibre",
+        "build": "npm run setup:maplibre && vite build",
+        "dev": "npm run setup:maplibre && vite"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

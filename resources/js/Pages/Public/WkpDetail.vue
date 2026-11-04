@@ -2,6 +2,11 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+
+if (typeof window !== 'undefined') {
+  maplibregl.config.WORKER_URL = '/vendor/maplibre-gl/maplibre-gl-worker.mjs'
+}
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import GNBadge from '@/Components/UI/GNBadge.vue'
 import GNButton from '@/Components/UI/GNButton.vue'
@@ -23,21 +28,22 @@ onMounted(() => {
   const style = {
     version: 8,
     sources: {
-      'osm-tiles': {
+      'topo-tiles': {
         type: 'raster',
         tiles: [
-          'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
         ],
         tileSize: 256,
+        attribution: '&copy; Esri &mdash; Topo Map',
       },
     },
     layers: [
       {
-        id: 'osm-tiles-layer',
+        id: 'topo-tiles-layer',
         type: 'raster',
-        source: 'osm-tiles',
+        source: 'topo-tiles',
         minzoom: 0,
-        maxzoom: 19,
+        maxzoom: 18,
       },
     ],
   }
@@ -46,13 +52,15 @@ onMounted(() => {
     container: miniMapContainer.value,
     style: style as any,
     center: [Number(props.wkp.longitude), Number(props.wkp.latitude)],
-    zoom: 11,
+    zoom: 10.5,
     interactive: true,
   })
 
-  miniMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+  miniMap.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right')
 
   miniMap.on('load', () => {
+    miniMap?.resize()
+    setTimeout(() => miniMap?.resize(), 200)
     // Add Polygon if present
     if (props.wkp.geometry) {
       try {

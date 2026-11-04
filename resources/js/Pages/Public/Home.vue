@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
+import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import GNButton from '@/Components/UI/GNButton.vue'
 import GNBadge from '@/Components/UI/GNBadge.vue'
@@ -7,7 +10,11 @@ import GNCard from '@/Components/UI/GNCard.vue'
 import GNEmptyState from '@/Components/UI/GNEmptyState.vue'
 import type { Wkp } from '@/Types'
 
-defineProps<{
+if (typeof window !== 'undefined') {
+  maplibregl.config.WORKER_URL = '/vendor/maplibre-gl/maplibre-gl-worker.mjs'
+}
+
+const props = defineProps<{
   stats: {
     total_wkp: number
     operational_wkp: number
@@ -21,6 +28,85 @@ defineProps<{
   academyModules?: any[]
   expeditions?: any[]
 }>()
+
+const homeMapContainer = ref<HTMLDivElement | null>(null)
+let homeMap: maplibregl.Map | null = null
+let homeResizeObserver: ResizeObserver | null = null
+
+onMounted(async () => {
+  await nextTick()
+  if (!homeMapContainer.value) return
+
+  const style = {
+    version: 8,
+    sources: {
+      'topo-tiles': {
+        type: 'raster',
+        tiles: [
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+        ],
+        tileSize: 256,
+        attribution: '&copy; Esri &mdash; Topo Map',
+      },
+    },
+    layers: [
+      {
+        id: 'topo-tiles-layer',
+        type: 'raster',
+        source: 'topo-tiles',
+        minzoom: 0,
+        maxzoom: 18,
+      },
+    ],
+  }
+
+  homeMap = new maplibregl.Map({
+    container: homeMapContainer.value,
+    style: style as any,
+    center: [118.0, -2.5],
+    zoom: 4.5,
+    minZoom: 3,
+    maxZoom: 14,
+    scrollZoom: false, // Prevent page scroll interception until interaction
+  })
+
+  homeMap.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right')
+
+  homeResizeObserver = new ResizeObserver(() => homeMap?.resize())
+  homeResizeObserver.observe(homeMapContainer.value)
+
+  homeMap.on('load', () => {
+    homeMap?.resize()
+
+    // Add Markers for featured WKPs
+    for (const w of props.featuredWkps) {
+      if (!w.latitude || !w.longitude) continue
+
+      const popupHtml = `
+        <div class="p-2 text-xs">
+          <p class="font-bold text-gn-text">${w.name}</p>
+          <p class="text-2xs text-gn-text-secondary">${w.province}</p>
+          ${w.proven_potential_mwe ? `<p class="text-2xs font-bold text-gn-deep-forest mt-1">Potensi: ${w.proven_potential_mwe} MWe</p>` : ''}
+          <a href="/wkp/${w.slug}" class="mt-2 block text-2xs font-semibold text-gn-emerald hover:underline">Lihat Detail WKP &rarr;</a>
+        </div>
+      `
+
+      const popup = new maplibregl.Popup({ offset: 12 }).setHTML(popupHtml)
+
+      new maplibregl.Marker({ color: '#004D31' })
+        .setLngLat([Number(w.longitude), Number(w.latitude)])
+        .setPopup(popup)
+        .addTo(homeMap!)
+    }
+  })
+})
+
+onUnmounted(() => {
+  if (homeResizeObserver && homeMapContainer.value) {
+    homeResizeObserver.disconnect()
+  }
+  homeMap?.remove()
+})
 
 const intelligenceCategories = [
   {
@@ -164,47 +250,41 @@ const intelligenceCategories = [
         </div>
 
         <!-- Interactive Map Visual Container -->
-        <div class="relative w-full h-96 sm:h-[480px] bg-gn-forest rounded-2xl overflow-hidden border border-gn-border shadow-gn flex flex-col justify-between p-6">
-          <!-- Top map control simulation bar -->
-          <div class="flex items-center justify-between z-10">
-            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/60 backdrop-blur-md text-white text-xs border border-white/10 font-mono">
-              <span class="w-2 h-2 rounded-full bg-gn-emerald"></span>
+        <div class="relative w-full h-96 sm:h-[500px] rounded-2xl overflow-hidden border border-gn-border shadow-gn bg-[#0a1410]">
+          <!-- Real MapLibre Canvas Container -->
+          <div ref="homeMapContainer" class="absolute inset-0 w-full h-full"></div>
+
+          <!-- Top Overlay Indicators -->
+          <div class="absolute top-4 left-4 z-10 flex items-center gap-2 pointer-events-none">
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/75 backdrop-blur-md text-white text-xs border border-white/10 font-mono pointer-events-auto">
+              <span class="w-2 h-2 rounded-full bg-gn-emerald animate-pulse"></span>
               SRS: EPSG:4326 (WGS 84) · Indonesia Archipelago
             </div>
-
-            <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 text-2xs font-mono text-emerald-300 bg-emerald-950/80 rounded border border-emerald-800">
-                PostGIS Spatial Engine
-              </span>
-            </div>
+            <span class="hidden sm:inline-flex px-2.5 py-1 text-2xs font-mono text-emerald-300 bg-emerald-950/80 rounded border border-emerald-800 pointer-events-auto">
+              PostGIS Spatial Engine
+            </span>
           </div>
 
-          <!-- Center representation of Indonesia Archipelago Coordinate System -->
-          <div class="text-center z-10 max-w-lg mx-auto py-12">
-            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-gn-emerald">
-              <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <h3 class="text-xl font-bold text-white mb-2">Eksplorasi Peta Geospasial Geothermal</h3>
-            <p class="text-xs text-zinc-300 leading-relaxed mb-6">
-              Peta interaktif memetakan Wilayah Kerja Panas Bumi, zona manifestasi, koordinat sumur bor, dan transmisi kelistrikan dengan layer kontrol modular.
-            </p>
+          <div class="absolute top-4 right-14 z-10 hidden sm:flex items-center gap-2">
             <Link href="/atlas">
-              <GNButton variant="primary" size="md" class="bg-gn-emerald text-gn-forest hover:bg-emerald-300 font-semibold shadow-lg">
-                Masuk ke Geothermal Atlas
+              <GNButton variant="primary" size="sm" class="bg-gn-emerald text-gn-forest hover:bg-emerald-300 font-bold shadow-md flex items-center gap-1.5 text-xs">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                Buka Geothermal Atlas Lengkap &rarr;
               </GNButton>
             </Link>
           </div>
 
-          <!-- Bottom map status -->
-          <div class="flex items-center justify-between z-10 text-2xs text-zinc-400 font-mono">
-            <span>Lat: -0.7893° S, Long: 113.9213° E (Center Indonesia)</span>
-            <span>GEONUSA Vector Pipeline</span>
+          <!-- Bottom Overlay Legend / Status -->
+          <div class="absolute bottom-4 left-4 z-10 flex items-center gap-3 px-3 py-1.5 rounded-lg bg-black/75 backdrop-blur-md text-white text-2xs border border-white/10 font-mono">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-gn-emerald"></span>
+              {{ featuredWkps.length }} WKP Unggulan Terpetakan
+            </span>
+            <span class="text-zinc-500">|</span>
+            <span class="text-zinc-300">Klik pin WKP untuk informasi potensi</span>
           </div>
-
-          <!-- Background subtle grid -->
-          <div class="absolute inset-0 opacity-15 bg-[radial-gradient(#11D876_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
         </div>
       </div>
     </section>

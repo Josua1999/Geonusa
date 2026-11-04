@@ -134,12 +134,12 @@ const navigation = [
     </header>
 
     <!-- Main Content Slot -->
-    <main class="flex-1">
+    <main :class="page.url.startsWith('/atlas') ? 'flex-1 min-h-0 flex flex-col' : 'flex-1'">
       <slot />
     </main>
 
     <!-- Footer -->
-    <footer class="bg-white border-t border-gn-border mt-16 text-sm">
+    <footer v-if="!page.url.startsWith('/atlas')" class="bg-white border-t border-gn-border mt-16 text-sm">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div class="space-y-4 md:col-span-1">

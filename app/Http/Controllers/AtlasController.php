@@ -18,12 +18,15 @@ class AtlasController extends Controller
     {
         $stats = [
             'total_wkp' => Wkp::where('published', true)->count(),
-            'total_mwe' => Wkp::where('published', true)->sum('proven_potential_mwe'),
+            'total_mwe' => (float) Wkp::where('published', true)->sum('proven_potential_mwe'),
             'provinces_count' => Wkp::where('published', true)->distinct('province')->count('province'),
         ];
 
+        $geojson = $this->buildGeojson($request);
+
         return Inertia::render('Public/Atlas', [
             'initialStats' => $stats,
+            'initialGeojson' => $geojson,
         ]);
     }
 
@@ -32,6 +35,14 @@ class AtlasController extends Controller
      * Includes WKP polygons and center points with attribute properties.
      */
     public function geojson(Request $request): JsonResponse
+    {
+        return response()->json($this->buildGeojson($request));
+    }
+
+    /**
+     * Build the GeoJSON FeatureCollection array.
+     */
+    public function buildGeojson(Request $request): array
     {
         $query = Wkp::where('published', true)
             ->with(['developer:id,name', 'operator:id,name', 'dataSource:id,name,type']);
@@ -144,7 +155,7 @@ class AtlasController extends Controller
             }
         }
 
-        return response()->json([
+        return [
             'type' => 'FeatureCollection',
             'crs' => [
                 'type' => 'name',
@@ -153,6 +164,6 @@ class AtlasController extends Controller
                 ],
             ],
             'features' => $features,
-        ]);
+        ];
     }
 }

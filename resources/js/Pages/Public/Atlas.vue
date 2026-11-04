@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+
+if (typeof window !== 'undefined') {
+  maplibregl.config.WORKER_URL = '/vendor/maplibre-gl/maplibre-gl-worker.mjs'
+}
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import GNBadge from '@/Components/UI/GNBadge.vue'
 import GNButton from '@/Components/UI/GNButton.vue'
@@ -12,24 +17,36 @@ const props = defineProps<{
     total_mwe: number
     provinces_count: number
   }
+  initialGeojson?: any
 }>()
 
 const mapContainer = ref<HTMLDivElement | null>(null)
 let map: maplibregl.Map | null = null
+let resizeObserver: ResizeObserver | null = null
 
-const loading = ref(true)
+const loading = ref(false)
 const error = ref<string | null>(null)
 const selectedWkp = ref<any | null>(null)
 const searchQuery = ref('')
 const selectedIsland = ref('')
 const selectedStatus = ref('')
+const currentBasemap = ref<'topo' | 'satellite' | 'light' | 'dark' | 'osm'>('topo')
+
 const activeLayers = ref({
   polygons: true,
   points: true,
   powerPlants: true,
 })
 
-const islands = ['Jawa', 'Sumatera', 'Sulawesi', 'Bali & Nusa Tenggara', 'Maluku', 'Kalimantan']
+const islands = [
+  { name: 'Semua Pulau', value: '', center: [118.0, -2.5], zoom: 4.8 },
+  { name: 'Sumatera', value: 'Sumatera', center: [101.5, 0.5], zoom: 6.0 },
+  { name: 'Jawa', value: 'Jawa', center: [110.0, -7.2], zoom: 6.8 },
+  { name: 'Sulawesi', value: 'Sulawesi', center: [121.5, -1.0], zoom: 6.2 },
+  { name: 'Bali & Nusa Tenggara', value: 'Bali & Nusa Tenggara', center: [118.5, -8.6], zoom: 6.8 },
+  { name: 'Maluku', value: 'Maluku', center: [128.5, -3.2], zoom: 6.5 },
+]
+
 const statuses = [
   { value: 'operation', label: 'Operation', color: '#004D31' },
   { value: 'construction', label: 'Construction', color: '#11D876' },
@@ -38,13 +55,21 @@ const statuses = [
   { value: 'preliminary_survey', label: 'Preliminary Survey', color: '#3b82f6' },
 ]
 
-// GeoJSON Raw Cache
-const geojsonData = ref<any>({ type: 'FeatureCollection', features: [] })
+// GeoJSON Raw Cache (populated directly from initialGeojson prop or fetched)
+const geojsonData = ref<any>(
+  props.initialGeojson || { type: 'FeatureCollection', features: [] }
+)
 
 const filteredFeatures = computed(() => {
+  if (!geojsonData.value || !Array.isArray(geojsonData.value.features)) {
+    return []
+  }
+
   return geojsonData.value.features.filter((f: any) => {
     const p = f.properties
-    if (f.geometry.type === 'Point' && p.feature_type === 'power_plant') {
+    if (!p) return false
+
+    if (f.geometry?.type === 'Point' && p.feature_type === 'power_plant') {
       return activeLayers.value.powerPlants
     }
 
@@ -55,7 +80,7 @@ const filteredFeatures = computed(() => {
     if (selectedStatus.value && p.development_status !== selectedStatus.value) return false
 
     if (searchQuery.value) {
-      const q = searchQuery.value.toLowerCase()
+      const q = searchQuery.value.toLowerCase().trim()
       const matchName = p.name?.toLowerCase().includes(q)
       const matchProv = p.province?.toLowerCase().includes(q)
       const matchCode = p.code?.toLowerCase().includes(q)
@@ -65,6 +90,79 @@ const filteredFeatures = computed(() => {
     return true
   })
 })
+
+const getBasemapStyle = (theme: 'topo' | 'satellite' | 'light' | 'dark' | 'osm') => {
+  let tiles: string[] = []
+  let attribution = '&copy; Esri &mdash; Esri, DeLorme, NAVTEQ, TomTom, USGS, METI'
+  let maxzoom = 18
+
+  switch (theme) {
+    case 'satellite':
+      tiles = [
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      ]
+      attribution = '&copy; Esri, Maxar, Earthstar Geographics, CNES/Airbus DS, USGS'
+      break
+    case 'light':
+      tiles = [
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      ]
+      attribution = '&copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
+      break
+    case 'dark':
+      tiles = [
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      ]
+      attribution = '&copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
+      break
+    case 'osm':
+      tiles = ['https://tile.openstreetmap.org/{z}/{x}/{y}.png']
+      attribution = '&copy; OpenStreetMap contributors'
+      maxzoom = 19
+      break
+    case 'topo':
+    default:
+      tiles = [
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+      ]
+      attribution = '&copy; Esri, DeLorme, NAVTEQ, TomTom, Intermap, USGS'
+      break
+  }
+
+  return {
+    version: 8,
+    sources: {
+      'base-tiles': {
+        type: 'raster',
+        tiles,
+        tileSize: 256,
+        attribution,
+      },
+    },
+    layers: [
+      {
+        id: 'base-tiles-layer',
+        type: 'raster',
+        source: 'base-tiles',
+        minzoom: 0,
+        maxzoom,
+      },
+    ],
+  }
+}
+
+const switchBasemap = (theme: 'topo' | 'satellite' | 'light' | 'dark' | 'osm') => {
+  currentBasemap.value = theme
+  if (!map) return
+
+  const style = getBasemapStyle(theme) as any
+  map.setStyle(style)
+
+  map.once('style.load', () => {
+    addWkpLayers()
+    updateMapSource()
+  })
+}
 
 const fetchGeoJson = async () => {
   loading.value = true
@@ -76,43 +174,135 @@ const fetchGeoJson = async () => {
     geojsonData.value = data
     updateMapSource()
   } catch (err: any) {
-    error.value = err.message || 'Terjadi kesalahan sistem'
+    error.value = err.message || 'Terjadi kesalahan memuat data peta'
   } finally {
     loading.value = false
   }
 }
 
 const updateMapSource = () => {
-  if (!map || !map.getSource('wkp-data')) return
-
+  if (!map) return
   const source = map.getSource('wkp-data') as maplibregl.GeoJSONSource
-  source.setData({
-    type: 'FeatureCollection',
-    features: filteredFeatures.value,
-  })
+  if (source) {
+    source.setData({
+      type: 'FeatureCollection',
+      features: filteredFeatures.value,
+    })
+  }
+}
+
+const addWkpLayers = () => {
+  if (!map) return
+
+  // Source
+  if (!map.getSource('wkp-data')) {
+    map.addSource('wkp-data', {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: filteredFeatures.value,
+      },
+    })
+  }
+
+  // 1. Polygon Fill Layer
+  if (!map.getLayer('wkp-polygons-fill')) {
+    map.addLayer({
+      id: 'wkp-polygons-fill',
+      type: 'fill',
+      source: 'wkp-data',
+      filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
+      paint: {
+        'fill-color': ['coalesce', ['get', 'color'], '#004D31'],
+        'fill-opacity': 0.45,
+      },
+    })
+  }
+
+  // 2. Polygon Outline Layer
+  if (!map.getLayer('wkp-polygons-line')) {
+    map.addLayer({
+      id: 'wkp-polygons-line',
+      type: 'line',
+      source: 'wkp-data',
+      filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
+      paint: {
+        'line-color': ['coalesce', ['get', 'color'], '#004D31'],
+        'line-width': 2.5,
+      },
+    })
+  }
+
+  // 3. WKP Center Point Circle Pins
+  if (!map.getLayer('wkp-points-circle')) {
+    map.addLayer({
+      id: 'wkp-points-circle',
+      type: 'circle',
+      source: 'wkp-data',
+      filter: ['==', ['get', 'feature_type'], 'wkp_point'],
+      paint: {
+        'circle-color': ['coalesce', ['get', 'color'], '#004D31'],
+        'circle-radius': 7,
+        'circle-stroke-width': 2.5,
+        'circle-stroke-color': '#ffffff',
+      },
+    })
+  }
+
+  // 4. Power Plant Icon Pins
+  if (!map.getLayer('pltp-points-circle')) {
+    map.addLayer({
+      id: 'pltp-points-circle',
+      type: 'circle',
+      source: 'wkp-data',
+      filter: ['==', ['get', 'feature_type'], 'power_plant'],
+      paint: {
+        'circle-color': '#11D876',
+        'circle-radius': 5.5,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#0B1712',
+      },
+    })
+  }
 }
 
 watch([selectedIsland, selectedStatus, searchQuery, activeLayers], () => {
   updateMapSource()
+
+  // Fly to island if changed
+  if (selectedIsland.value) {
+    const found = islands.find(i => i.value === selectedIsland.value)
+    if (found && map) {
+      map.flyTo({
+        center: found.center as [number, number],
+        zoom: found.zoom,
+        essential: true,
+      })
+    }
+  }
 }, { deep: true })
 
 const resetMap = () => {
-  if (!map) return
+  selectedIsland.value = ''
+  selectedStatus.value = ''
+  searchQuery.value = ''
   selectedWkp.value = null
-  map.flyTo({
-    center: [117.0, -2.5],
-    zoom: 4.8,
-    pitch: 0,
-    bearing: 0,
-    essential: true,
-  })
+
+  if (map) {
+    map.flyTo({
+      center: [118.0, -2.5],
+      zoom: 4.8,
+      pitch: 0,
+      bearing: 0,
+      essential: true,
+    })
+  }
 }
 
 const selectFeature = (properties: any, geometry?: any) => {
   selectedWkp.value = properties
 
   if (map && properties) {
-    // Zoom in to coordinates
     let targetLng: number | null = null
     let targetLat: number | null = null
 
@@ -120,7 +310,6 @@ const selectFeature = (properties: any, geometry?: any) => {
       targetLng = geometry.coordinates[0]
       targetLat = geometry.coordinates[1]
     } else if (geometry && geometry.type === 'Polygon') {
-      // rough centroid
       const coords = geometry.coordinates[0]
       let sumLng = 0
       let sumLat = 0
@@ -135,120 +324,47 @@ const selectFeature = (properties: any, geometry?: any) => {
     if (targetLng !== null && targetLat !== null) {
       map.flyTo({
         center: [targetLng, targetLat],
-        zoom: 10,
-        pitch: 20,
+        zoom: 9.8,
         essential: true,
       })
     }
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await nextTick()
   if (!mapContainer.value) return
 
-  // Free high-quality vector / raster style with no API key requirement
-  const style = {
-    version: 8,
-    sources: {
-      'osm-tiles': {
-        type: 'raster',
-        tiles: [
-          'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-          'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-          'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-        ],
-        tileSize: 256,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      },
-    },
-    layers: [
-      {
-        id: 'osm-tiles-layer',
-        type: 'raster',
-        source: 'osm-tiles',
-        minzoom: 0,
-        maxzoom: 19,
-      },
-    ],
-  }
+  const initialStyle = getBasemapStyle(currentBasemap.value) as any
 
   map = new maplibregl.Map({
     container: mapContainer.value,
-    style: style as any,
-    center: [117.0, -2.5],
+    style: initialStyle,
+    center: [118.0, -2.5],
     zoom: 4.8,
-    maxBounds: [
-      [93.0, -12.5], // Southwest coordinates (Indonesia)
-      [143.0, 7.5],  // Northeast coordinates
-    ],
+    minZoom: 3,
+    maxZoom: 18,
   })
 
   map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right')
 
+  // Responsive canvas resize listener
+  resizeObserver = new ResizeObserver(() => {
+    map?.resize()
+  })
+  resizeObserver.observe(mapContainer.value)
+
   map.on('load', () => {
-    // Add geojson source
-    map?.addSource('wkp-data', {
-      type: 'geojson',
-      data: { type: 'FeatureCollection', features: [] },
-    })
+    map?.resize()
+    setTimeout(() => map?.resize(), 200)
 
-    // 1. Polygon Fill Layer
-    map?.addLayer({
-      id: 'wkp-polygons-fill',
-      type: 'fill',
-      source: 'wkp-data',
-      filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
-      paint: {
-        'fill-color': ['coalesce', ['get', 'color'], '#004D31'],
-        'fill-opacity': 0.35,
-      },
-    })
-
-    // 2. Polygon Outline Layer
-    map?.addLayer({
-      id: 'wkp-polygons-line',
-      type: 'line',
-      source: 'wkp-data',
-      filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
-      paint: {
-        'line-color': ['coalesce', ['get', 'color'], '#004D31'],
-        'line-width': 2.5,
-      },
-    })
-
-    // 3. WKP Center Point Pins
-    map?.addLayer({
-      id: 'wkp-points-circle',
-      type: 'circle',
-      source: 'wkp-data',
-      filter: ['==', ['get', 'feature_type'], 'wkp_point'],
-      paint: {
-        'circle-color': ['coalesce', ['get', 'color'], '#004D31'],
-        'circle-radius': 6,
-        'circle-stroke-width': 2,
-        'circle-stroke-color': '#ffffff',
-      },
-    })
-
-    // 4. Power Plant Icon Pins
-    map?.addLayer({
-      id: 'pltp-points-circle',
-      type: 'circle',
-      source: 'wkp-data',
-      filter: ['==', ['get', 'feature_type'], 'power_plant'],
-      paint: {
-        'circle-color': '#11D876',
-        'circle-radius': 5,
-        'circle-stroke-width': 1.5,
-        'circle-stroke-color': '#0B1712',
-      },
-    })
+    addWkpLayers()
 
     // Hover popup
     const popup = new maplibregl.Popup({
       closeButton: false,
       closeOnClick: false,
-      offset: 12,
+      offset: 14,
     })
 
     const onMouseEnter = (e: any) => {
@@ -262,6 +378,7 @@ onMounted(() => {
         <p class="font-bold text-gn-text">${props.name}</p>
         <p class="text-2xs text-gn-text-secondary">${props.province || ''}</p>
         ${props.proven_potential_mwe ? `<p class="text-2xs font-semibold text-gn-deep-forest mt-1">Potensi: ${props.proven_potential_mwe} MWe</p>` : ''}
+        ${props.installed_capacity_mw ? `<p class="text-2xs font-semibold text-gn-deep-forest mt-1">Kapasitas: ${props.installed_capacity_mw} MW</p>` : ''}
       </div>`
 
       popup.setLngLat(coords).setHTML(html).addTo(map)
@@ -277,6 +394,8 @@ onMounted(() => {
     map.on('mouseleave', 'wkp-polygons-fill', onMouseLeave)
     map.on('mouseenter', 'wkp-points-circle', onMouseEnter)
     map.on('mouseleave', 'wkp-points-circle', onMouseLeave)
+    map.on('mouseenter', 'pltp-points-circle', onMouseEnter)
+    map.on('mouseleave', 'pltp-points-circle', onMouseLeave)
 
     // Click to select
     map.on('click', 'wkp-polygons-fill', (e: any) => {
@@ -291,12 +410,26 @@ onMounted(() => {
       }
     })
 
-    // Fetch initial GeoJSON
-    fetchGeoJson()
+    map.on('click', 'pltp-points-circle', (e: any) => {
+      if (e.features && e.features[0]) {
+        selectFeature(e.features[0].properties, e.features[0].geometry)
+      }
+    })
+
+    // If initialGeojson wasn't passed, fetch from endpoint
+    if (!props.initialGeojson || props.initialGeojson.features.length === 0) {
+      fetchGeoJson()
+    } else {
+      updateMapSource()
+    }
   })
 })
 
 onUnmounted(() => {
+  if (resizeObserver && mapContainer.value) {
+    resizeObserver.unobserve(mapContainer.value)
+    resizeObserver.disconnect()
+  }
   map?.remove()
 })
 </script>
@@ -305,17 +438,17 @@ onUnmounted(() => {
   <Head title="Geothermal Atlas Indonesia — Peta Interaktif WKP" />
 
   <PublicLayout>
-    <!-- Atlas Container (Map-centric full layout) -->
+    <!-- Atlas Container (Map-centric full-screen layout) -->
     <div class="relative w-full h-[calc(100vh-4rem)] flex flex-col overflow-hidden bg-gn-forest text-gn-text">
       <!-- Top Atlas Toolbar -->
-      <div class="h-14 bg-white/95 backdrop-blur-md border-b border-gn-border px-4 flex items-center justify-between z-20 shrink-0">
+      <div class="h-14 bg-white border-b border-gn-border px-4 flex items-center justify-between z-20 shrink-0">
         <!-- Search bar -->
         <div class="flex items-center gap-3 flex-1 max-w-md">
           <div class="relative w-full">
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="Cari WKP, provinsi, kode lelang..."
+              placeholder="Cari nama WKP, provinsi, kode lelang..."
               class="w-full text-xs rounded-lg border border-gn-border bg-gn-bg pl-8 pr-3 py-1.5 text-gn-text placeholder-gn-text-secondary focus:border-gn-deep-forest focus:outline-none focus:ring-1 focus:ring-gn-deep-forest"
             />
             <svg class="w-4 h-4 text-gn-text-secondary absolute left-2.5 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -324,15 +457,14 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- Filter Dropdowns & Stats -->
+        <!-- Filter Dropdowns & Controls -->
         <div class="flex items-center gap-2">
           <!-- Island filter -->
           <select
             v-model="selectedIsland"
             class="hidden sm:block text-xs rounded-lg border border-gn-border bg-white px-2.5 py-1.5 text-gn-text focus:outline-none"
           >
-            <option value="">Semua Pulau</option>
-            <option v-for="isl in islands" :key="isl" :value="isl">{{ isl }}</option>
+            <option v-for="isl in islands" :key="isl.name" :value="isl.value">{{ isl.name }}</option>
           </select>
 
           <!-- Status filter -->
@@ -340,11 +472,50 @@ onUnmounted(() => {
             v-model="selectedStatus"
             class="hidden md:block text-xs rounded-lg border border-gn-border bg-white px-2.5 py-1.5 text-gn-text focus:outline-none"
           >
-            <option value="">Semua Status</option>
+            <option value="">Semua Status WKP</option>
             <option v-for="st in statuses" :key="st.value" :value="st.value">{{ st.label }}</option>
           </select>
 
-          <!-- Reset Map View Button -->
+          <!-- Basemap Switcher -->
+          <div class="hidden lg:flex items-center rounded-lg border border-gn-border p-0.5 bg-gn-bg text-2xs font-semibold">
+            <button
+              @click="switchBasemap('topo')"
+              :class="['px-2.5 py-1 rounded transition-colors', currentBasemap === 'topo' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
+              title="Peta Topografi & Kontur ESDM"
+            >
+              Topografi
+            </button>
+            <button
+              @click="switchBasemap('satellite')"
+              :class="['px-2.5 py-1 rounded transition-colors', currentBasemap === 'satellite' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
+              title="Citra Satelit Resolusi Tinggi"
+            >
+              Satelit
+            </button>
+            <button
+              @click="switchBasemap('light')"
+              :class="['px-2.5 py-1 rounded transition-colors', currentBasemap === 'light' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
+              title="Peta Terang Minimalis"
+            >
+              Light
+            </button>
+            <button
+              @click="switchBasemap('dark')"
+              :class="['px-2.5 py-1 rounded transition-colors', currentBasemap === 'dark' ? 'bg-gn-forest text-white shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
+              title="Mode Gelap Analitik"
+            >
+              Dark
+            </button>
+            <button
+              @click="switchBasemap('osm')"
+              :class="['px-2.5 py-1 rounded transition-colors', currentBasemap === 'osm' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
+              title="OpenStreetMap Standar"
+            >
+              OSM
+            </button>
+          </div>
+
+          <!-- Reset Zoom Button -->
           <button
             @click="resetMap"
             class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-gn-border bg-white text-gn-text hover:bg-gn-bg flex items-center gap-1.5"
@@ -358,10 +529,10 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Main Map Canvas & Overlays -->
-      <div class="relative flex-1 w-full h-full overflow-hidden">
-        <!-- Map Canvas -->
-        <div ref="mapContainer" class="w-full h-full"></div>
+      <!-- Main Map Canvas & Overlays (Pinned with absolute inset-0) -->
+      <div class="relative flex-1 w-full min-h-0 overflow-hidden bg-[#0a1410]">
+        <!-- Map Canvas Container -->
+        <div ref="mapContainer" class="absolute inset-0 w-full h-full"></div>
 
         <!-- Loading Spinner Overlay -->
         <div v-if="loading" class="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center z-30">
@@ -467,7 +638,7 @@ onUnmounted(() => {
                 <div class="grid grid-cols-2 gap-2 text-center">
                   <div class="p-2.5 rounded-lg border border-gn-border bg-white">
                     <span class="text-2xs text-gn-text-secondary block">Potensi Teruji</span>
-                    <span class="text-sm font-bold text-gn-deep-forest">{{ selectedWkp.proven_potential_mwe || '—' }} MWe</span>
+                    <span class="text-sm font-bold text-gn-deep-forest">{{ selectedWkp.proven_potential_mwe || selectedWkp.installed_capacity_mw || '—' }} MWe</span>
                   </div>
                   <div class="p-2.5 rounded-lg border border-gn-border bg-white">
                     <span class="text-2xs text-gn-text-secondary block">Luas Konsesi</span>
