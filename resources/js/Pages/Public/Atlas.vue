@@ -39,7 +39,7 @@ const searchQuery = ref('')
 const searchDropdownOpen = ref(false)
 const selectedIsland = ref('')
 const selectedStatus = ref('')
-const currentBasemap = ref<'light' | 'topo' | 'satellite' | 'dark' | 'osm'>('light')
+const currentBasemap = ref<'light' | 'topo' | 'satellite' | 'dark' | 'osm'>('topo')
 
 // Panel open/collapse states
 const layerControlOpen = ref(true)
@@ -196,10 +196,10 @@ const getInitialBasemapStyle = () => {
       'base-tiles-light': {
         type: 'raster',
         tiles: [
-          'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
         ],
         tileSize: 256,
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        attribution: '&copy; Esri, HERE, Garmin, USGS',
       },
       'base-tiles-topo': {
         type: 'raster',
