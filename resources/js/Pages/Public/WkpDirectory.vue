@@ -112,18 +112,10 @@ const initDirectoryMap = async () => {
       'base-tiles': {
         type: 'raster',
         tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
         ],
         tileSize: 256,
-        attribution: '&copy; Esri &mdash; Canvas Light',
-      },
-      'foreign-mask': {
-        type: 'geojson',
-        data: '/data/foreign-countries-mask.geojson',
-      },
-      'indonesia-border': {
-        type: 'geojson',
-        data: '/data/indonesia-border.geojson',
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
       },
       'wkp-geojson': {
         type: 'geojson',
@@ -139,32 +131,13 @@ const initDirectoryMap = async () => {
         maxzoom: 18,
       },
       {
-        id: 'foreign-mask-fill',
-        type: 'fill',
-        source: 'foreign-mask',
-        paint: {
-          'fill-color': '#e4e9e5',
-          'fill-opacity': 1.0,
-        },
-      },
-      {
-        id: 'indonesia-border-line',
-        type: 'line',
-        source: 'indonesia-border',
-        paint: {
-          'line-color': '#004D31',
-          'line-width': 1.5,
-          'line-opacity': 0.85,
-        },
-      },
-      {
         id: 'wkp-polygons-fill',
         type: 'fill',
         source: 'wkp-geojson',
         filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
         paint: {
-          'fill-color': ['coalesce', ['get', 'color'], '#004D31'],
-          'fill-opacity': 0.35,
+          'fill-color': '#10b981',
+          'fill-opacity': 0.22,
         },
       },
       {
@@ -173,8 +146,8 @@ const initDirectoryMap = async () => {
         source: 'wkp-geojson',
         filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
         paint: {
-          'line-color': ['coalesce', ['get', 'color'], '#004D31'],
-          'line-width': 1.8,
+          'line-color': '#047857',
+          'line-width': 2.5,
         },
       },
       {

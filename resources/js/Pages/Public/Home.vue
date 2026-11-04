@@ -43,10 +43,10 @@ onMounted(async () => {
       'base-tiles': {
         type: 'raster',
         tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
         ],
         tileSize: 256,
-        attribution: '&copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
       },
     },
     layers: [
@@ -82,47 +82,6 @@ onMounted(async () => {
   homeMap.on('load', () => {
     homeMap?.resize()
 
-    // 0a. Foreign Countries Mask (Hides all non-Indonesian territory so only Indonesia is visible)
-    if (!homeMap!.getSource('foreign-mask')) {
-      homeMap!.addSource('foreign-mask', {
-        type: 'geojson',
-        data: '/data/foreign-countries-mask.geojson',
-      })
-    }
-
-    if (!homeMap!.getLayer('foreign-mask-fill')) {
-      homeMap!.addLayer({
-        id: 'foreign-mask-fill',
-        type: 'fill',
-        source: 'foreign-mask',
-        paint: {
-          'fill-color': '#e4e9e5',
-          'fill-opacity': 1.0,
-        },
-      })
-    }
-
-    // 0b. Official Sovereignty Border of the Republic of Indonesia
-    if (!homeMap!.getSource('indonesia-border')) {
-      homeMap!.addSource('indonesia-border', {
-        type: 'geojson',
-        data: '/data/indonesia-border.geojson',
-      })
-    }
-
-    if (!homeMap!.getLayer('indonesia-border-line')) {
-      homeMap!.addLayer({
-        id: 'indonesia-border-line',
-        type: 'line',
-        source: 'indonesia-border',
-        paint: {
-          'line-color': '#004D31',
-          'line-width': 1.6,
-          'line-opacity': 0.85,
-        },
-      })
-    }
-
     // 1. Live Geothermal WKP & Geological Features Source
     if (!homeMap!.getSource('wkp-data')) {
       homeMap!.addSource('wkp-data', {
@@ -147,7 +106,7 @@ onMounted(async () => {
       })
     }
 
-    // Layer 1: WKP Concession Boundary Polygons Fill
+    // Layer 1: WKP Concession Boundary Polygons Fill (Natural soft translucent green)
     if (!homeMap!.getLayer('wkp-polygons-fill')) {
       homeMap!.addLayer({
         id: 'wkp-polygons-fill',
@@ -155,13 +114,13 @@ onMounted(async () => {
         source: 'wkp-data',
         filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
         paint: {
-          'fill-color': ['coalesce', ['get', 'color'], '#004D31'],
-          'fill-opacity': 0.45,
+          'fill-color': '#10b981',
+          'fill-opacity': 0.22,
         },
       })
     }
 
-    // Layer 1: WKP Concession Boundary Polygons Outline
+    // Layer 1: WKP Concession Boundary Polygons Outline (Crisp emerald stroke)
     if (!homeMap!.getLayer('wkp-polygons-line')) {
       homeMap!.addLayer({
         id: 'wkp-polygons-line',
@@ -169,8 +128,8 @@ onMounted(async () => {
         source: 'wkp-data',
         filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
         paint: {
-          'line-color': ['coalesce', ['get', 'color'], '#004D31'],
-          'line-width': 2.0,
+          'line-color': '#047857',
+          'line-width': 2.5,
         },
       })
     }
@@ -183,8 +142,8 @@ onMounted(async () => {
         source: 'wkp-data',
         filter: ['==', ['get', 'feature_type'], 'wkp_point'],
         paint: {
-          'circle-color': ['coalesce', ['get', 'color'], '#004D31'],
-          'circle-radius': 6.0,
+          'circle-color': '#047857',
+          'circle-radius': 5.5,
           'circle-stroke-width': 2.0,
           'circle-stroke-color': '#ffffff',
         },

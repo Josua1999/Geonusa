@@ -32,18 +32,10 @@ onMounted(() => {
       'topo-tiles': {
         type: 'raster',
         tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
         ],
         tileSize: 256,
-        attribution: '&copy; Esri &mdash; Canvas Light',
-      },
-      'foreign-mask': {
-        type: 'geojson',
-        data: '/data/foreign-countries-mask.geojson',
-      },
-      'indonesia-border': {
-        type: 'geojson',
-        data: '/data/indonesia-border.geojson',
+        attribution: '&copy; Esri, DeLorme, NAVTEQ, TomTom, Intermap, USGS',
       },
     },
     layers: [
@@ -53,25 +45,6 @@ onMounted(() => {
         source: 'topo-tiles',
         minzoom: 0,
         maxzoom: 18,
-      },
-      {
-        id: 'foreign-mask-layer',
-        type: 'fill',
-        source: 'foreign-mask',
-        paint: {
-          'fill-color': '#e4e9e5',
-          'fill-opacity': 1.0,
-        },
-      },
-      {
-        id: 'border-layer',
-        type: 'line',
-        source: 'indonesia-border',
-        paint: {
-          'line-color': '#004D31',
-          'line-width': 1.4,
-          'line-opacity': 0.8,
-        },
       },
     ],
   }
@@ -92,7 +65,7 @@ onMounted(() => {
     miniMap?.resize()
     setTimeout(() => miniMap?.resize(), 200)
 
-    // Add Polygon if present
+    // Add Polygon if present (Matching professional GIS topography & concession overlay)
     if (props.wkp.geometry) {
       try {
         const geojson = JSON.parse(props.wkp.geometry)
@@ -110,8 +83,8 @@ onMounted(() => {
           type: 'fill',
           source: 'wkp-poly',
           paint: {
-            'fill-color': '#004D31',
-            'fill-opacity': 0.35,
+            'fill-color': '#10b981',
+            'fill-opacity': 0.22,
           },
         })
 
@@ -120,7 +93,7 @@ onMounted(() => {
           type: 'line',
           source: 'wkp-poly',
           paint: {
-            'line-color': '#004D31',
+            'line-color': '#047857',
             'line-width': 2.5,
           },
         })

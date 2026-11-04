@@ -47,7 +47,7 @@ const legendOpen = ref(false)
 
 // 8 Independent Map Layers + Indonesia Sovereignty Border
 const activeLayers = ref({
-  indonesiaBorder: true,
+  indonesiaBorder: false,
   wkpPolygons: true,
   wkpCentroids: true,
   geothermalFields: true,
@@ -196,10 +196,10 @@ const getInitialBasemapStyle = () => {
       'base-tiles-light': {
         type: 'raster',
         tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
         ],
         tileSize: 256,
-        attribution: '&copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
       },
       'base-tiles-topo': {
         type: 'raster',
@@ -312,10 +312,6 @@ const switchBasemap = (theme: 'light' | 'topo' | 'satellite' | 'dark' | 'osm') =
     }
   }
 
-  // Update foreign mask fill & Indonesia sovereignty border color to harmonize with basemap
-  if (map.getLayer('foreign-mask-fill')) {
-    map.setPaintProperty('foreign-mask-fill', 'fill-color', getMaskColor(theme))
-  }
   if (map.getLayer('indonesia-border-line')) {
     map.setPaintProperty('indonesia-border-line', 'line-color', getBorderColor(theme))
   }
@@ -348,31 +344,11 @@ const updateMapSource = () => {
   }
 }
 
-// Add all GIS Layers, Sovereignty Boundary, and Foreign Mask to MapLibre instance
+// Add all GIS Layers, Sovereignty Boundary to MapLibre instance
 const addMapLayers = () => {
   if (!map) return
 
-  // 0a. Foreign Countries Mask (Hides all non-Indonesian territory so only Indonesia is visible)
-  if (!map.getSource('foreign-mask')) {
-    map.addSource('foreign-mask', {
-      type: 'geojson',
-      data: '/data/foreign-countries-mask.geojson',
-    })
-  }
-
-  if (!map.getLayer('foreign-mask-fill')) {
-    map.addLayer({
-      id: 'foreign-mask-fill',
-      type: 'fill',
-      source: 'foreign-mask',
-      paint: {
-        'fill-color': getMaskColor(currentBasemap.value),
-        'fill-opacity': 1.0,
-      },
-    })
-  }
-
-  // 0b. Official Sovereignty Border of the Republic of Indonesia
+  // 0. Official Sovereignty Border of the Republic of Indonesia (Subtle reference layer)
   if (!map.getSource('indonesia-border')) {
     map.addSource('indonesia-border', {
       type: 'geojson',
@@ -389,9 +365,9 @@ const addMapLayers = () => {
         visibility: activeLayers.value.indonesiaBorder ? 'visible' : 'none',
       },
       paint: {
-        'line-color': getBorderColor(currentBasemap.value),
-        'line-width': 1.6,
-        'line-opacity': 0.85,
+        'line-color': '#004D31',
+        'line-width': 1.2,
+        'line-opacity': 0.6,
       },
     })
   }
@@ -428,7 +404,7 @@ const addMapLayers = () => {
     })
   }
 
-  // 3. Layer 1: WKP Polygons Fill
+  // 3. Layer 1: WKP Polygons Fill (Natural soft translucent green)
   if (!map.getLayer('wkp-polygons-fill')) {
     map.addLayer({
       id: 'wkp-polygons-fill',
@@ -436,13 +412,13 @@ const addMapLayers = () => {
       source: 'wkp-data',
       filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
       paint: {
-        'fill-color': ['coalesce', ['get', 'color'], '#004D31'],
-        'fill-opacity': 0.38,
+        'fill-color': '#10b981',
+        'fill-opacity': 0.22,
       },
     })
   }
 
-  // 4. Layer 1: WKP Polygons Outline
+  // 4. Layer 1: WKP Polygons Outline (Crisp emerald boundary stroke)
   if (!map.getLayer('wkp-polygons-line')) {
     map.addLayer({
       id: 'wkp-polygons-line',
@@ -450,8 +426,8 @@ const addMapLayers = () => {
       source: 'wkp-data',
       filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
       paint: {
-        'line-color': ['coalesce', ['get', 'color'], '#004D31'],
-        'line-width': 2.0,
+        'line-color': '#047857',
+        'line-width': 2.5,
       },
     })
   }
@@ -465,8 +441,8 @@ const addMapLayers = () => {
       filter: ['all', ['==', ['get', 'feature_type'], 'wkp_polygon'], ['==', ['get', 'id'], selectedWkp.value?.id || -999]],
       paint: {
         'line-color': '#11D876',
-        'line-width': 4.5,
-        'line-opacity': 0.95,
+        'line-width': 4.0,
+        'line-opacity': 1.0,
       },
     })
   }
