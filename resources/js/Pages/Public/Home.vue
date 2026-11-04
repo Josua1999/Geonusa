@@ -37,184 +37,9 @@ onMounted(async () => {
   await nextTick()
   if (!homeMapContainer.value) return
 
-  const style = {
-    version: 8,
-    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
-    sources: {
-      'indonesia-land': {
-        type: 'geojson',
-        data: '/data/indonesia-border.geojson',
-      },
-      'indonesia-cities': {
-        type: 'geojson',
-        data: '/data/indonesia-cities.geojson',
-      },
-      'indonesia-regions': {
-        type: 'geojson',
-        data: '/data/indonesia-regions.geojson',
-      },
-      'wkp-data': {
-        type: 'geojson',
-        data: '/api/v1/atlas/wkp',
-      },
-    },
-    layers: [
-      {
-        id: 'ocean-background',
-        type: 'background',
-        paint: { 'background-color': '#dceef5' },
-      },
-      {
-        id: 'indonesia-shadow',
-        type: 'line',
-        source: 'indonesia-land',
-        paint: {
-          'line-color': '#b4d7e6',
-          'line-width': 4.0,
-          'line-opacity': 0.6,
-        },
-      },
-      {
-        id: 'indonesia-land-fill',
-        type: 'fill',
-        source: 'indonesia-land',
-        paint: {
-          'fill-color': '#ffffff',
-          'fill-opacity': 0.98,
-        },
-      },
-      {
-        id: 'indonesia-coastline',
-        type: 'line',
-        source: 'indonesia-land',
-        paint: {
-          'line-color': '#8ea89a',
-          'line-width': 0.9,
-          'line-opacity': 0.85,
-        },
-      },
-      {
-        id: 'country-title',
-        type: 'symbol',
-        source: 'indonesia-regions',
-        filter: ['==', ['get', 'type'], 'country'],
-        layout: {
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Bold'],
-          'text-size': 20,
-          'text-letter-spacing': 0.35,
-          'text-anchor': 'center',
-        },
-        paint: {
-          'text-color': '#47697b',
-          'text-opacity': 0.55,
-        },
-      },
-      {
-        id: 'island-regions-label',
-        type: 'symbol',
-        source: 'indonesia-regions',
-        filter: ['==', ['get', 'type'], 'region'],
-        layout: {
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Semibold'],
-          'text-size': 11,
-          'text-letter-spacing': 0.2,
-          'text-anchor': 'center',
-        },
-        paint: {
-          'text-color': '#698377',
-          'text-halo-color': '#ffffff',
-          'text-halo-width': 1.5,
-          'text-opacity': 0.75,
-        },
-      },
-      {
-        id: 'geological-structures-line',
-        type: 'line',
-        source: 'wkp-data',
-        filter: ['==', ['get', 'feature_type'], 'geological_structure'],
-        paint: {
-          'line-color': '#e11d48',
-          'line-width': 2.0,
-          'line-dasharray': [3, 2],
-          'line-opacity': 0.85,
-        },
-      },
-      {
-        id: 'wkp-polygons-fill',
-        type: 'fill',
-        source: 'wkp-data',
-        filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
-        paint: {
-          'fill-color': '#10b981',
-          'fill-opacity': 0.35,
-        },
-      },
-      {
-        id: 'wkp-polygons-line',
-        type: 'line',
-        source: 'wkp-data',
-        filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
-        paint: {
-          'line-color': '#047857',
-          'line-width': 2.2,
-        },
-      },
-      {
-        id: 'wkp-points-circle',
-        type: 'circle',
-        source: 'wkp-data',
-        filter: ['==', ['get', 'feature_type'], 'wkp_point'],
-        paint: {
-          'circle-color': '#004D31',
-          'circle-radius': 5.5,
-          'circle-stroke-width': 2.0,
-          'circle-stroke-color': '#ffffff',
-        },
-      },
-      {
-        id: 'cities-circle',
-        type: 'circle',
-        source: 'indonesia-cities',
-        paint: {
-          'circle-color': '#334155',
-          'circle-radius': [
-            'case',
-            ['==', ['get', 'rank'], 1], 3.2,
-            2.2,
-          ],
-          'circle-stroke-width': 1.0,
-          'circle-stroke-color': '#ffffff',
-        },
-      },
-      {
-        id: 'cities-label',
-        type: 'symbol',
-        source: 'indonesia-cities',
-        layout: {
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Semibold'],
-          'text-size': [
-            'case',
-            ['==', ['get', 'rank'], 1], 12,
-            10.5,
-          ],
-          'text-anchor': 'left',
-          'text-offset': [0.5, 0],
-        },
-        paint: {
-          'text-color': '#1e293b',
-          'text-halo-color': '#ffffff',
-          'text-halo-width': 2.0,
-        },
-      },
-    ],
-  }
-
   homeMap = new maplibregl.Map({
     container: homeMapContainer.value,
-    style: style as any,
+    style: '/data/indonesia-atlas-style.json',
     center: [118.0, -2.5],
     zoom: 4.8,
     minZoom: 4.6,
@@ -231,8 +56,22 @@ onMounted(async () => {
   homeResizeObserver = new ResizeObserver(() => homeMap?.resize())
   homeResizeObserver.observe(homeMapContainer.value)
 
-  homeMap.on('load', () => {
+  homeMap.on('load', async () => {
     homeMap?.resize()
+
+    // Hydrate WKP spatial features from API
+    try {
+      const res = await fetch('/api/v1/atlas/wkp')
+      if (res.ok) {
+        const data = await res.json()
+        const src = homeMap?.getSource('wkp-data') as maplibregl.GeoJSONSource
+        if (src) {
+          src.setData(data)
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
 
     // Interactive Hover & Click Popups
     homeMap!.on('click', (e) => {

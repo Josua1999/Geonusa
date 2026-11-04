@@ -105,201 +105,9 @@ const initDirectoryMap = async () => {
     return
   }
 
-  const mapStyle = {
-    version: 8,
-    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
-    sources: {
-      'indonesia-land': {
-        type: 'geojson',
-        data: '/data/indonesia-border.geojson',
-      },
-      'indonesia-cities': {
-        type: 'geojson',
-        data: '/data/indonesia-cities.geojson',
-      },
-      'indonesia-regions': {
-        type: 'geojson',
-        data: '/data/indonesia-regions.geojson',
-      },
-      'wkp-geojson': {
-        type: 'geojson',
-        data: props.allGeojson || { type: 'FeatureCollection', features: [] },
-      },
-    },
-    layers: [
-      {
-        id: 'ocean-background',
-        type: 'background',
-        paint: { 'background-color': '#dceef5' },
-      },
-      {
-        id: 'indonesia-shadow',
-        type: 'line',
-        source: 'indonesia-land',
-        paint: {
-          'line-color': '#b4d7e6',
-          'line-width': 4.0,
-          'line-opacity': 0.6,
-        },
-      },
-      {
-        id: 'indonesia-land-fill',
-        type: 'fill',
-        source: 'indonesia-land',
-        paint: {
-          'fill-color': '#ffffff',
-          'fill-opacity': 0.98,
-        },
-      },
-      {
-        id: 'indonesia-coastline',
-        type: 'line',
-        source: 'indonesia-land',
-        paint: {
-          'line-color': '#8ea89a',
-          'line-width': 0.9,
-          'line-opacity': 0.85,
-        },
-      },
-      {
-        id: 'country-title',
-        type: 'symbol',
-        source: 'indonesia-regions',
-        filter: ['==', ['get', 'type'], 'country'],
-        layout: {
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Bold'],
-          'text-size': 20,
-          'text-letter-spacing': 0.35,
-          'text-anchor': 'center',
-        },
-        paint: {
-          'text-color': '#47697b',
-          'text-opacity': 0.55,
-        },
-      },
-      {
-        id: 'island-regions-label',
-        type: 'symbol',
-        source: 'indonesia-regions',
-        filter: ['==', ['get', 'type'], 'region'],
-        layout: {
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Semibold'],
-          'text-size': 11,
-          'text-letter-spacing': 0.2,
-          'text-anchor': 'center',
-        },
-        paint: {
-          'text-color': '#698377',
-          'text-halo-color': '#ffffff',
-          'text-halo-width': 1.5,
-          'text-opacity': 0.75,
-        },
-      },
-      {
-        id: 'wkp-polygons-fill',
-        type: 'fill',
-        source: 'wkp-geojson',
-        filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
-        paint: {
-          'fill-color': '#10b981',
-          'fill-opacity': 0.35,
-        },
-      },
-      {
-        id: 'wkp-polygons-line',
-        type: 'line',
-        source: 'wkp-geojson',
-        filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
-        paint: {
-          'line-color': '#047857',
-          'line-width': 2.2,
-        },
-      },
-      {
-        id: 'wkp-polygon-highlight',
-        type: 'line',
-        source: 'wkp-geojson',
-        filter: ['all', ['==', ['get', 'feature_type'], 'wkp_polygon'], ['==', ['get', 'id'], -999]],
-        paint: {
-          'line-color': '#11D876',
-          'line-width': 4.0,
-          'line-opacity': 0.95,
-        },
-      },
-      {
-        id: 'wkp-points-circle',
-        type: 'circle',
-        source: 'wkp-geojson',
-        filter: ['==', ['get', 'feature_type'], 'wkp_point'],
-        paint: {
-          'circle-color': ['coalesce', ['get', 'color'], '#004D31'],
-          'circle-radius': 5.5,
-          'circle-stroke-width': 1.8,
-          'circle-stroke-color': '#ffffff',
-        },
-      },
-      {
-        id: 'cities-circle',
-        type: 'circle',
-        source: 'indonesia-cities',
-        paint: {
-          'circle-color': '#334155',
-          'circle-radius': [
-            'case',
-            ['==', ['get', 'rank'], 1], 3.2,
-            2.2,
-          ],
-          'circle-stroke-width': 1.0,
-          'circle-stroke-color': '#ffffff',
-        },
-      },
-      {
-        id: 'cities-label',
-        type: 'symbol',
-        source: 'indonesia-cities',
-        layout: {
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Semibold'],
-          'text-size': [
-            'case',
-            ['==', ['get', 'rank'], 1], 12,
-            10.5,
-          ],
-          'text-anchor': 'left',
-          'text-offset': [0.5, 0],
-        },
-        paint: {
-          'text-color': '#1e293b',
-          'text-halo-color': '#ffffff',
-          'text-halo-width': 2.0,
-        },
-      },
-      {
-        id: 'wkp-labels',
-        type: 'symbol',
-        source: 'wkp-geojson',
-        filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
-        minzoom: 6.5,
-        layout: {
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Semibold'],
-          'text-size': 11,
-          'text-anchor': 'center',
-        },
-        paint: {
-          'text-color': '#0B1712',
-          'text-halo-color': '#ffffff',
-          'text-halo-width': 1.5,
-        },
-      },
-    ],
-  }
-
   dirMap = new maplibregl.Map({
     container: mapContainer.value,
-    style: mapStyle as any,
+    style: '/data/indonesia-atlas-style.json',
     center: [118.0, -2.5],
     zoom: 4.8,
     minZoom: 4.5,
@@ -309,6 +117,23 @@ const initDirectoryMap = async () => {
 
   dirMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
   dirHoverPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 })
+
+  dirMap.on('load', async () => {
+    dirMap?.resize()
+    if (props.allGeojson?.features?.length) {
+      const src = dirMap?.getSource('wkp-data') as maplibregl.GeoJSONSource
+      if (src) src.setData(props.allGeojson)
+    } else {
+      try {
+        const res = await fetch('/api/v1/atlas/wkp')
+        if (res.ok) {
+          const data = await res.json()
+          const src = dirMap?.getSource('wkp-data') as maplibregl.GeoJSONSource
+          if (src) src.setData(data)
+        }
+      } catch (e) {}
+    }
+  })
 
   dirMap.on('mousemove', (e) => {
     if (!dirMap || !dirHoverPopup) return

@@ -28,3 +28,4 @@
     { "type": "Feature", "geometry": { "type": "Point", "coordinates": [131.2580, -0.8762] }, "properties": { "name": "Sorong", "type": "city", "rank": 3 } }
   ]
 }
+

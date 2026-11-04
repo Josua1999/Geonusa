@@ -11,3 +11,4 @@
     { "type": "Feature", "geometry": { "type": "Point", "coordinates": [138.0, -4.0] }, "properties": { "name": "PAPUA", "type": "region", "size": 13 } }
   ]
 }
+

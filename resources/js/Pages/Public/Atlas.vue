@@ -187,229 +187,14 @@ const layerCounts = computed(() => {
   return counts
 })
 
-// Multi-Basemap Initial Style (All Providers Loaded Concurrently for Instant 0ms Switching)
-const getInitialBasemapStyle = () => {
-  return {
-    version: 8,
-    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
-    sources: {
-      'indonesia-land': {
-        type: 'geojson',
-        data: '/data/indonesia-border.geojson',
-      },
-      'indonesia-cities': {
-        type: 'geojson',
-        data: '/data/indonesia-cities.geojson',
-      },
-      'indonesia-regions': {
-        type: 'geojson',
-        data: '/data/indonesia-regions.geojson',
-      },
-      'foreign-mask': {
-        type: 'geojson',
-        data: '/data/foreign-countries-mask.geojson',
-      },
-      'base-tiles-topo': {
-        type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
-        ],
-        tileSize: 256,
-        attribution: '&copy; Esri &mdash; Topographic, DeLorme, USGS',
-      },
-      'base-tiles-satellite': {
-        type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        ],
-        tileSize: 256,
-        attribution: '&copy; Esri, Maxar, Earthstar Geographics, CNES/Airbus DS, USGS',
-      },
-      'base-tiles-dark': {
-        type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-        ],
-        tileSize: 256,
-        attribution: '&copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
-      },
-      'base-tiles-osm': {
-        type: 'raster',
-        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-        tileSize: 256,
-        attribution: '&copy; OpenStreetMap contributors',
-      },
-    },
-    layers: [
-      {
-        id: 'ocean-background',
-        type: 'background',
-        paint: { 'background-color': '#dceef5' },
-      },
-      {
-        id: 'base-layer-topo',
-        type: 'raster',
-        source: 'base-tiles-topo',
-        layout: { visibility: currentBasemap.value === 'topo' ? 'visible' : 'none' },
-        minzoom: 0,
-        maxzoom: 18,
-      },
-      {
-        id: 'base-layer-satellite',
-        type: 'raster',
-        source: 'base-tiles-satellite',
-        layout: { visibility: currentBasemap.value === 'satellite' ? 'visible' : 'none' },
-        minzoom: 0,
-        maxzoom: 18,
-      },
-      {
-        id: 'base-layer-dark',
-        type: 'raster',
-        source: 'base-tiles-dark',
-        layout: { visibility: currentBasemap.value === 'dark' ? 'visible' : 'none' },
-        minzoom: 0,
-        maxzoom: 18,
-      },
-      {
-        id: 'base-layer-osm',
-        type: 'raster',
-        source: 'base-tiles-osm',
-        layout: { visibility: currentBasemap.value === 'osm' ? 'visible' : 'none' },
-        minzoom: 0,
-        maxzoom: 19,
-      },
-      // Foreign mask for raster basemaps (hides foreign countries outside Indonesia)
-      {
-        id: 'foreign-mask-fill',
-        type: 'fill',
-        source: 'foreign-mask',
-        layout: { visibility: currentBasemap.value === 'atlas' ? 'none' : 'visible' },
-        paint: {
-          'fill-color': '#d2eef5',
-          'fill-opacity': 1.0,
-        },
-      },
-      // Pure Indonesia Vector Land Layers (Active in Atlas Mode)
-      {
-        id: 'indonesia-shadow',
-        type: 'line',
-        source: 'indonesia-land',
-        layout: { visibility: currentBasemap.value === 'atlas' ? 'visible' : 'none' },
-        paint: {
-          'line-color': '#b4d7e6',
-          'line-width': 4.0,
-          'line-opacity': 0.6,
-        },
-      },
-      {
-        id: 'indonesia-land-fill',
-        type: 'fill',
-        source: 'indonesia-land',
-        layout: { visibility: currentBasemap.value === 'atlas' ? 'visible' : 'none' },
-        paint: {
-          'fill-color': '#ffffff',
-          'fill-opacity': 0.98,
-        },
-      },
-      {
-        id: 'indonesia-coastline',
-        type: 'line',
-        source: 'indonesia-land',
-        layout: { visibility: currentBasemap.value === 'atlas' ? 'visible' : 'none' },
-        paint: {
-          'line-color': '#8ea89a',
-          'line-width': 0.9,
-          'line-opacity': 0.85,
-        },
-      },
-      {
-        id: 'country-title',
-        type: 'symbol',
-        source: 'indonesia-regions',
-        filter: ['==', ['get', 'type'], 'country'],
-        layout: {
-          visibility: currentBasemap.value === 'atlas' ? 'visible' : 'none',
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Bold'],
-          'text-size': 20,
-          'text-letter-spacing': 0.35,
-          'text-anchor': 'center',
-        },
-        paint: {
-          'text-color': '#47697b',
-          'text-opacity': 0.55,
-        },
-      },
-      {
-        id: 'island-regions-label',
-        type: 'symbol',
-        source: 'indonesia-regions',
-        filter: ['==', ['get', 'type'], 'region'],
-        layout: {
-          visibility: currentBasemap.value === 'atlas' ? 'visible' : 'none',
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Semibold'],
-          'text-size': 11,
-          'text-letter-spacing': 0.2,
-          'text-anchor': 'center',
-        },
-        paint: {
-          'text-color': '#698377',
-          'text-halo-color': '#ffffff',
-          'text-halo-width': 1.5,
-          'text-opacity': 0.75,
-        },
-      },
-      {
-        id: 'cities-circle',
-        type: 'circle',
-        source: 'indonesia-cities',
-        layout: { visibility: currentBasemap.value === 'atlas' ? 'visible' : 'none' },
-        paint: {
-          'circle-color': '#334155',
-          'circle-radius': [
-            'case',
-            ['==', ['get', 'rank'], 1], 3.2,
-            2.2,
-          ],
-          'circle-stroke-width': 1.0,
-          'circle-stroke-color': '#ffffff',
-        },
-      },
-      {
-        id: 'cities-label',
-        type: 'symbol',
-        source: 'indonesia-cities',
-        layout: {
-          visibility: currentBasemap.value === 'atlas' ? 'visible' : 'none',
-          'text-field': ['get', 'name'],
-          'text-font': ['Open Sans Semibold'],
-          'text-size': [
-            'case',
-            ['==', ['get', 'rank'], 1], 12,
-            10.5,
-          ],
-          'text-anchor': 'left',
-          'text-offset': [0.5, 0],
-        },
-        paint: {
-          'text-color': '#1e293b',
-          'text-halo-color': '#ffffff',
-          'text-halo-width': 2.0,
-        },
-      },
-    ],
-  }
-}
-
-// Foreign mask color mapping to match active basemap
+// Foreign mask color mapping to match active basemap ocean
 const getMaskColor = (theme: string) => {
   switch (theme) {
     case 'satellite': return '#081726'
     case 'dark': return '#0b1712'
     case 'topo': return '#d2eef5'
     case 'osm': return '#c5e3f0'
-    default: return '#dceef5'
+    default: return '#d4e9ec'
   }
 }
 
@@ -427,26 +212,8 @@ const switchBasemap = (theme: 'atlas' | 'topo' | 'satellite' | 'dark' | 'osm') =
     }
   }
 
-  // 2. Toggle pure indonesia vector layers
-  const isAtlas = theme === 'atlas'
-  const atlasLayers = [
-    'indonesia-shadow',
-    'indonesia-land-fill',
-    'indonesia-coastline',
-    'country-title',
-    'island-regions-label',
-    'cities-circle',
-    'cities-label',
-  ]
-  for (const l of atlasLayers) {
-    if (map.getLayer(l)) {
-      map.setLayoutProperty(l, 'visibility', isAtlas ? 'visible' : 'none')
-    }
-  }
-
-  // 3. Foreign mask on raster layers
+  // 2. Adjust mask color to match active basemap
   if (map.getLayer('foreign-mask-fill')) {
-    map.setLayoutProperty('foreign-mask-fill', 'visibility', isAtlas ? 'none' : 'visible')
     map.setPaintProperty('foreign-mask-fill', 'fill-color', getMaskColor(theme))
   }
 }
@@ -904,8 +671,26 @@ const handleMapMouseMove = (e: maplibregl.MapMouseEvent) => {
 watch([selectedIsland, selectedStatus, searchQuery, activeLayers], () => {
   updateMapSource()
 
-  if (map?.getLayer('indonesia-border-line')) {
-    map.setLayoutProperty('indonesia-border-line', 'visibility', activeLayers.value.indonesiaBorder ? 'visible' : 'none')
+  const layerMap: Record<string, string[]> = {
+    indonesiaBorder: ['indonesia-border-line'],
+    wkpPolygons: ['wkp-polygons-fill', 'wkp-polygons-line', 'wkp-polygons-label'],
+    wkpCentroids: ['wkp-points-circle'],
+    geothermalFields: ['field-points-circle'],
+    wells: ['well-points-circle'],
+    manifestations: ['manifestation-points-circle'],
+    powerPlants: ['pltp-points-circle'],
+    infrastructure: ['infra-points-circle'],
+    geologicalStructures: ['geological-structures-line'],
+    researchLocations: ['research-points-circle'],
+  }
+
+  for (const [key, layers] of Object.entries(layerMap)) {
+    const isVisible = (activeLayers.value as any)[key] ? 'visible' : 'none'
+    for (const lid of layers) {
+      if (map?.getLayer(lid)) {
+        map.setLayoutProperty(lid, 'visibility', isVisible)
+      }
+    }
   }
 
   if (selectedIsland.value) {
@@ -924,11 +709,9 @@ onMounted(async () => {
   await nextTick()
   if (!mapContainer.value) return
 
-  const initialStyle = getInitialBasemapStyle() as any
-
   map = new maplibregl.Map({
     container: mapContainer.value,
-    style: initialStyle,
+    style: '/data/indonesia-atlas-style.json',
     center: [118.0, -2.5],
     zoom: 4.8,
     minZoom: 4.6,
