@@ -1,0 +1,30 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [106.8456, -6.2088] }, "properties": { "name": "Jakarta", "type": "capital", "rank": 1 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [112.7521, -7.2575] }, "properties": { "name": "Surabaya", "type": "city", "rank": 1 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [107.6191, -6.9175] }, "properties": { "name": "Bandung", "type": "city", "rank": 1 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [98.6722, 3.5952] }, "properties": { "name": "Medan", "type": "city", "rank": 1 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [110.4203, -6.9932] }, "properties": { "name": "Semarang", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [119.4327, -5.1477] }, "properties": { "name": "Makassar", "type": "city", "rank": 1 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [104.7566, -2.9909] }, "properties": { "name": "Palembang", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [114.5901, -3.3194] }, "properties": { "name": "Banjarmasin", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [115.2167, -8.6500] }, "properties": { "name": "Denpasar", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [116.8289, -1.2379] }, "properties": { "name": "Balikpapan", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [124.8489, 1.4748] }, "properties": { "name": "Manado", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [128.1814, -3.6954] }, "properties": { "name": "Ambon", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [123.6070, -10.1772] }, "properties": { "name": "Kupang", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [140.7181, -2.5916] }, "properties": { "name": "Jayapura", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [100.3543, -0.9492] }, "properties": { "name": "Padang", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [105.2663, -5.4297] }, "properties": { "name": "Bandar Lampung", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [101.4478, 0.5071] }, "properties": { "name": "Pekanbaru", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [116.1165, -8.5833] }, "properties": { "name": "Mataram", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [109.3425, -0.0263] }, "properties": { "name": "Pontianak", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [110.3705, -7.7956] }, "properties": { "name": "Yogyakarta", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [95.3238, 5.5483] }, "properties": { "name": "Banda Aceh", "type": "city", "rank": 2 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [122.5126, -3.9985] }, "properties": { "name": "Kendari", "type": "city", "rank": 3 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [119.8707, -0.9003] }, "properties": { "name": "Palu", "type": "city", "rank": 3 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [127.3820, 0.7930] }, "properties": { "name": "Ternate", "type": "city", "rank": 3 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [131.2580, -0.8762] }, "properties": { "name": "Sorong", "type": "city", "rank": 3 } }
+  ]
+}

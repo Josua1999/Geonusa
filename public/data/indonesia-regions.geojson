@@ -1,0 +1,13 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [118.0, -4.2] }, "properties": { "name": "INDONESIA", "type": "country", "size": 22 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [102.0, -0.5] }, "properties": { "name": "SUMATERA", "type": "region", "size": 13 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [109.8, -7.5] }, "properties": { "name": "JAWA", "type": "region", "size": 12 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [113.5, -1.0] }, "properties": { "name": "KALIMANTAN", "type": "region", "size": 13 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [121.2, -2.0] }, "properties": { "name": "SULAWESI", "type": "region", "size": 13 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [118.5, -8.7] }, "properties": { "name": "KEP. NUSA TENGGARA", "type": "region", "size": 11 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [128.5, -2.0] }, "properties": { "name": "MALUKU", "type": "region", "size": 12 } },
+    { "type": "Feature", "geometry": { "type": "Point", "coordinates": [138.0, -4.0] }, "properties": { "name": "PAPUA", "type": "region", "size": 13 } }
+  ]
+}

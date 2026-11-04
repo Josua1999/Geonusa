@@ -109,13 +109,17 @@ const initDirectoryMap = async () => {
     version: 8,
     glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
     sources: {
-      'base-tiles': {
-        type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
-        ],
-        tileSize: 256,
-        attribution: '&copy; Esri &mdash; Topographic, DeLorme, USGS',
+      'indonesia-land': {
+        type: 'geojson',
+        data: '/data/indonesia-border.geojson',
+      },
+      'indonesia-cities': {
+        type: 'geojson',
+        data: '/data/indonesia-cities.geojson',
+      },
+      'indonesia-regions': {
+        type: 'geojson',
+        data: '/data/indonesia-regions.geojson',
       },
       'wkp-geojson': {
         type: 'geojson',
@@ -124,11 +128,74 @@ const initDirectoryMap = async () => {
     },
     layers: [
       {
-        id: 'base-raster',
-        type: 'raster',
-        source: 'base-tiles',
-        minzoom: 0,
-        maxzoom: 18,
+        id: 'ocean-background',
+        type: 'background',
+        paint: { 'background-color': '#dceef5' },
+      },
+      {
+        id: 'indonesia-shadow',
+        type: 'line',
+        source: 'indonesia-land',
+        paint: {
+          'line-color': '#b4d7e6',
+          'line-width': 4.0,
+          'line-opacity': 0.6,
+        },
+      },
+      {
+        id: 'indonesia-land-fill',
+        type: 'fill',
+        source: 'indonesia-land',
+        paint: {
+          'fill-color': '#ffffff',
+          'fill-opacity': 0.98,
+        },
+      },
+      {
+        id: 'indonesia-coastline',
+        type: 'line',
+        source: 'indonesia-land',
+        paint: {
+          'line-color': '#8ea89a',
+          'line-width': 0.9,
+          'line-opacity': 0.85,
+        },
+      },
+      {
+        id: 'country-title',
+        type: 'symbol',
+        source: 'indonesia-regions',
+        filter: ['==', ['get', 'type'], 'country'],
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['Open Sans Bold'],
+          'text-size': 20,
+          'text-letter-spacing': 0.35,
+          'text-anchor': 'center',
+        },
+        paint: {
+          'text-color': '#47697b',
+          'text-opacity': 0.55,
+        },
+      },
+      {
+        id: 'island-regions-label',
+        type: 'symbol',
+        source: 'indonesia-regions',
+        filter: ['==', ['get', 'type'], 'region'],
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['Open Sans Semibold'],
+          'text-size': 11,
+          'text-letter-spacing': 0.2,
+          'text-anchor': 'center',
+        },
+        paint: {
+          'text-color': '#698377',
+          'text-halo-color': '#ffffff',
+          'text-halo-width': 1.5,
+          'text-opacity': 0.75,
+        },
       },
       {
         id: 'wkp-polygons-fill',
@@ -137,7 +204,7 @@ const initDirectoryMap = async () => {
         filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
         paint: {
           'fill-color': '#10b981',
-          'fill-opacity': 0.22,
+          'fill-opacity': 0.35,
         },
       },
       {
@@ -147,7 +214,7 @@ const initDirectoryMap = async () => {
         filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
         paint: {
           'line-color': '#047857',
-          'line-width': 2.5,
+          'line-width': 2.2,
         },
       },
       {
@@ -171,6 +238,42 @@ const initDirectoryMap = async () => {
           'circle-radius': 5.5,
           'circle-stroke-width': 1.8,
           'circle-stroke-color': '#ffffff',
+        },
+      },
+      {
+        id: 'cities-circle',
+        type: 'circle',
+        source: 'indonesia-cities',
+        paint: {
+          'circle-color': '#334155',
+          'circle-radius': [
+            'case',
+            ['==', ['get', 'rank'], 1], 3.2,
+            2.2,
+          ],
+          'circle-stroke-width': 1.0,
+          'circle-stroke-color': '#ffffff',
+        },
+      },
+      {
+        id: 'cities-label',
+        type: 'symbol',
+        source: 'indonesia-cities',
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['Open Sans Semibold'],
+          'text-size': [
+            'case',
+            ['==', ['get', 'rank'], 1], 12,
+            10.5,
+          ],
+          'text-anchor': 'left',
+          'text-offset': [0.5, 0],
+        },
+        paint: {
+          'text-color': '#1e293b',
+          'text-halo-color': '#ffffff',
+          'text-halo-width': 2.0,
         },
       },
       {
