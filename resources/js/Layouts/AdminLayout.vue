@@ -43,16 +43,12 @@ const navGroups = [
     <aside class="w-64 bg-white border-r border-gn-border flex flex-col shrink-0">
       <!-- Sidebar Header -->
       <div class="h-16 px-6 border-b border-gn-border flex items-center justify-between">
-        <Link href="/" class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-gn-deep-forest flex items-center justify-center text-white shadow-xs">
-            <svg class="w-4 h-4 text-gn-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M12 2L2 22h20L12 2z" />
-            </svg>
-          </div>
-          <div>
-            <span class="text-sm font-bold tracking-tight text-gn-text block leading-none">GEONUSA</span>
-            <span class="text-2xs text-gn-text-secondary font-mono">Control Center</span>
-          </div>
+        <Link href="/" class="flex items-center gap-2">
+          <img
+            src="/logo geonusa.png"
+            alt="GEONUSA — Geothermal Energy Nusantara Institute"
+            class="h-7 w-auto object-contain"
+          />
         </Link>
       </div>
 

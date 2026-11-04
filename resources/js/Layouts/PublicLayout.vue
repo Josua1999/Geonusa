@@ -20,20 +20,15 @@ const navigation = [
         <div class="flex items-center justify-between h-16">
           <!-- Logo & Brand -->
           <div class="flex items-center gap-8">
-            <Link href="/" class="flex items-center gap-3 group">
-              <div class="w-9 h-9 rounded-lg bg-gn-deep-forest flex items-center justify-center text-white shadow-xs group-hover:bg-gn-forest transition-colors">
-                <svg class="w-5 h-5 text-gn-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M12 2L2 22h20L12 2z" />
-                  <circle cx="12" cy="15" r="2" fill="currentColor" />
-                </svg>
-              </div>
-              <div class="flex flex-col">
-                <span class="text-base font-bold tracking-tight text-gn-text flex items-center gap-1.5">
-                  GEONUSA
-                  <span class="text-2xs font-semibold px-1.5 py-0.2 bg-gn-soft text-gn-deep-forest rounded border border-gn-emerald/30">INTELLIGENCE</span>
-                </span>
-                <span class="text-2xs text-gn-text-secondary tracking-wider uppercase font-medium">Geothermal Energy Nusantara</span>
-              </div>
+            <Link href="/" class="flex items-center gap-2.5 group">
+              <img
+                src="/logo geonusa.png"
+                alt="GEONUSA — Geothermal Energy Nusantara Institute"
+                class="h-9 w-auto object-contain transition-opacity group-hover:opacity-90"
+              />
+              <span class="hidden xl:inline-flex text-2xs font-semibold px-1.5 py-0.5 bg-gn-soft text-gn-deep-forest rounded border border-gn-emerald/30">
+                INTELLIGENCE
+              </span>
             </Link>
 
             <!-- Desktop Nav -->
@@ -136,14 +131,13 @@ const navigation = [
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div class="space-y-4 md:col-span-1">
-            <div class="flex items-center gap-2.5">
-              <div class="w-7 h-7 rounded bg-gn-deep-forest flex items-center justify-center text-white">
-                <svg class="w-4 h-4 text-gn-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M12 2L2 22h20L12 2z" />
-                </svg>
-              </div>
-              <span class="font-bold tracking-tight text-gn-text">GEONUSA</span>
-            </div>
+            <Link href="/" class="block">
+              <img
+                src="/logo geonusa.png"
+                alt="GEONUSA — Geothermal Energy Nusantara Institute"
+                class="h-8 w-auto object-contain"
+              />
+            </Link>
             <p class="text-xs text-gn-text-secondary leading-relaxed">
               Geothermal Energy Nusantara Institute. Pusat data geospasial, riset, dan analisis cerdas ekosistem panas bumi Indonesia.
             </p>

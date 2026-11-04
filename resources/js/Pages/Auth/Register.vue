@@ -23,16 +23,12 @@ const submit = () => {
 
   <div class="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-gn-bg">
     <div class="sm:mx-auto sm:w-full sm:max-w-md">
-      <Link href="/" class="flex items-center justify-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gn-deep-forest flex items-center justify-center text-white shadow-xs">
-          <svg class="w-6 h-6 text-gn-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M12 2L2 22h20L12 2z" />
-          </svg>
-        </div>
-        <div class="flex flex-col">
-          <span class="text-lg font-bold tracking-tight text-gn-text">GEONUSA</span>
-          <span class="text-2xs text-gn-text-secondary uppercase font-semibold">Intelligence Platform</span>
-        </div>
+      <Link href="/" class="flex items-center justify-center">
+        <img
+          src="/logo geonusa.png"
+          alt="GEONUSA — Geothermal Energy Nusantara Institute"
+          class="h-11 w-auto object-contain"
+        />
       </Link>
 
       <h2 class="mt-6 text-center text-2xl font-bold tracking-tight text-gn-text">

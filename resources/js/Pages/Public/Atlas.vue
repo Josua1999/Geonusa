@@ -34,6 +34,10 @@ const error = ref<string | null>(null)
 const selectedWkp = ref<any | null>(null)
 const activeTab = ref<'overview' | 'facilities' | 'provenance'>('overview')
 
+// Atlas View Mode: 'gis' (Multi-layer GIS Canvas) vs 'infographic' (Clean PLTP Distribution Map)
+const atlasViewMode = ref<'gis' | 'infographic'>('gis')
+const activeInfographicPltp = ref<any | null>(null)
+
 // Search & Filter state
 const searchQuery = ref('')
 const searchDropdownOpen = ref(false)
@@ -603,12 +607,12 @@ const resetMap = () => {
   clearSelection()
 
   if (map) {
-    map.flyTo({
-      center: [118.0, -2.5],
-      zoom: 4.8,
-      pitch: 0,
-      bearing: 0,
-      essential: true,
+    map.fitBounds([
+      [94.0, -11.5],
+      [141.5, 6.0],
+    ], {
+      padding: { top: 60, bottom: 60, left: layerControlOpen.value ? 330 : 60, right: 60 },
+      duration: 900,
     })
   }
 }
@@ -734,7 +738,16 @@ onMounted(async () => {
 
   map.on('load', () => {
     map?.resize()
-    setTimeout(() => map?.resize(), 200)
+    setTimeout(() => {
+      map?.resize()
+      map?.fitBounds([
+        [94.0, -11.5],
+        [141.5, 6.0],
+      ], {
+        padding: { top: 60, bottom: 60, left: 330, right: 60 },
+        duration: 0,
+      })
+    }, 200)
 
     addMapLayers()
 

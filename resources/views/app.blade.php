@@ -13,11 +13,12 @@
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700" rel="stylesheet" />
 
         <!-- Favicon -->
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        <link rel="icon" type="image/png" href="/favicon.png">
 
         <!-- Open Graph -->
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="GEONUSA">
+        <meta property="og:image" content="/logo geonusa.png">
 
         @routes
         @vite(['resources/css/app.css', 'resources/js/app.ts'])
