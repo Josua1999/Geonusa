@@ -3127,6 +3127,47 @@
       }
     },
     {
+      "id": "pltp-callout-label",
+      "type": "symbol",
+      "source": "wkp-data",
+      "filter": [
+        "==",
+        [
+          "get",
+          "feature_type"
+        ],
+        "power_plant"
+      ],
+      "layout": {
+        "text-field": [
+          "get",
+          "full_callout"
+        ],
+        "text-font": [
+          "Noto Sans Bold"
+        ],
+        "text-size": 10.5,
+        "text-line-height": 1.25,
+        "text-variable-anchor": [
+          "top",
+          "bottom",
+          "left",
+          "right",
+          "top-left",
+          "top-right"
+        ],
+        "text-radial-offset": 1.2,
+        "text-justify": "auto",
+        "text-allow-overlap": false
+      },
+      "paint": {
+        "text-color": "#0B1712",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 2.5,
+        "text-halo-blur": 0.5
+      }
+    },
+    {
       "id": "well-points-circle",
       "type": "circle",
       "source": "wkp-data",
@@ -3204,6 +3245,26 @@
         "circle-radius": 5,
         "circle-stroke-width": 1.8,
         "circle-stroke-color": "#ffffff"
+      }
+    },
+    {
+      "id": "pltp-glow-circle",
+      "type": "circle",
+      "source": "wkp-data",
+      "filter": [
+        "==",
+        [
+          "get",
+          "feature_type"
+        ],
+        "power_plant"
+      ],
+      "paint": {
+        "circle-color": "#11D876",
+        "circle-radius": 11,
+        "circle-opacity": 0.35,
+        "circle-stroke-width": 1.5,
+        "circle-stroke-color": "#11D876"
       }
     },
     {

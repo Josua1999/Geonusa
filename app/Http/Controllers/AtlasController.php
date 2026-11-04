@@ -296,9 +296,10 @@ class AtlasController extends Controller
         }
 
         // ─── 5. Power Plants (PLTP) ───────────────────────────────────────
-        $powerPlants = PowerPlant::with('wkp:id,name,slug')->where('status', 'operational')->get();
+        $powerPlants = PowerPlant::with('wkp:id,name,slug,regency,province')->where('status', 'operational')->get();
         foreach ($powerPlants as $pltp) {
             if ($pltp->latitude && $pltp->longitude) {
+                $location = $pltp->wkp?->regency ?: ($pltp->wkp?->province ?: 'Indonesia');
                 $features[] = [
                     'type' => 'Feature',
                     'id' => 'pltp-'.$pltp->id,
@@ -313,6 +314,9 @@ class AtlasController extends Controller
                         'slug' => $pltp->slug,
                         'code' => $pltp->code,
                         'installed_capacity_mw' => (float) $pltp->installed_capacity_mw,
+                        'capacity_label' => $pltp->name.' ('.round($pltp->installed_capacity_mw).' MW)',
+                        'location_label' => $location,
+                        'full_callout' => $pltp->name.' ('.round($pltp->installed_capacity_mw).' MW)'."\n".$location,
                         'type' => $pltp->type,
                         'status' => $pltp->status,
                         'wkp_id' => $pltp->wkp_id,

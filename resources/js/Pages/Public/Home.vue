@@ -73,31 +73,50 @@ onMounted(async () => {
       // ignore
     }
 
-    // Interactive Hover & Click Popups
+    // Interactive Hover & Click Popups (Supports PLTP Power Plants & WKP Concessions)
     homeMap!.on('click', (e) => {
       const features = homeMap!.queryRenderedFeatures(e.point, {
-        layers: ['wkp-polygons-fill', 'wkp-points-circle'],
+        layers: ['pltp-points-circle', 'wkp-polygons-fill', 'wkp-points-circle'],
       })
       if (!features || features.length === 0) return
       const p = features[0].properties
       if (p) {
-        new maplibregl.Popup({ offset: 12 })
-          .setLngLat(e.lngLat)
-          .setHTML(`
-            <div class="p-2 text-xs space-y-1">
-              <p class="font-bold text-gn-text">${p.name}</p>
-              <p class="text-2xs text-gn-text-secondary">${p.province || ''} &middot; ${p.code || ''}</p>
-              ${p.proven_potential_mwe ? `<p class="text-2xs font-bold text-gn-deep-forest mt-1">Potensi: ${p.proven_potential_mwe} MWe</p>` : ''}
-              <a href="/wkp/${p.slug}" class="mt-2 block text-2xs font-bold text-gn-emerald hover:underline">Buka Profil WKP &rarr;</a>
-            </div>
-          `)
-          .addTo(homeMap!)
+        if (p.feature_type === 'power_plant') {
+          new maplibregl.Popup({ offset: 12 })
+            .setLngLat(e.lngLat)
+            .setHTML(`
+              <div class="p-2.5 text-xs space-y-1.5 min-w-[190px]">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <p class="font-bold text-gn-text">${p.name}</p>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded px-2 py-1 text-2xs font-semibold text-emerald-900">
+                  ⚡ Kapasitas Terpasang: <span class="font-bold text-emerald-950">${p.installed_capacity_mw} MW</span>
+                </div>
+                <p class="text-2xs text-gn-text-secondary">${p.location_label || ''} &middot; ${p.wkp_name || ''}</p>
+                ${p.wkp_slug ? `<a href="/wkp/${p.wkp_slug}" class="mt-2 inline-flex items-center gap-1 text-2xs font-bold text-gn-emerald hover:underline">Buka Profil WKP &rarr;</a>` : ''}
+              </div>
+            `)
+            .addTo(homeMap!)
+        } else {
+          new maplibregl.Popup({ offset: 12 })
+            .setLngLat(e.lngLat)
+            .setHTML(`
+              <div class="p-2 text-xs space-y-1">
+                <p class="font-bold text-gn-text">${p.name}</p>
+                <p class="text-2xs text-gn-text-secondary">${p.province || ''} &middot; ${p.code || ''}</p>
+                ${p.proven_potential_mwe ? `<p class="text-2xs font-bold text-gn-deep-forest mt-1">Potensi: ${p.proven_potential_mwe} MWe</p>` : ''}
+                <a href="/wkp/${p.slug}" class="mt-2 block text-2xs font-bold text-gn-emerald hover:underline">Buka Profil WKP &rarr;</a>
+              </div>
+            `)
+            .addTo(homeMap!)
+        }
       }
     })
 
     homeMap!.on('mousemove', (e) => {
       const features = homeMap!.queryRenderedFeatures(e.point, {
-        layers: ['wkp-polygons-fill', 'wkp-points-circle'],
+        layers: ['pltp-points-circle', 'wkp-polygons-fill', 'wkp-points-circle'],
       })
       homeMap!.getCanvas().style.cursor = (features && features.length > 0) ? 'pointer' : ''
     })
@@ -280,13 +299,17 @@ const intelligenceCategories = [
           </div>
 
           <!-- Bottom Overlay Legend / Status -->
-          <div class="absolute bottom-4 left-4 z-10 flex items-center gap-3 px-3 py-1.5 rounded-lg bg-black/75 backdrop-blur-md text-white text-2xs border border-white/10 font-mono">
-            <span class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-gn-emerald"></span>
-              {{ featuredWkps.length }} WKP Unggulan Terpetakan
+          <div class="absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-2.5 px-3 py-1.5 rounded-lg bg-black/75 backdrop-blur-md text-white text-2xs border border-white/10 font-mono">
+            <span class="flex items-center gap-1.5 font-bold text-emerald-400">
+              ⚡ 14 PLTP Operasional (2.215 MW)
             </span>
             <span class="text-zinc-500">|</span>
-            <span class="text-zinc-300">Klik pin WKP untuk informasi potensi</span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-gn-emerald"></span>
+              {{ stats.total_wkp || 14 }} WKP
+            </span>
+            <span class="text-zinc-500 hidden sm:inline">|</span>
+            <span class="text-zinc-300 hidden sm:inline">Klik pin untuk detail kapasitas</span>
           </div>
         </div>
       </div>

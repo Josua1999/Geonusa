@@ -678,7 +678,7 @@ watch([selectedIsland, selectedStatus, searchQuery, activeLayers], () => {
     geothermalFields: ['field-points-circle'],
     wells: ['well-points-circle'],
     manifestations: ['manifestation-points-circle'],
-    powerPlants: ['pltp-points-circle'],
+    powerPlants: ['pltp-points-circle', 'pltp-glow-circle', 'pltp-callout-label'],
     infrastructure: ['infra-points-circle'],
     geologicalStructures: ['geological-structures-line'],
     researchLocations: ['research-points-circle'],
