@@ -45,8 +45,9 @@ const currentBasemap = ref<'light' | 'topo' | 'satellite' | 'dark' | 'osm'>('lig
 const layerControlOpen = ref(true)
 const legendOpen = ref(false)
 
-// 8 Independent Map Layers
+// 8 Independent Map Layers + Indonesia Sovereignty Border
 const activeLayers = ref({
+  indonesiaBorder: true,
   wkpPolygons: true,
   wkpCentroids: true,
   geothermalFields: true,
@@ -276,6 +277,22 @@ const getInitialBasemapStyle = () => {
   }
 }
 
+// Foreign mask and border color mapping to match active basemap
+const getMaskColor = (theme: string) => {
+  switch (theme) {
+    case 'satellite': return '#0a1622'
+    case 'dark': return '#0b1712'
+    case 'topo': return '#d2e4ea'
+    case 'osm': return '#aad3df'
+    case 'light':
+    default: return '#e4e9e5'
+  }
+}
+
+const getBorderColor = (theme: string) => {
+  return theme === 'satellite' || theme === 'dark' ? '#11D876' : '#004D31'
+}
+
 // Instant 0ms Basemap Switch via Hardware-Accelerated Visibility Toggling
 const switchBasemap = (theme: 'light' | 'topo' | 'satellite' | 'dark' | 'osm') => {
   currentBasemap.value = theme
@@ -293,6 +310,14 @@ const switchBasemap = (theme: 'light' | 'topo' | 'satellite' | 'dark' | 'osm') =
     if (map.getLayer(layerId)) {
       map.setLayoutProperty(layerId, 'visibility', t === theme ? 'visible' : 'none')
     }
+  }
+
+  // Update foreign mask fill & Indonesia sovereignty border color to harmonize with basemap
+  if (map.getLayer('foreign-mask-fill')) {
+    map.setPaintProperty('foreign-mask-fill', 'fill-color', getMaskColor(theme))
+  }
+  if (map.getLayer('indonesia-border-line')) {
+    map.setPaintProperty('indonesia-border-line', 'line-color', getBorderColor(theme))
   }
 }
 
@@ -323,9 +348,53 @@ const updateMapSource = () => {
   }
 }
 
-// Add all 8 GIS Layers to MapLibre instance
+// Add all GIS Layers, Sovereignty Boundary, and Foreign Mask to MapLibre instance
 const addMapLayers = () => {
   if (!map) return
+
+  // 0a. Foreign Countries Mask (Hides all non-Indonesian territory so only Indonesia is visible)
+  if (!map.getSource('foreign-mask')) {
+    map.addSource('foreign-mask', {
+      type: 'geojson',
+      data: '/data/foreign-countries-mask.geojson',
+    })
+  }
+
+  if (!map.getLayer('foreign-mask-fill')) {
+    map.addLayer({
+      id: 'foreign-mask-fill',
+      type: 'fill',
+      source: 'foreign-mask',
+      paint: {
+        'fill-color': getMaskColor(currentBasemap.value),
+        'fill-opacity': 1.0,
+      },
+    })
+  }
+
+  // 0b. Official Sovereignty Border of the Republic of Indonesia
+  if (!map.getSource('indonesia-border')) {
+    map.addSource('indonesia-border', {
+      type: 'geojson',
+      data: '/data/indonesia-border.geojson',
+    })
+  }
+
+  if (!map.getLayer('indonesia-border-line')) {
+    map.addLayer({
+      id: 'indonesia-border-line',
+      type: 'line',
+      source: 'indonesia-border',
+      layout: {
+        visibility: activeLayers.value.indonesiaBorder ? 'visible' : 'none',
+      },
+      paint: {
+        'line-color': getBorderColor(currentBasemap.value),
+        'line-width': 1.6,
+        'line-opacity': 0.85,
+      },
+    })
+  }
 
   // 1. Data Source
   if (!map.getSource('wkp-data')) {
@@ -725,6 +794,10 @@ const handleMapMouseMove = (e: maplibregl.MapMouseEvent) => {
 watch([selectedIsland, selectedStatus, searchQuery, activeLayers], () => {
   updateMapSource()
 
+  if (map?.getLayer('indonesia-border-line')) {
+    map.setLayoutProperty('indonesia-border-line', 'visibility', activeLayers.value.indonesiaBorder ? 'visible' : 'none')
+  }
+
   if (selectedIsland.value) {
     const found = islands.find(i => i.value === selectedIsland.value)
     if (found && map) {
@@ -748,8 +821,12 @@ onMounted(async () => {
     style: initialStyle,
     center: [118.0, -2.5],
     zoom: 4.8,
-    minZoom: 3,
+    minZoom: 4.6,
     maxZoom: 18,
+    maxBounds: [
+      [94.0, -11.5], // Barat Daya: Sabang / Rote Ndao
+      [141.5, 6.0],  // Timur Laut: Miangas / Merauke
+    ],
   })
 
   if (typeof window !== 'undefined') {
@@ -963,8 +1040,18 @@ onUnmounted(() => {
               </svg>
             </button>
 
-            <!-- Layer Checkboxes (8 Layers) -->
+            <!-- Layer Checkboxes (National Boundary + 8 Geothermal Layers) -->
             <div v-show="layerControlOpen" class="p-3 space-y-2 text-2xs">
+              <!-- 0. Batas Kedaulatan NKRI -->
+              <label class="flex items-center justify-between cursor-pointer select-none group pb-1.5 border-b border-gn-border">
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" v-model="activeLayers.indonesiaBorder" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                  <span class="w-3 h-0.5 bg-[#004D31]"></span>
+                  <span class="text-gn-text font-bold group-hover:text-gn-deep-forest">Batas Kedaulatan RI</span>
+                </div>
+                <span class="text-3xs font-mono px-1.5 py-0.2 bg-emerald-50 text-emerald-800 rounded font-bold">NKRI</span>
+              </label>
+
               <!-- 1. WKP Boundaries -->
               <label class="flex items-center justify-between cursor-pointer select-none group">
                 <div class="flex items-center gap-2">
