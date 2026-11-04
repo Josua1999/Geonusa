@@ -8,6 +8,7 @@ use App\Models\Dataset;
 use App\Models\DataSource;
 use App\Models\Developer;
 use App\Models\GeothermalField;
+use App\Models\GeothermalManifestation;
 use App\Models\GeothermalWell;
 use App\Models\Infrastructure;
 use App\Models\Operator;
@@ -535,6 +536,24 @@ class DataIntelligenceSeeder extends Seeder
                 'description' => 'Jaringan perpipaan insulasi uap bertekanan menghubungkan sumur-sumur klaster ke turbin PLTP.',
             ],
             [
+                'wkp_slug' => 'wkp-kamojang-darajat',
+                'name' => 'Gardu Induk 150 kV Kamojang Interconnection',
+                'type' => 'substation',
+                'latitude' => -7.1525000,
+                'longitude' => 107.7948000,
+                'status' => 'operational',
+                'description' => 'Gardu induk penyalur daya listrik 235 MW ke jaringan transmisi Jawa-Bali.',
+            ],
+            [
+                'wkp_slug' => 'wkp-wayang-windu',
+                'name' => 'Wayang Windu 24-inch Main Steam Trunkline',
+                'type' => 'pipeline',
+                'latitude' => -7.2018000,
+                'longitude' => 107.6328000,
+                'status' => 'operational',
+                'description' => 'Pipa uap utama menghubungkan sumur MBD-01 dan klaster wellpad ke separator sentral.',
+            ],
+            [
                 'wkp_slug' => 'wkp-dieng',
                 'name' => 'Sileri High Pressure Cyclonic Separator',
                 'type' => 'separator',
@@ -551,6 +570,33 @@ class DataIntelligenceSeeder extends Seeder
                 'longitude' => 99.0860000,
                 'status' => 'operational',
                 'description' => 'Gardu induk penaik tegangan ke grid 150 kV interkoneksi Sumatera PLN.',
+            ],
+            [
+                'wkp_slug' => 'wkp-ulubelu',
+                'name' => 'Ulubelu Brine Reinjection Piping Network',
+                'type' => 'pipeline',
+                'latitude' => -5.2612000,
+                'longitude' => 104.5885000,
+                'status' => 'operational',
+                'description' => 'Sistem perpipaan pengalir brine pekat kembali ke formasi reservoir bawah permukaan.',
+            ],
+            [
+                'wkp_slug' => 'wkp-gunung-salak',
+                'name' => 'Awibengkok Steam Scrubber & 275 kV Intertie',
+                'type' => 'substation',
+                'latitude' => -6.7328000,
+                'longitude' => 106.7218000,
+                'status' => 'operational',
+                'description' => 'Fasilitas pemurni uap berkapasitas 377 MW dan koneksi tegangan ekstra tinggi.',
+            ],
+            [
+                'wkp_slug' => 'wkp-lahendong-tompaso',
+                'name' => 'Tompaso 150 kV Substation & Gathering Header',
+                'type' => 'substation',
+                'latitude' => 1.2392000,
+                'longitude' => 124.8592000,
+                'status' => 'operational',
+                'description' => 'Stasiun pengumpul uap dan gardu interkoneksi sistem transmisi Minahasa-Kotamobagu.',
             ],
         ];
 
@@ -571,6 +617,154 @@ class DataIntelligenceSeeder extends Seeder
                     'status' => $ind['status'],
                     'description' => $ind['description'],
                     'data_source_id' => $ebtkeSource?->id,
+                ]
+            );
+        }
+
+        // ─── 4b. Geothermal Manifestations (Surface Geothermal Indicators) ─
+        $manifestationsData = [
+            [
+                'wkp_slug' => 'wkp-kamojang-darajat',
+                'name' => 'Kawah Kereta Api Kamojang',
+                'type' => 'fumarole',
+                'latitude' => -7.1492000,
+                'longitude' => 107.7981000,
+                'temperature_c' => 98.50,
+                'ph' => 3.20,
+                'flow_rate_lps' => 15.00,
+                'description' => 'Fumarola aktif bertekanan tinggi yang mengeluarkan desisan uap kencang menyerupai lokomotif uap.',
+            ],
+            [
+                'wkp_slug' => 'wkp-kamojang-darajat',
+                'name' => 'Kawah Hujan Geysers & Steam Field',
+                'type' => 'fumarole',
+                'latitude' => -7.1478000,
+                'longitude' => 107.7965000,
+                'temperature_c' => 96.00,
+                'ph' => 3.80,
+                'flow_rate_lps' => 8.50,
+                'description' => 'Zona manifestasi dengan kondensasi uap lebat menghasilkan presipitasi mikro menyerupai hujan hangat.',
+            ],
+            [
+                'wkp_slug' => 'wkp-dieng',
+                'name' => 'Kawah Sikidang Solfatara & Mud Pool',
+                'type' => 'solfatara',
+                'latitude' => -7.2270000,
+                'longitude' => 109.9165000,
+                'temperature_c' => 96.50,
+                'ph' => 2.80,
+                'flow_rate_lps' => 22.00,
+                'description' => 'Kawah solfatara dan kolam lumpur mendidih aktif yang terus berpindah-pindah tempat di Dataran Tinggi Dieng.',
+            ],
+            [
+                'wkp_slug' => 'wkp-dieng',
+                'name' => 'Kawah Sileri Phreatic Crater Lake',
+                'type' => 'hot_spring',
+                'latitude' => -7.2155000,
+                'longitude' => 109.8965000,
+                'temperature_c' => 89.00,
+                'ph' => 3.50,
+                'flow_rate_lps' => 45.00,
+                'description' => 'Danau kawah freatik aktif dengan emisi gas belerang dan air panas mineral pekat.',
+            ],
+            [
+                'wkp_slug' => 'wkp-wayang-windu',
+                'name' => 'Manifestasi Fumarola Gunung Wayang',
+                'type' => 'fumarole',
+                'latitude' => -7.2028000,
+                'longitude' => 107.6338000,
+                'temperature_c' => 94.00,
+                'ph' => 4.10,
+                'flow_rate_lps' => 12.00,
+                'description' => 'Hembusan uap solfatara dan alterasi batuan hidrotermal di lereng timur Gunung Wayang.',
+            ],
+            [
+                'wkp_slug' => 'wkp-ulubelu',
+                'name' => 'Mata Air Panas Pagaralam Ulubelu',
+                'type' => 'hot_spring',
+                'latitude' => -5.2598000,
+                'longitude' => 104.5868000,
+                'temperature_c' => 84.00,
+                'ph' => 7.20,
+                'flow_rate_lps' => 35.00,
+                'description' => 'Mata air panas klorida netral indikator batas outflow reservoir sistem panas bumi Ulubelu.',
+            ],
+            [
+                'wkp_slug' => 'wkp-lahendong-tompaso',
+                'name' => 'Danau Linow Solfatara & Mud Pots',
+                'type' => 'solfatara',
+                'latitude' => 1.2580000,
+                'longitude' => 124.8190000,
+                'temperature_c' => 87.50,
+                'ph' => 2.40,
+                'flow_rate_lps' => 50.00,
+                'description' => 'Danau hidrotermal vulkanik asam sulfat dengan gelembung gas belerang dan warna air yang berubah-ubah.',
+            ],
+            [
+                'wkp_slug' => 'wkp-blawan-ijen',
+                'name' => 'Kawah Ijen Superheated Solfatara Vents',
+                'type' => 'solfatara',
+                'latitude' => -8.0580000,
+                'longitude' => 114.2420000,
+                'temperature_c' => 215.00,
+                'ph' => 0.50,
+                'flow_rate_lps' => 95.00,
+                'description' => 'Ventilasi solfatara bersuhu sangat tinggi (>200°C) penghasil sulfur cair murni dan fenomena api biru (blue fire).',
+            ],
+            [
+                'wkp_slug' => 'wkp-patuha',
+                'name' => 'Kawah Putih Acid Lake & Fumaroles',
+                'type' => 'solfatara',
+                'latitude' => -7.1660000,
+                'longitude' => 107.4020000,
+                'temperature_c' => 78.00,
+                'ph' => 1.20,
+                'flow_rate_lps' => 60.00,
+                'description' => 'Danau kawah asam berketinggian 2.430 mdpl dengan steaming ground dan endapan belerang tebal.',
+            ],
+            [
+                'wkp_slug' => 'wkp-gunung-salak',
+                'name' => 'Kawah Ratu Solfatara Complex',
+                'type' => 'solfatara',
+                'latitude' => -6.7240000,
+                'longitude' => 106.7120000,
+                'temperature_c' => 92.50,
+                'ph' => 2.60,
+                'flow_rate_lps' => 40.00,
+                'description' => 'Lembah kawah aktif Gunung Salak dengan lubang-lubang fumarola, mud pot meletup, dan sungai air hangat belerang.',
+            ],
+            [
+                'wkp_slug' => 'wkp-sarulla',
+                'name' => 'Mata Air Panas Namora I Langit',
+                'type' => 'hot_spring',
+                'latitude' => 1.8350000,
+                'longitude' => 99.0750000,
+                'temperature_c' => 89.00,
+                'ph' => 7.80,
+                'flow_rate_lps' => 55.00,
+                'description' => 'Mata air panas bertemperatur tinggi dengan formasi silica sinter terasering putih di sepanjang koridor patahan Sarulla.',
+            ],
+        ];
+
+        foreach ($manifestationsData as $md) {
+            $wkp = $wkps->get($md['wkp_slug']);
+            if (! $wkp) {
+                continue;
+            }
+
+            GeothermalManifestation::firstOrCreate(
+                ['name' => $md['name']],
+                [
+                    'wkp_id' => $wkp->id,
+                    'name' => $md['name'],
+                    'type' => $md['type'],
+                    'latitude' => $md['latitude'],
+                    'longitude' => $md['longitude'],
+                    'temperature_c' => $md['temperature_c'],
+                    'ph' => $md['ph'],
+                    'flow_rate_lps' => $md['flow_rate_lps'],
+                    'description' => $md['description'],
+                    'data_source_id' => $psdmbpSource?->id,
                 ]
             );
         }
