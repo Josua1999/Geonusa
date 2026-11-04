@@ -370,13 +370,13 @@ const addMapLayers = () => {
       source: 'wkp-data',
       filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
       paint: {
-        'fill-color': '#10b981',
+        'fill-color': '#82B82E',
         'fill-opacity': 0.22,
       },
     })
   }
 
-  // 4. Layer 1: WKP Polygons Outline (Crisp emerald boundary stroke)
+  // 4. Layer 1: WKP Polygons Outline (Crisp teal-forest boundary stroke)
   if (!map.getLayer('wkp-polygons-line')) {
     map.addLayer({
       id: 'wkp-polygons-line',
@@ -384,8 +384,8 @@ const addMapLayers = () => {
       source: 'wkp-data',
       filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
       paint: {
-        'line-color': '#047857',
-        'line-width': 2.5,
+        'line-color': '#114B43',
+        'line-width': 2.2,
       },
     })
   }
@@ -398,7 +398,7 @@ const addMapLayers = () => {
       source: 'wkp-data',
       filter: ['all', ['==', ['get', 'feature_type'], 'wkp_polygon'], ['==', ['get', 'id'], selectedWkp.value?.id || -999]],
       paint: {
-        'line-color': '#11D876',
+        'line-color': '#82B82E',
         'line-width': 4.0,
         'line-opacity': 1.0,
       },
@@ -429,7 +429,7 @@ const addMapLayers = () => {
         'text-allow-overlap': false,
       },
       paint: {
-        'text-color': '#0B1712',
+        'text-color': '#0B2522',
         'text-halo-color': '#ffffff',
         'text-halo-width': 2.0,
         'text-halo-blur': 0.5,
@@ -492,7 +492,7 @@ const addMapLayers = () => {
     })
   }
 
-  // 9. Layer 5: PLTP Power Plants (Emerald circles with dark border)
+  // 9. Layer 5: PLTP Power Plants (Geonusa Accent green circles with primary dark border)
   if (!map.getLayer('pltp-points-circle')) {
     map.addLayer({
       id: 'pltp-points-circle',
@@ -500,10 +500,10 @@ const addMapLayers = () => {
       source: 'wkp-data',
       filter: ['==', ['get', 'feature_type'], 'power_plant'],
       paint: {
-        'circle-color': '#11D876',
-        'circle-radius': 7.0,
+        'circle-color': '#82B82E',
+        'circle-radius': 7.5,
         'circle-stroke-width': 2.5,
-        'circle-stroke-color': '#0B1712',
+        'circle-stroke-color': '#0B2522',
       },
     })
   }
@@ -548,10 +548,10 @@ const addMapLayers = () => {
       source: 'wkp-data',
       filter: ['==', ['get', 'feature_type'], 'wkp_point'],
       paint: {
-        'circle-color': ['coalesce', ['get', 'color'], '#004D31'],
+        'circle-color': ['coalesce', ['get', 'color'], '#0B2522'],
         'circle-radius': 6.5,
         'circle-stroke-width': 2.2,
-        'circle-stroke-color': '#ffffff',
+        'circle-stroke-color': '#82B82E',
       },
     })
   }
@@ -566,22 +566,24 @@ const showFeaturePopup = (feature: any, lngLat: any) => {
   let badge = ''
 
   if (p.feature_type === 'power_plant') {
-    badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F3EC] text-[#004D31] font-mono shadow-xs border border-[#11D876]/40">⚡ ${p.installed_capacity_mw} MW</span>`
+    badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0B2522]/90 text-[#82B82E] font-mono shadow-xs border border-[#82B82E]/40">⚡ ${p.installed_capacity_mw} MW</span>`
   } else if (p.feature_type === 'wkp_polygon' || p.feature_type === 'wkp_point') {
-    badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F3EC] text-[#004D31] shadow-xs border border-[#11D876]/40">${p.development_status_label || p.development_status}</span>`
+    badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0B2522]/90 text-[#82B82E] shadow-xs border border-[#82B82E]/40">${p.development_status_label || p.development_status || 'Aktif'}</span>`
   } else if (p.feature_type === 'geothermal_manifestation') {
     badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-900 border border-orange-200">${p.type_label || 'Manifestasi'}</span>`
   } else if (p.feature_type === 'geothermal_well') {
     badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-200">${p.well_type_label || 'Sumur'}</span>`
   }
 
+  const imageUrl = p.image_url || (p.feature_type === 'power_plant' ? '/images/pltp/pltp-dieng.jpg' : ((p.feature_type === 'wkp_polygon' || p.feature_type === 'wkp_point') ? '/images/pltp/pltp-dieng.jpg' : null))
+
   let html = ''
 
-  if (p.image_url) {
+  if (imageUrl) {
     html = `
-      <div class="w-[260px] overflow-hidden rounded-xl bg-white shadow-xl text-left select-none font-sans border border-[#E4EAE5]">
-        <div class="relative w-full h-[115px] bg-[#0B1712] overflow-hidden">
-          <img src="${p.image_url}" alt="${title}" class="w-full h-full object-cover" />
+      <div class="w-[260px] overflow-hidden rounded-xl bg-[#FFFFFF] shadow-xl text-left select-none font-sans border border-[#D9E2DC]">
+        <div class="relative w-full h-[115px] bg-[#0B2522] overflow-hidden">
+          <img src="${imageUrl}" alt="${title}" class="w-full h-full object-cover" />
           <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
           
           <div class="absolute top-2 right-2 z-10">
@@ -590,7 +592,7 @@ const showFeaturePopup = (feature: any, lngLat: any) => {
 
           <div class="absolute bottom-2 left-2.5 right-2.5 z-10 text-white">
             <div class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-[#11D876] shrink-0 animate-pulse"></span>
+              <span class="w-2 h-2 rounded-full bg-[#82B82E] shrink-0 animate-pulse"></span>
               <span class="text-[11px] font-bold text-white drop-shadow truncate">${p.power_plant_name || title}</span>
             </div>
           </div>
@@ -598,30 +600,28 @@ const showFeaturePopup = (feature: any, lngLat: any) => {
 
         <div class="p-2.5 space-y-1.5">
           <div class="flex items-baseline justify-between gap-1">
-            <h4 class="font-extrabold text-[#17211B] text-xs leading-tight truncate">${title}</h4>
+            <h4 class="font-extrabold text-[#16221D] text-xs leading-tight truncate">${title}</h4>
             ${p.installed_capacity_mw ? `
-              <span class="text-[11px] font-bold text-[#004D31] bg-[#E9F3EC] px-1.5 py-0.5 rounded font-mono shrink-0">⚡ ${p.installed_capacity_mw} MW</span>
+              <span class="text-[11px] font-bold text-[#114B43] bg-[#82B82E]/15 px-1.5 py-0.5 rounded font-mono shrink-0">⚡ ${p.installed_capacity_mw} MW</span>
             ` : (p.proven_potential_mwe ? `
-              <span class="text-[10px] font-bold text-[#004D31] bg-[#E9F3EC] px-1.5 py-0.5 rounded font-mono shrink-0">${p.proven_potential_mwe} MWe</span>
+              <span class="text-[10px] font-bold text-[#114B43] bg-[#82B82E]/15 px-1.5 py-0.5 rounded font-mono shrink-0">${p.proven_potential_mwe} MWe</span>
             ` : '')}
           </div>
 
           ${subtitle ? `
-            <div class="flex items-center gap-1 text-[11px] text-[#69756D]">
-              <svg class="w-3.5 h-3.5 text-[#69756D] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <div class="flex items-center gap-1 text-[11px] text-[#6A7B73]">
+              <svg class="w-3.5 h-3.5 text-[#6A7B73] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
               <span class="truncate">${subtitle}</span>
             </div>
           ` : ''}
 
-          ${p.image_source ? `
-            <div class="pt-1.5 border-t border-[#E4EAE5] flex items-center justify-between text-[9px] text-[#69756D]">
-              <span class="truncate max-w-[145px]" title="${p.image_source}">📷 ${p.image_source}</span>
-              <span class="text-[#004D31] font-semibold shrink-0">ESDM Terverifikasi</span>
-            </div>
-          ` : ''}
+          <div class="pt-1.5 border-t border-[#D9E2DC] flex items-center justify-between text-[9px] text-[#6A7B73]">
+            <span class="truncate max-w-[145px]" title="${p.image_source || 'PT Geo Dipa Energi / PGE'}">📷 ${p.image_source || 'Dokumentasi Resmi'}</span>
+            <span class="text-[#114B43] font-semibold shrink-0">ESDM Terverifikasi</span>
+          </div>
         </div>
 
-        <div class="bg-[#F7F9F7] px-2.5 py-1.5 text-[10px] font-bold text-[#004D31] text-center border-t border-[#E4EAE5] flex items-center justify-center gap-1">
+        <div class="bg-[#F8F9F8] px-2.5 py-1.5 text-[10px] font-bold text-[#0B2522] hover:text-[#82B82E] text-center border-t border-[#D9E2DC] flex items-center justify-center gap-1 transition-colors">
           <span>Klik untuk eksplorasi detail</span>
           <span>&rarr;</span>
         </div>
@@ -631,10 +631,10 @@ const showFeaturePopup = (feature: any, lngLat: any) => {
     html = `
       <div class="px-2.5 py-2 text-xs space-y-1 max-w-[220px]">
         <div class="flex items-center justify-between gap-1.5">
-          <span class="font-bold text-[#17211B] truncate text-2xs">${title}</span>
+          <span class="font-bold text-[#16221D] truncate text-2xs">${title}</span>
           ${badge}
         </div>
-        ${subtitle ? `<p class="text-[10px] text-[#69756D] truncate">${subtitle}</p>` : ''}
+        ${subtitle ? `<p class="text-[10px] text-[#6A7B73] truncate">${subtitle}</p>` : ''}
       </div>
     `
   }
@@ -1122,31 +1122,31 @@ onUnmounted(() => {
         <button
           v-if="!layerControlOpen"
           @click="layerControlOpen = true"
-          class="absolute top-4 left-4 z-20 px-3.5 py-2 rounded-xl bg-white/95 backdrop-blur-md border border-gn-border shadow-gn text-xs font-bold text-gn-deep-forest hover:bg-gn-soft flex items-center gap-2 transition-all group"
+          class="absolute top-4 left-4 z-20 px-3.5 py-2 rounded-xl bg-geonusa-primary/95 backdrop-blur-md border border-geonusa-teal/60 shadow-lg text-xs font-bold text-white hover:bg-geonusa-teal flex items-center gap-2 transition-all group"
           title="Buka Lapisan Spasial GIS"
         >
-          <svg class="w-4 h-4 text-gn-emerald group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="w-4 h-4 text-geonusa-accent group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
           </svg>
           <span>Lapisan Spasial GIS</span>
-          <span class="w-2 h-2 rounded-full bg-gn-emerald animate-pulse"></span>
+          <span class="w-2 h-2 rounded-full bg-geonusa-accent animate-pulse"></span>
         </button>
 
-        <!-- ─── Left Floating Layer Control Widget ────────────────────────── -->
+        <!-- ─── Left Floating Layer Control Widget (Dark Geospatial Intelligence Panel) ─── -->
         <div v-show="layerControlOpen" class="absolute top-4 left-4 z-20 flex flex-col gap-2 w-72 max-w-[calc(100vw-2rem)] transition-all">
-          <div class="bg-white/95 backdrop-blur-md border border-gn-border rounded-xl shadow-gn overflow-hidden">
+          <div class="bg-geonusa-primary/95 backdrop-blur-md border border-geonusa-teal/60 rounded-xl shadow-2xl overflow-hidden text-slate-200">
             <!-- Header with close/collapse button -->
-            <div class="px-3.5 py-2.5 flex items-center justify-between bg-gn-bg/80 border-b border-gn-border">
+            <div class="px-3.5 py-2.5 flex items-center justify-between bg-[#061513] border-b border-geonusa-teal/40">
               <div class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-gn-deep-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="w-4 h-4 text-geonusa-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
-                <span class="text-xs font-bold text-gn-text">Lapisan Spasial GIS</span>
+                <span class="text-xs font-bold text-white tracking-wide">Lapisan Spasial GIS</span>
               </div>
               <button
                 type="button"
                 @click="layerControlOpen = false"
-                class="text-xs text-gn-text-secondary hover:text-gn-text flex items-center gap-1 font-medium px-1.5 py-0.5 rounded hover:bg-black/5"
+                class="text-xs text-slate-400 hover:text-white flex items-center gap-1 font-medium px-1.5 py-0.5 rounded hover:bg-white/10 transition-colors"
                 title="Ciutkan Panel"
               >
                 <span>&laquo; Sembunyikan</span>
@@ -1154,16 +1154,16 @@ onUnmounted(() => {
             </div>
 
             <!-- Preset Quick Selector Buttons Inside Panel -->
-            <div class="p-2.5 bg-gn-bg/40 border-b border-gn-border">
-              <div class="text-3xs font-bold uppercase tracking-wider text-gn-text-secondary mb-1.5 flex items-center justify-between font-mono">
+            <div class="p-2.5 bg-[#081B18] border-b border-geonusa-teal/40">
+              <div class="text-3xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center justify-between font-mono">
                 <span>Preset Tampilan:</span>
-                <span class="text-gn-deep-forest font-semibold capitalize">{{ activePreset }}</span>
+                <span class="text-geonusa-accent font-semibold capitalize">{{ activePreset }}</span>
               </div>
               <div class="grid grid-cols-3 gap-1">
                 <button
                   type="button"
                   @click="applyPreset('potential')"
-                  :class="['px-1.5 py-1 rounded text-3xs font-bold transition-all text-center', activePreset === 'potential' ? 'bg-gn-deep-forest text-white shadow-xs' : 'bg-white text-gn-text border border-gn-border hover:bg-gn-soft']"
+                  :class="['px-1.5 py-1 rounded text-3xs font-bold transition-all text-center', activePreset === 'potential' ? 'bg-geonusa-accent text-white shadow-xs' : 'bg-geonusa-teal/40 text-slate-200 border border-geonusa-teal/60 hover:bg-geonusa-teal hover:text-white']"
                   title="Konsesi WKP & Potensi Sumber Daya"
                 >
                   ⭐ Potensi
@@ -1171,7 +1171,7 @@ onUnmounted(() => {
                 <button
                   type="button"
                   @click="applyPreset('infrastructure')"
-                  :class="['px-1.5 py-1 rounded text-3xs font-bold transition-all text-center', activePreset === 'infrastructure' ? 'bg-gn-deep-forest text-white shadow-xs' : 'bg-white text-gn-text border border-gn-border hover:bg-gn-soft']"
+                  :class="['px-1.5 py-1 rounded text-3xs font-bold transition-all text-center', activePreset === 'infrastructure' ? 'bg-geonusa-accent text-white shadow-xs' : 'bg-geonusa-teal/40 text-slate-200 border border-geonusa-teal/60 hover:bg-geonusa-teal hover:text-white']"
                   title="Pembangkit Listrik (PLTP) & Jaringan"
                 >
                   ⚡ PLTP
@@ -1179,7 +1179,7 @@ onUnmounted(() => {
                 <button
                   type="button"
                   @click="applyPreset('geology')"
-                  :class="['px-1.5 py-1 rounded text-3xs font-bold transition-all text-center', activePreset === 'geology' ? 'bg-gn-deep-forest text-white shadow-xs' : 'bg-white text-gn-text border border-gn-border hover:bg-gn-soft']"
+                  :class="['px-1.5 py-1 rounded text-3xs font-bold transition-all text-center', activePreset === 'geology' ? 'bg-geonusa-accent text-white shadow-xs' : 'bg-geonusa-teal/40 text-slate-200 border border-geonusa-teal/60 hover:bg-geonusa-teal hover:text-white']"
                   title="Sesar Aktif, Busur Magma & Manifestasi"
                 >
                   🌋 Geologi
@@ -1191,11 +1191,11 @@ onUnmounted(() => {
             <div class="p-3 space-y-3.5 text-2xs max-h-[calc(100vh-320px)] overflow-y-auto scrollbar-thin">
               <!-- Category 1: GEOTHERMAL AREAS -->
               <div>
-                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-gn-border">
-                  <span class="text-3xs font-extrabold uppercase tracking-wider text-gn-deep-forest font-mono">
+                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-geonusa-teal/40">
+                  <span class="text-3xs font-extrabold uppercase tracking-wider text-geonusa-accent font-mono">
                     1. Wilayah Kerja Panas Bumi
                   </span>
-                  <span class="text-3xs text-gn-text-secondary font-mono">
+                  <span class="text-3xs text-slate-400 font-mono">
                     {{ layerCounts.wkpPolygons + layerCounts.geothermalFields }} objek
                   </span>
                 </div>
@@ -1203,42 +1203,42 @@ onUnmounted(() => {
                   <!-- WKP Polygons -->
                   <label class="flex items-center justify-between cursor-pointer select-none group">
                     <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.wkpPolygons" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                      <span class="w-2.5 h-2.5 rounded-xs bg-[#004D31] border border-[#004D31]"></span>
-                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Area Konsesi WKP</span>
+                      <input type="checkbox" v-model="activeLayers.wkpPolygons" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
+                      <span class="w-2.5 h-2.5 rounded-xs bg-geonusa-accent border border-geonusa-accent"></span>
+                      <span class="text-slate-200 font-medium group-hover:text-white">Area Konsesi WKP</span>
                     </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.wkpPolygons }}</span>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.wkpPolygons }}</span>
                   </label>
 
                   <!-- WKP Centroid Pins -->
                   <label class="flex items-center justify-between cursor-pointer select-none group">
                     <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.wkpCentroids" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                      <span class="w-2.5 h-2.5 rounded-full border-2 border-[#004D31] bg-white"></span>
-                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Titik Pusat WKP</span>
+                      <input type="checkbox" v-model="activeLayers.wkpCentroids" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
+                      <span class="w-2.5 h-2.5 rounded-full border-2 border-geonusa-accent bg-geonusa-primary"></span>
+                      <span class="text-slate-200 font-medium group-hover:text-white">Titik Pusat WKP</span>
                     </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.wkpPolygons }}</span>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.wkpPolygons }}</span>
                   </label>
 
                   <!-- Geothermal Fields -->
                   <label class="flex items-center justify-between cursor-pointer select-none group">
                     <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.geothermalFields" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <input type="checkbox" v-model="activeLayers.geothermalFields" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
                       <span class="w-2.5 h-2.5 rounded-full bg-[#0284c7]"></span>
-                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Lapangan Panas Bumi</span>
+                      <span class="text-slate-200 font-medium group-hover:text-white">Lapangan Panas Bumi</span>
                     </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.geothermalFields }}</span>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.geothermalFields }}</span>
                   </label>
                 </div>
               </div>
 
               <!-- Category 2: GEOTHERMAL FEATURES & INFRASTRUCTURE -->
               <div>
-                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-gn-border">
-                  <span class="text-3xs font-extrabold uppercase tracking-wider text-gn-deep-forest font-mono">
+                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-geonusa-teal/40">
+                  <span class="text-3xs font-extrabold uppercase tracking-wider text-geonusa-accent font-mono">
                     2. Infrastruktur & Pembangkit
                   </span>
-                  <span class="text-3xs text-gn-text-secondary font-mono">
+                  <span class="text-3xs text-slate-400 font-mono">
                     {{ layerCounts.wells + layerCounts.manifestations + layerCounts.powerPlants + layerCounts.infrastructure }} objek
                   </span>
                 </div>
@@ -1246,52 +1246,52 @@ onUnmounted(() => {
                   <!-- Power Plants (PLTP) -->
                   <label class="flex items-center justify-between cursor-pointer select-none group">
                     <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.powerPlants" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-emerald-600"></span>
-                      <span class="text-gn-text font-bold text-emerald-950 group-hover:text-gn-deep-forest">PLTP Komersial (2.215 MW)</span>
+                      <input type="checkbox" v-model="activeLayers.powerPlants" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-geonusa-accent border border-white"></span>
+                      <span class="text-white font-bold group-hover:text-geonusa-accent transition-colors">PLTP Komersial (2.215 MW)</span>
                     </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-emerald-50 text-emerald-900 rounded font-bold">{{ layerCounts.powerPlants }}</span>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/80 text-geonusa-accent rounded font-bold border border-geonusa-teal">{{ layerCounts.powerPlants }}</span>
                   </label>
 
                   <!-- Infrastructure & Pipelines -->
                   <label class="flex items-center justify-between cursor-pointer select-none group">
                     <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.infrastructure" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-[#475569]"></span>
-                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Jaringan Pipa & Fasilitas</span>
+                      <input type="checkbox" v-model="activeLayers.infrastructure" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#94a3b8]"></span>
+                      <span class="text-slate-200 font-medium group-hover:text-white">Jaringan Pipa & Fasilitas</span>
                     </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.infrastructure }}</span>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.infrastructure }}</span>
                   </label>
 
                   <!-- Wells (PTS) -->
                   <label class="flex items-center justify-between cursor-pointer select-none group">
                     <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.wells" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-[#16a34a]"></span>
-                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Sumur Eksplorasi & PTS</span>
+                      <input type="checkbox" v-model="activeLayers.wells" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-geonusa-green"></span>
+                      <span class="text-slate-200 font-medium group-hover:text-white">Sumur Eksplorasi & PTS</span>
                     </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.wells }}</span>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.wells }}</span>
                   </label>
 
                   <!-- Manifestations -->
                   <label class="flex items-center justify-between cursor-pointer select-none group">
                     <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.manifestations" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-[#ea580c]"></span>
-                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Manifestasi Termal</span>
+                      <input type="checkbox" v-model="activeLayers.manifestations" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#f97316]"></span>
+                      <span class="text-slate-200 font-medium group-hover:text-white">Manifestasi Termal</span>
                     </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.manifestations }}</span>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.manifestations }}</span>
                   </label>
                 </div>
               </div>
 
               <!-- Category 3: GEOSCIENCE -->
               <div>
-                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-gn-border">
-                  <span class="text-3xs font-extrabold uppercase tracking-wider text-gn-deep-forest font-mono">
+                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-geonusa-teal/40">
+                  <span class="text-3xs font-extrabold uppercase tracking-wider text-geonusa-accent font-mono">
                     3. Geologi & Eksplorasi
                   </span>
-                  <span class="text-3xs text-gn-text-secondary font-mono">
+                  <span class="text-3xs text-slate-400 font-mono">
                     {{ layerCounts.geologicalStructures + layerCounts.researchLocations }} objek
                   </span>
                 </div>
@@ -1299,42 +1299,42 @@ onUnmounted(() => {
                   <!-- Geological Structures -->
                   <label class="flex items-center justify-between cursor-pointer select-none group">
                     <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.geologicalStructures" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                      <span class="w-3.5 h-0.5 bg-red-600 border-t border-dashed border-red-700"></span>
-                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Busur Magma & Sesar Aktif</span>
+                      <input type="checkbox" v-model="activeLayers.geologicalStructures" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
+                      <span class="w-3.5 h-0.5 bg-red-500 border-t border-dashed border-red-400"></span>
+                      <span class="text-slate-200 font-medium group-hover:text-white">Busur Magma & Sesar Aktif</span>
                     </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.geologicalStructures }}</span>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.geologicalStructures }}</span>
                   </label>
 
                   <!-- Research & Geophysics Stations -->
                   <label class="flex items-center justify-between cursor-pointer select-none group">
                     <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.researchLocations" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-[#8b5cf6]"></span>
-                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Geofisika & Survei MT</span>
+                      <input type="checkbox" v-model="activeLayers.researchLocations" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span>
+                      <span class="text-slate-200 font-medium group-hover:text-white">Geofisika & Survei MT</span>
                     </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.researchLocations }}</span>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.researchLocations }}</span>
                   </label>
                 </div>
               </div>
 
               <!-- Category 4: ADMINISTRATIVE -->
               <div>
-                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-gn-border">
-                  <span class="text-3xs font-extrabold uppercase tracking-wider text-gn-deep-forest font-mono">
+                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-geonusa-teal/40">
+                  <span class="text-3xs font-extrabold uppercase tracking-wider text-geonusa-accent font-mono">
                     4. Administrasi & Kedaulatan
                   </span>
-                  <span class="text-3xs text-gn-text-secondary font-mono">NKRI</span>
+                  <span class="text-3xs text-slate-400 font-mono">NKRI</span>
                 </div>
                 <div class="space-y-1.5 pl-1">
                   <!-- Batas Kedaulatan RI -->
                   <label class="flex items-center justify-between cursor-pointer select-none group">
                     <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.indonesiaBorder" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                      <span class="w-3 h-0.5 bg-[#004D31]"></span>
-                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Batas Kedaulatan RI</span>
+                      <input type="checkbox" v-model="activeLayers.indonesiaBorder" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
+                      <span class="w-3 h-0.5 bg-geonusa-accent"></span>
+                      <span class="text-slate-200 font-medium group-hover:text-white">Batas Kedaulatan RI</span>
                     </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-emerald-50 text-emerald-800 rounded font-bold">Resmi</span>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/80 text-geonusa-accent rounded font-bold border border-geonusa-teal">Resmi</span>
                   </label>
                 </div>
               </div>
@@ -1342,37 +1342,37 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- ─── Floating Persistent Geospatial Legend (Bottom-Left) ────────── -->
+        <!-- ─── Floating Persistent Geospatial Legend (Bottom-Left Dark Intelligence Box) ─── -->
         <div class="absolute bottom-4 left-4 z-20 hidden md:block">
-          <div class="bg-white/95 backdrop-blur-md border border-gn-border rounded-xl shadow-gn p-2.5 text-2xs space-y-1.5 max-w-sm">
-            <div class="flex items-center justify-between gap-3 pb-1 border-b border-gn-border text-3xs font-bold text-gn-deep-forest uppercase tracking-wider font-mono">
+          <div class="bg-geonusa-primary/95 backdrop-blur-md border border-geonusa-teal/60 rounded-xl shadow-lg p-2.5 text-2xs space-y-1.5 max-w-sm text-slate-200">
+            <div class="flex items-center justify-between gap-3 pb-1 border-b border-geonusa-teal/40 text-3xs font-bold text-geonusa-accent uppercase tracking-wider font-mono">
               <span>Legenda Geospasial Geonusa</span>
-              <span class="text-zinc-400">EPSG:4326</span>
+              <span class="text-slate-400">EPSG:4326</span>
             </div>
             <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-3xs">
               <div class="flex items-center gap-1.5">
-                <span class="w-3.5 h-0.5 bg-red-600 border-t border-dashed border-red-700"></span>
-                <span class="text-gn-text truncate" title="Busur Vulkanik & Jalur Magmatik Aktif (Sunda Arc)">Busur Magma Aktif</span>
+                <span class="w-3.5 h-0.5 bg-red-500 border-t border-dashed border-red-400"></span>
+                <span class="text-slate-200 truncate" title="Busur Vulkanik & Jalur Magmatik Aktif (Sunda Arc)">Busur Magma Aktif</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-emerald-600"></span>
-                <span class="text-gn-text truncate">PLTP Operasional</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-geonusa-accent border border-white"></span>
+                <span class="text-slate-200 truncate">PLTP Operasional</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-xs bg-[#004D31] border border-[#004D31]"></span>
-                <span class="text-gn-text truncate">Batas Konsesi WKP</span>
+                <span class="w-2.5 h-2.5 rounded-xs bg-geonusa-accent border border-geonusa-accent"></span>
+                <span class="text-slate-200 truncate">Batas Konsesi WKP</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#ea580c]"></span>
-                <span class="text-gn-text truncate">Manifestasi Termal</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#f97316]"></span>
+                <span class="text-slate-200 truncate">Manifestasi Termal</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#16a34a]"></span>
-                <span class="text-gn-text truncate">Sumur Eksplorasi (PTS)</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-geonusa-green"></span>
+                <span class="text-slate-200 truncate">Sumur Eksplorasi (PTS)</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#8b5cf6]"></span>
-                <span class="text-gn-text truncate">Survei MT & Geofisika</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span>
+                <span class="text-slate-200 truncate">Survei MT & Geofisika</span>
               </div>
             </div>
           </div>
@@ -1392,33 +1392,33 @@ onUnmounted(() => {
             class="absolute top-4 right-4 bottom-4 w-[390px] max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-md border border-gn-border rounded-2xl shadow-gn-lg z-30 flex flex-col overflow-hidden"
           >
             <!-- Drawer Header -->
-            <div class="p-4 border-b border-gn-border bg-gn-bg/60 flex items-start justify-between">
+            <div class="p-4 border-b border-geonusa-border bg-geonusa-primary text-white flex items-start justify-between">
               <div class="min-w-0 pr-2">
                 <div class="flex items-center gap-1.5 mb-1.5 flex-wrap">
                   <span
                     v-if="selectedFeature?.feature_type === 'power_plant'"
-                    class="text-2xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-950 border border-emerald-300 font-mono"
+                    class="text-2xs font-bold px-2 py-0.5 rounded bg-geonusa-accent text-white font-mono shadow-xs"
                   >
                     ⚡ PLTP OPERASIONAL
                   </span>
                   <GNBadge v-else-if="selectedWkp?.development_status" :status="selectedWkp.development_status" />
                   
-                  <span class="text-2xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">
+                  <span class="text-2xs font-semibold px-2 py-0.5 rounded bg-geonusa-teal/80 text-geonusa-accent border border-geonusa-teal font-mono">
                     {{ selectedWkp?.verification_status || 'Official' }}
                   </span>
                 </div>
 
-                <h3 class="text-base font-bold text-gn-text leading-tight truncate" :title="selectedFeature?.name || selectedWkp?.name">
+                <h3 class="text-base font-bold text-white leading-tight truncate" :title="selectedFeature?.name || selectedWkp?.name">
                   {{ selectedFeature?.name || selectedWkp?.name }}
                 </h3>
-                <p class="text-2xs text-gn-text-secondary font-mono mt-0.5">
+                <p class="text-2xs text-slate-300 font-mono mt-0.5">
                   {{ selectedFeature?.code || selectedWkp?.code || 'ESDM-TERVERIFIKASI' }}
                 </p>
               </div>
 
               <button
                 @click="clearSelection"
-                class="p-1.5 text-gn-text-secondary hover:text-gn-text rounded-lg hover:bg-black/5 transition-colors"
+                class="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
                 title="Tutup Panel"
               >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1428,22 +1428,22 @@ onUnmounted(() => {
             </div>
 
             <!-- Tab Navigation (Overview, Facilities, Provenance) -->
-            <div class="flex border-b border-gn-border bg-white text-xs font-medium">
+            <div class="flex border-b border-geonusa-border bg-white text-xs font-medium">
               <button
                 @click="activeTab = 'overview'"
-                :class="['flex-1 py-2 text-center border-b-2 transition-colors', activeTab === 'overview' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text']"
+                :class="['flex-1 py-2 text-center border-b-2 transition-colors', activeTab === 'overview' ? 'border-geonusa-accent text-geonusa-primary font-bold' : 'border-transparent text-geonusa-muted hover:text-geonusa-text']"
               >
                 Ringkasan
               </button>
               <button
                 @click="activeTab = 'facilities'"
-                :class="['flex-1 py-2 text-center border-b-2 transition-colors', activeTab === 'facilities' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text']"
+                :class="['flex-1 py-2 text-center border-b-2 transition-colors', activeTab === 'facilities' ? 'border-geonusa-accent text-geonusa-primary font-bold' : 'border-transparent text-geonusa-muted hover:text-geonusa-text']"
               >
                 Fasilitas
               </button>
               <button
                 @click="activeTab = 'provenance'"
-                :class="['flex-1 py-2 text-center border-b-2 transition-colors', activeTab === 'provenance' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text']"
+                :class="['flex-1 py-2 text-center border-b-2 transition-colors', activeTab === 'provenance' ? 'border-geonusa-accent text-geonusa-primary font-bold' : 'border-transparent text-geonusa-muted hover:text-geonusa-text']"
               >
                 Provenansi
               </button>
@@ -1644,9 +1644,9 @@ onUnmounted(() => {
             </div>
 
             <!-- Drawer Footer Action -->
-            <div class="p-4 border-t border-gn-border bg-white shrink-0">
+            <div class="p-4 border-t border-geonusa-border bg-white shrink-0">
               <Link :href="'/wkp/' + (selectedWkp?.slug || selectedFeature?.wkp_slug || 'wkp-kamojang-darajat')" class="block w-full">
-                <GNButton variant="primary" size="md" class="w-full font-bold flex items-center justify-center gap-1.5 shadow-gn">
+                <GNButton variant="accent" size="md" class="w-full font-bold flex items-center justify-center gap-1.5 shadow-md">
                   Buka Dossier WKP Lengkap &rarr;
                 </GNButton>
               </Link>

@@ -1,40 +1,52 @@
 @import 'tailwindcss';
 @import 'maplibre-gl/dist/maplibre-gl.css';
+@config '../../tailwind.config.js';
 
 /* ============================================
    GEONUSA Design System — Tailwind CSS Theme
    ============================================ */
 
 @theme {
-  /* Brand Colors */
-  --color-gn-deep-forest: #004D31;
-  --color-gn-forest: #0B1712;
-  --color-gn-emerald: #11D876;
-  --color-gn-fresh: #21C284;
-  --color-gn-soft: #E9F3EC;
-  --color-gn-bg: #F7F9F7;
+  /* Official GEONUSA Color System */
+  --color-geonusa-primary: #0B2522;
+  --color-geonusa-accent: #82B82E;
+  --color-geonusa-teal: #114B43;
+  --color-geonusa-green: #4B9B1C;
+  --color-geonusa-bg: #F8F9F8;
+  --color-geonusa-card: #FFFFFF;
+  --color-geonusa-text: #16221D;
+  --color-geonusa-muted: #6A7B73;
+  --color-geonusa-border: #D9E2DC;
+
+  /* Backward Compatibility Aliases for Design Tokens */
+  --color-gn-deep-forest: #0B2522;
+  --color-gn-forest: #0B2522;
+  --color-gn-emerald: #82B82E;
+  --color-gn-fresh: #4B9B1C;
+  --color-gn-soft: #F0F5ED;
+  --color-gn-bg: #F8F9F8;
   --color-gn-white: #FFFFFF;
-  --color-gn-text: #17211B;
-  --color-gn-text-secondary: #69756D;
-  --color-gn-border: #E4EAE5;
+  --color-gn-text: #16221D;
+  --color-gn-text-secondary: #6A7B73;
+  --color-gn-border: #D9E2DC;
 
   /* Semantic Colors */
-  --color-gn-success: #16a34a;
+  --color-gn-success: #4B9B1C;
   --color-gn-warning: #f59e0b;
   --color-gn-error: #ef4444;
-  --color-gn-info: #3b82f6;
+  --color-gn-info: #114B43;
 
   /* Data Status Colors */
-  --color-status-official: #004D31;
-  --color-status-verified: #16a34a;
-  --color-status-reviewed: #3b82f6;
+  --color-status-official: #0B2522;
+  --color-status-verified: #4B9B1C;
+  --color-status-reviewed: #114B43;
   --color-status-unverified: #f59e0b;
   --color-status-estimated: #f97316;
   --color-status-conceptual: #8b5cf6;
   --color-status-restricted: #ef4444;
 
   /* Font Family */
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', 'Geist', 'Manrope', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   /* Font Sizes */
@@ -44,9 +56,9 @@
   --radius-DEFAULT: 0.5rem;
 
   /* Shadows */
-  --shadow-gn: 0 1px 3px 0 rgba(23, 33, 27, 0.06), 0 1px 2px -1px rgba(23, 33, 27, 0.06);
-  --shadow-gn-md: 0 4px 6px -1px rgba(23, 33, 27, 0.06), 0 2px 4px -2px rgba(23, 33, 27, 0.06);
-  --shadow-gn-lg: 0 10px 15px -3px rgba(23, 33, 27, 0.06), 0 4px 6px -4px rgba(23, 33, 27, 0.06);
+  --shadow-gn: 0 1px 3px 0 rgba(22, 34, 29, 0.06), 0 1px 2px -1px rgba(22, 34, 29, 0.06);
+  --shadow-gn-md: 0 4px 6px -1px rgba(22, 34, 29, 0.06), 0 2px 4px -2px rgba(22, 34, 29, 0.06);
+  --shadow-gn-lg: 0 10px 15px -3px rgba(22, 34, 29, 0.06), 0 4px 6px -4px rgba(22, 34, 29, 0.06);
 }
 
 /* ============================================
@@ -60,8 +72,8 @@ html {
 
 body {
   font-family: var(--font-sans);
-  color: var(--color-gn-text);
-  background-color: var(--color-gn-bg);
+  color: var(--color-geonusa-text);
+  background-color: var(--color-geonusa-bg);
 }
 
 /* ============================================
@@ -83,13 +95,13 @@ body {
   border-radius: 0.875rem !important;
   padding: 0 !important;
   overflow: hidden !important;
-  border: 1px solid #E4EAE5 !important;
-  box-shadow: 0 16px 32px -8px rgba(11, 23, 18, 0.18), 0 4px 12px -2px rgba(11, 23, 18, 0.08) !important;
-  background: #ffffff !important;
+  border: 1px solid #D9E2DC !important;
+  box-shadow: 0 16px 32px -8px rgba(11, 37, 34, 0.18), 0 4px 12px -2px rgba(11, 37, 34, 0.08) !important;
+  background: #FFFFFF !important;
 }
 
 .gn-atlas-popup .maplibregl-popup-tip {
-  border-top-color: #ffffff !important;
+  border-top-color: #FFFFFF !important;
 }
 
 .maplibregl-ctrl-group {

@@ -237,3 +237,4 @@ class GeothermalMediaService
         return static::$mediaMap;
     }
 }
+

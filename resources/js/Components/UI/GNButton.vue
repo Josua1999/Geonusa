@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
+    variant?: 'primary' | 'secondary' | 'accent' | 'outline' | 'ghost' | 'danger'
     size?: 'sm' | 'md' | 'lg'
     disabled?: boolean
     loading?: boolean
@@ -21,13 +21,15 @@ const props = withDefaults(
 const variantClasses = computed(() => {
   switch (props.variant) {
     case 'primary':
-      return 'bg-gn-deep-forest text-white hover:bg-gn-forest active:bg-black focus-visible:ring-gn-emerald shadow-xs'
+      return 'bg-geonusa-primary text-white hover:bg-geonusa-teal active:bg-black focus-visible:ring-geonusa-accent shadow-xs'
+    case 'accent':
+      return 'bg-geonusa-accent text-white hover:bg-[#73a528] active:bg-[#649221] focus-visible:ring-geonusa-accent shadow-sm font-semibold'
     case 'secondary':
-      return 'bg-gn-soft text-gn-deep-forest hover:bg-[#d8e8dc] focus-visible:ring-gn-emerald'
+      return 'bg-geonusa-bg text-geonusa-primary border border-geonusa-border hover:bg-geonusa-border/50 focus-visible:ring-geonusa-accent'
     case 'outline':
-      return 'border border-gn-border bg-white text-gn-text hover:bg-gn-bg focus-visible:ring-gn-emerald'
+      return 'border border-geonusa-border bg-white text-geonusa-text hover:bg-geonusa-bg focus-visible:ring-geonusa-accent'
     case 'ghost':
-      return 'text-gn-text-secondary hover:text-gn-text hover:bg-gn-soft/50 focus-visible:ring-gn-emerald'
+      return 'text-geonusa-muted hover:text-geonusa-text hover:bg-geonusa-border/30 focus-visible:ring-geonusa-accent'
     case 'danger':
       return 'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500'
   }

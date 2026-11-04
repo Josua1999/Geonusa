@@ -456,8 +456,8 @@ const intelligenceCategories = [
 
           <div class="flex flex-wrap items-center gap-4">
             <Link href="/atlas">
-              <GNButton size="lg" variant="primary" class="gap-2 font-semibold">
-                <svg class="w-5 h-5 text-gn-emerald" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <GNButton size="lg" variant="accent" class="gap-2 font-bold shadow-md hover:shadow-lg transition-all">
+                <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
                 Explore Geothermal Atlas
@@ -465,7 +465,7 @@ const intelligenceCategories = [
             </Link>
 
             <Link href="/wkp">
-              <GNButton size="lg" variant="outline" class="font-medium">
+              <GNButton size="lg" variant="outline" class="font-medium hover:border-geonusa-accent hover:text-geonusa-primary">
                 Browse WKP Directory
               </GNButton>
             </Link>
@@ -800,7 +800,7 @@ const intelligenceCategories = [
 
             <div class="absolute top-4 right-14 z-10 hidden sm:flex items-center gap-2">
               <Link href="/atlas">
-                <GNButton variant="primary" size="sm" class="bg-gn-emerald text-gn-forest hover:bg-emerald-300 font-bold shadow-md flex items-center gap-1.5 text-xs">
+                <GNButton variant="accent" size="sm" class="shadow-md flex items-center gap-1.5 text-xs font-bold hover:shadow-lg">
                   <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                   </svg>
@@ -1060,7 +1060,7 @@ const intelligenceCategories = [
 
             <div class="flex items-center gap-4">
               <Link href="/atlas">
-                <GNButton variant="primary" size="md" class="bg-gn-emerald text-gn-forest hover:bg-emerald-300 font-semibold">
+                <GNButton variant="accent" size="md" class="font-bold shadow-md hover:shadow-lg">
                   Buka Geothermal Atlas
                 </GNButton>
               </Link>

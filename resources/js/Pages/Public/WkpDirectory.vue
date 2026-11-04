@@ -151,12 +151,12 @@ const initDirectoryMap = async () => {
       dirMap.getCanvas().style.cursor = 'pointer'
       const p = features[0].properties
       const html = p.image_url ? `
-        <div class="w-[240px] overflow-hidden rounded-xl bg-white shadow-xl text-left select-none font-sans border border-[#E4EAE5]">
-          <div class="relative w-full h-[105px] bg-[#0B1712] overflow-hidden">
+        <div class="w-[240px] overflow-hidden rounded-xl bg-white shadow-xl text-left select-none font-sans border border-[#D9E2DC]">
+          <div class="relative w-full h-[105px] bg-[#0B2522] overflow-hidden">
             <img src="${p.image_url}" alt="${p.name}" class="w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
             <div class="absolute top-2 right-2">
-              <span class="inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#E9F3EC] text-[#004D31]">${p.development_status_label || ''}</span>
+              <span class="inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0B2522]/90 text-[#82B82E] border border-[#82B82E]/40 font-mono">${p.development_status_label || ''}</span>
             </div>
             <div class="absolute bottom-1.5 left-2 right-2 text-white">
               <p class="text-[10px] font-bold text-white drop-shadow truncate">${p.name}</p>
@@ -164,16 +164,16 @@ const initDirectoryMap = async () => {
           </div>
           <div class="p-2 space-y-1">
             <div class="flex items-center justify-between text-2xs">
-              <span class="text-[#69756D]">📍 ${p.province || ''}</span>
-              ${p.proven_potential_mwe ? `<span class="font-bold text-[#004D31] font-mono">${p.proven_potential_mwe} MWe</span>` : ''}
+              <span class="text-[#6A7B73]">📍 ${p.province || ''}</span>
+              ${p.proven_potential_mwe ? `<span class="font-bold text-[#114B43] bg-[#82B82E]/15 px-1 rounded font-mono">${p.proven_potential_mwe} MWe</span>` : ''}
             </div>
           </div>
         </div>
       ` : `
         <div class="p-1.5 text-xs">
-          <div class="font-bold text-gn-text">${p.name}</div>
-          <div class="text-2xs text-gn-text-secondary">${p.province || ''} &middot; ${p.development_status_label || ''}</div>
-          ${p.proven_potential_mwe ? `<div class="text-2xs font-semibold text-[#004D31] mt-0.5">Potensi: ${p.proven_potential_mwe} MWe</div>` : ''}
+          <div class="font-bold text-[#16221D]">${p.name}</div>
+          <div class="text-2xs text-[#6A7B73]">${p.province || ''} &middot; ${p.development_status_label || ''}</div>
+          ${p.proven_potential_mwe ? `<div class="text-2xs font-semibold text-[#114B43] mt-0.5">Potensi: ${p.proven_potential_mwe} MWe</div>` : ''}
         </div>
       `
       dirHoverPopup.setLngLat(e.lngLat).setHTML(html).addTo(dirMap)
@@ -329,10 +329,10 @@ onUnmounted(() => {
             <button
               @click="viewMode = 'map'"
               class="p-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1"
-              :class="viewMode === 'map' ? 'bg-white text-gn-deep-forest shadow-2xs font-bold' : 'text-gn-text-secondary'"
+              :class="viewMode === 'map' ? 'bg-geonusa-primary text-white shadow-2xs font-bold' : 'text-gn-text-secondary'"
               title="Tampilan Peta Interaktif"
             >
-              <svg class="w-4 h-4 text-gn-deep-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg class="w-4 h-4 text-geonusa-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
               </svg>
               <span class="text-2xs uppercase font-mono tracking-wider">Peta</span>
@@ -381,7 +381,7 @@ onUnmounted(() => {
           <button
             v-if="search || island || province || status || developer"
             @click="resetFilters"
-            class="text-xs text-gn-deep-forest font-semibold hover:underline"
+            class="text-xs text-geonusa-accent font-semibold hover:underline"
           >
             Bersihkan Filter
           </button>
@@ -454,7 +454,7 @@ onUnmounted(() => {
             <span class="text-2xs text-gn-text-secondary truncate max-w-[150px]">
               {{ wkp.developer?.name || 'Developer Belum Tercatat' }}
             </span>
-            <Link :href="'/wkp/' + wkp.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline inline-flex items-center gap-1">
+            <Link :href="'/wkp/' + wkp.slug" class="text-xs font-semibold text-geonusa-primary hover:text-geonusa-accent inline-flex items-center gap-1 transition-colors">
               Buka Profil
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
@@ -514,7 +514,7 @@ onUnmounted(() => {
             v-for="wkp in wkps.data"
             :key="wkp.id"
             class="p-4 rounded-xl border bg-white transition-all cursor-pointer"
-            :class="activeMapWkp?.id === wkp.id ? 'border-gn-deep-forest ring-2 ring-gn-deep-forest/20 shadow-md' : 'border-gn-border hover:border-gn-text-secondary/50 shadow-xs'"
+            :class="activeMapWkp?.id === wkp.id ? 'border-geonusa-accent ring-2 ring-geonusa-accent/20 shadow-md bg-white' : 'border-gn-border hover:border-geonusa-accent/40 shadow-xs'"
             @click="selectWkpOnMap(wkp)"
           >
             <div class="flex items-center justify-between mb-2">
