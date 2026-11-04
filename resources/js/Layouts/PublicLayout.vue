@@ -9,13 +9,13 @@ const mobileMenuOpen = ref(false)
 const navigation = [
   { name: 'Atlas', href: '/atlas' },
   { name: 'WKP Directory', href: '/wkp' },
+  { name: 'Analytics', href: '/analytics' },
+  { name: 'Compare', href: '/compare' },
   { name: 'Projects', href: '/projects' },
   { name: 'Data', href: '/data' },
   { name: 'Research', href: '/research' },
   { name: 'Academy', href: '/academy' },
   { name: 'Expedition', href: '/expedition' },
-  { name: 'News', href: '/news' },
-  { name: 'Organizations', href: '/organizations' },
 ]
 </script>
 
@@ -164,6 +164,8 @@ const navigation = [
             <ul class="space-y-2 text-xs text-gn-text-secondary">
               <li><Link href="/atlas" class="hover:text-gn-deep-forest">Geothermal Atlas</Link></li>
               <li><Link href="/wkp" class="hover:text-gn-deep-forest">WKP Directory</Link></li>
+              <li><Link href="/analytics" class="hover:text-gn-deep-forest">National Analytics</Link></li>
+              <li><Link href="/compare" class="hover:text-gn-deep-forest">WKP Benchmarking</Link></li>
               <li><Link href="/projects" class="hover:text-gn-deep-forest">Projects Pipeline</Link></li>
               <li><Link href="/fields" class="hover:text-gn-deep-forest">Geothermal Fields</Link></li>
               <li><Link href="/wells" class="hover:text-gn-deep-forest">Deep Wells Explorer</Link></li>
@@ -191,6 +193,7 @@ const navigation = [
             <ul class="space-y-2 text-xs text-gn-text-secondary">
               <li><span class="text-gn-text font-medium">Provenance Principle:</span> Semua data memiliki rujukan sumber resmi & status verifikasi.</li>
               <li><span class="text-gn-text font-medium">Quality Tier:</span> Official · Verified · Reviewed.</li>
+              <li><Link href="/developers" class="text-gn-deep-forest font-semibold hover:underline">Developer API Ecosystem →</Link></li>
               <li class="pt-2 text-2xs text-gn-text-secondary/80">© {{ new Date().getFullYear() }} GEONUSA Institute. Hak Cipta Dilindungi.</li>
             </ul>
           </div>

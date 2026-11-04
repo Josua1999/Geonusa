@@ -29,6 +29,11 @@ class Operator extends Model
         return $this->hasMany(Wkp::class);
     }
 
+    public function wkpsOperated(): HasMany
+    {
+        return $this->hasMany(Wkp::class);
+    }
+
     /**
      * Get power plants operated by this operator.
      */

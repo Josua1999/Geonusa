@@ -116,12 +116,22 @@ class Wkp extends Model
         return $this->hasMany(Infrastructure::class, 'wkp_id');
     }
 
+    public function infrastructures(): HasMany
+    {
+        return $this->hasMany(Infrastructure::class, 'wkp_id');
+    }
+
     public function projects(): HasMany
     {
         return $this->hasMany(GeothermalProject::class, 'wkp_id');
     }
 
     public function research(): HasMany
+    {
+        return $this->hasMany(ResearchPublication::class, 'wkp_id');
+    }
+
+    public function researchPublications(): HasMany
     {
         return $this->hasMany(ResearchPublication::class, 'wkp_id');
     }

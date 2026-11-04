@@ -4,8 +4,10 @@ use App\Http\Controllers\AcademyController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\GeospatialController as AdminGeospatialController;
 use App\Http\Controllers\Admin\WkpController as AdminWkpController;
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AtlasController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\ExpeditionController;
 use App\Http\Controllers\FieldController;
@@ -79,6 +81,13 @@ Route::get('/projects/{geothermalProject:slug}', [ProjectController::class, 'sho
 // News & Updates
 Route::get('/news', [NewsController::class, 'index'])->name('news.index');
 Route::get('/news/{newsArticle:slug}', [NewsController::class, 'show'])->name('news.show');
+
+// Advanced Intelligence & Analytics
+Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+Route::get('/compare', [ComparisonController::class, 'index'])->name('compare.index');
+Route::get('/developers', function () {
+    return Inertia::render('Public/Developers');
+})->name('developers.index');
 
 Route::get('/about', function () {
     return Inertia::render('Public/About');
