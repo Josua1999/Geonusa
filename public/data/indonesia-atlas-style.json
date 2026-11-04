@@ -3130,6 +3130,7 @@
       "id": "pltp-callout-label",
       "type": "symbol",
       "source": "wkp-data",
+      "minzoom": 6.2,
       "filter": [
         "==",
         [
