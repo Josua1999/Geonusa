@@ -17,6 +17,7 @@ test('wkp directory renders and returns paginated wkps', function () {
     $response->assertInertia(fn (Assert $page) => $page
         ->component('Public/WkpDirectory')
         ->has('wkps.data')
+        ->has('allGeojson.features')
         ->has('filters')
         ->has('options.islands')
         ->has('options.statuses')

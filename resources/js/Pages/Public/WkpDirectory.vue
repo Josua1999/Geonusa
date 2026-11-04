@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
+import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import GNBadge from '@/Components/UI/GNBadge.vue'
 import GNButton from '@/Components/UI/GNButton.vue'
 import GNCard from '@/Components/UI/GNCard.vue'
 import GNEmptyState from '@/Components/UI/GNEmptyState.vue'
+
+if (typeof window !== 'undefined') {
+  maplibregl.config.WORKER_URL = '/vendor/maplibre-gl/maplibre-gl-worker.mjs'
+}
 
 const props = defineProps<{
   wkps: {
@@ -15,6 +21,7 @@ const props = defineProps<{
     last_page: number
     total: number
   }
+  allGeojson?: any
   filters: {
     q: string
     island: string
@@ -38,7 +45,13 @@ const province = ref(props.filters.province)
 const status = ref(props.filters.status)
 const developer = ref(props.filters.developer)
 const sort = ref(props.filters.sort)
-const viewMode = ref<'grid' | 'table'>('grid')
+const viewMode = ref<'grid' | 'table' | 'map'>('grid')
+
+// Interactive Map Mode State
+const mapContainer = ref<HTMLDivElement | null>(null)
+let dirMap: maplibregl.Map | null = null
+let dirHoverPopup: maplibregl.Popup | null = null
+const activeMapWkp = ref<any | null>(null)
 
 const applyFilters = () => {
   router.get(
@@ -80,6 +93,230 @@ watch(search, () => {
 
 watch([island, province, status, developer, sort], () => {
   applyFilters()
+})
+
+// Initialize Directory Map when Map View is selected
+const initDirectoryMap = async () => {
+  await nextTick()
+  if (!mapContainer.value) return
+
+  if (dirMap) {
+    dirMap.resize()
+    return
+  }
+
+  const mapStyle = {
+    version: 8,
+    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+    sources: {
+      'base-tiles': {
+        type: 'raster',
+        tiles: [
+          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        ],
+        tileSize: 256,
+        attribution: '&copy; Esri &mdash; Canvas Light',
+      },
+      'foreign-mask': {
+        type: 'geojson',
+        data: '/data/foreign-countries-mask.geojson',
+      },
+      'indonesia-border': {
+        type: 'geojson',
+        data: '/data/indonesia-border.geojson',
+      },
+      'wkp-geojson': {
+        type: 'geojson',
+        data: props.allGeojson || { type: 'FeatureCollection', features: [] },
+      },
+    },
+    layers: [
+      {
+        id: 'base-raster',
+        type: 'raster',
+        source: 'base-tiles',
+        minzoom: 0,
+        maxzoom: 18,
+      },
+      {
+        id: 'foreign-mask-fill',
+        type: 'fill',
+        source: 'foreign-mask',
+        paint: {
+          'fill-color': '#e4e9e5',
+          'fill-opacity': 1.0,
+        },
+      },
+      {
+        id: 'indonesia-border-line',
+        type: 'line',
+        source: 'indonesia-border',
+        paint: {
+          'line-color': '#004D31',
+          'line-width': 1.5,
+          'line-opacity': 0.85,
+        },
+      },
+      {
+        id: 'wkp-polygons-fill',
+        type: 'fill',
+        source: 'wkp-geojson',
+        filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
+        paint: {
+          'fill-color': ['coalesce', ['get', 'color'], '#004D31'],
+          'fill-opacity': 0.35,
+        },
+      },
+      {
+        id: 'wkp-polygons-line',
+        type: 'line',
+        source: 'wkp-geojson',
+        filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
+        paint: {
+          'line-color': ['coalesce', ['get', 'color'], '#004D31'],
+          'line-width': 1.8,
+        },
+      },
+      {
+        id: 'wkp-polygon-highlight',
+        type: 'line',
+        source: 'wkp-geojson',
+        filter: ['all', ['==', ['get', 'feature_type'], 'wkp_polygon'], ['==', ['get', 'id'], -999]],
+        paint: {
+          'line-color': '#11D876',
+          'line-width': 4.0,
+          'line-opacity': 0.95,
+        },
+      },
+      {
+        id: 'wkp-points-circle',
+        type: 'circle',
+        source: 'wkp-geojson',
+        filter: ['==', ['get', 'feature_type'], 'wkp_point'],
+        paint: {
+          'circle-color': ['coalesce', ['get', 'color'], '#004D31'],
+          'circle-radius': 5.5,
+          'circle-stroke-width': 1.8,
+          'circle-stroke-color': '#ffffff',
+        },
+      },
+      {
+        id: 'wkp-labels',
+        type: 'symbol',
+        source: 'wkp-geojson',
+        filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
+        minzoom: 6.5,
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['Open Sans Semibold'],
+          'text-size': 11,
+          'text-anchor': 'center',
+        },
+        paint: {
+          'text-color': '#0B1712',
+          'text-halo-color': '#ffffff',
+          'text-halo-width': 1.5,
+        },
+      },
+    ],
+  }
+
+  dirMap = new maplibregl.Map({
+    container: mapContainer.value,
+    style: mapStyle as any,
+    center: [118.0, -2.5],
+    zoom: 4.8,
+    minZoom: 4.5,
+    maxBounds: [[94.0, -11.5], [141.5, 6.0]],
+    attributionControl: false,
+  })
+
+  dirMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+  dirHoverPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 })
+
+  dirMap.on('mousemove', (e) => {
+    if (!dirMap || !dirHoverPopup) return
+    const features = dirMap.queryRenderedFeatures(e.point, {
+      layers: ['wkp-polygons-fill', 'wkp-points-circle'],
+    })
+
+    if (features && features.length > 0) {
+      dirMap.getCanvas().style.cursor = 'pointer'
+      const p = features[0].properties
+      const html = `
+        <div class="p-1.5 text-xs">
+          <div class="font-bold text-gn-text">${p.name}</div>
+          <div class="text-2xs text-gn-text-secondary">${p.province || ''} &middot; ${p.development_status_label || ''}</div>
+          ${p.proven_potential_mwe ? `<div class="text-2xs font-semibold text-[#004D31] mt-0.5">Potensi: ${p.proven_potential_mwe} MWe</div>` : ''}
+        </div>
+      `
+      dirHoverPopup.setLngLat(e.lngLat).setHTML(html).addTo(dirMap)
+    } else {
+      dirMap.getCanvas().style.cursor = ''
+      dirHoverPopup.remove()
+    }
+  })
+
+  dirMap.on('click', (e) => {
+    if (!dirMap) return
+    const features = dirMap.queryRenderedFeatures(e.point, {
+      layers: ['wkp-polygons-fill', 'wkp-points-circle'],
+    })
+    if (features && features.length > 0) {
+      const p = features[0].properties
+      selectWkpOnMap(p)
+    }
+  })
+}
+
+// Select WKP from card or map click
+const selectWkpOnMap = (wkpProps: any) => {
+  activeMapWkp.value = wkpProps
+  if (!dirMap) return
+
+  if (dirMap.getLayer('wkp-polygon-highlight')) {
+    dirMap.setFilter('wkp-polygon-highlight', [
+      'all',
+      ['==', ['get', 'feature_type'], 'wkp_polygon'],
+      ['==', ['get', 'id'], wkpProps.id || -999],
+    ])
+  }
+
+  let bbox = wkpProps.bbox
+  if (typeof bbox === 'string') {
+    try { bbox = JSON.parse(bbox) } catch (e) {}
+  }
+
+  if (Array.isArray(bbox) && bbox.length === 4) {
+    dirMap.fitBounds(bbox as [number, number, number, number], {
+      padding: 60,
+      maxZoom: 11.5,
+      duration: 1000,
+    })
+  } else if (wkpProps.longitude && wkpProps.latitude) {
+    dirMap.flyTo({
+      center: [Number(wkpProps.longitude), Number(wkpProps.latitude)],
+      zoom: 9.5,
+      essential: true,
+    })
+  }
+}
+
+watch(viewMode, (newVal) => {
+  if (newVal === 'map') {
+    initDirectoryMap()
+  }
+})
+
+onMounted(() => {
+  if (viewMode.value === 'map') {
+    initDirectoryMap()
+  }
+})
+
+onUnmounted(() => {
+  dirMap?.remove()
+  dirMap = null
 })
 </script>
 
@@ -162,6 +399,17 @@ watch([island, province, status, developer, sort], () => {
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
               </svg>
+            </button>
+            <button
+              @click="viewMode = 'map'"
+              class="p-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1"
+              :class="viewMode === 'map' ? 'bg-white text-gn-deep-forest shadow-2xs font-bold' : 'text-gn-text-secondary'"
+              title="Tampilan Peta Interaktif"
+            >
+              <svg class="w-4 h-4 text-gn-deep-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+              </svg>
+              <span class="text-2xs uppercase font-mono tracking-wider">Peta</span>
             </button>
           </div>
         </div>
@@ -317,6 +565,92 @@ watch([island, province, status, developer, sort], () => {
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- Map View (Split Directory + Synchronized MapLibre GIS Canvas) -->
+      <div v-else-if="viewMode === 'map' && wkps.data.length > 0" class="flex flex-col lg:flex-row gap-6 items-start">
+        <!-- Left: List of WKP Cards -->
+        <div class="w-full lg:w-5/12 space-y-3.5 max-h-[720px] overflow-y-auto pr-1 scrollbar-thin">
+          <div
+            v-for="wkp in wkps.data"
+            :key="wkp.id"
+            class="p-4 rounded-xl border bg-white transition-all cursor-pointer"
+            :class="activeMapWkp?.id === wkp.id ? 'border-gn-deep-forest ring-2 ring-gn-deep-forest/20 shadow-md' : 'border-gn-border hover:border-gn-text-secondary/50 shadow-xs'"
+            @click="selectWkpOnMap(wkp)"
+          >
+            <div class="flex items-center justify-between mb-2">
+              <GNBadge :status="wkp.development_status" />
+              <span class="text-3xs font-mono px-2 py-0.5 rounded bg-gn-bg text-gn-text-secondary border border-gn-border">
+                {{ wkp.code || 'WKP-' + wkp.id }}
+              </span>
+            </div>
+
+            <h4 class="text-sm font-bold text-gn-text mb-1">
+              {{ wkp.name }}
+            </h4>
+            <p class="text-2xs text-gn-text-secondary mb-3">
+              {{ wkp.province }} &middot; Kepulauan {{ wkp.island || 'Nusantara' }}
+            </p>
+
+            <div class="grid grid-cols-2 gap-2 text-2xs py-2 border-y border-gn-border mb-3">
+              <div>
+                <span class="text-3xs text-gn-text-secondary block">Potensi Teruji</span>
+                <span class="font-bold text-gn-deep-forest">{{ wkp.proven_potential_mwe ? `${wkp.proven_potential_mwe} MWe` : '—' }}</span>
+              </div>
+              <div>
+                <span class="text-3xs text-gn-text-secondary block">Luas Konsesi</span>
+                <span class="font-medium text-gn-text">{{ wkp.area_km2 ? `${wkp.area_km2} km²` : '—' }}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-2xs pt-1">
+              <button
+                type="button"
+                @click.stop="selectWkpOnMap(wkp)"
+                class="font-semibold text-gn-deep-forest hover:underline flex items-center gap-1"
+              >
+                <svg class="w-3.5 h-3.5 text-gn-emerald" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                Fokus Peta
+              </button>
+              <Link :href="'/wkp/' + wkp.slug" class="text-gn-text-secondary hover:text-gn-text font-medium flex items-center gap-0.5">
+                Buka Profil →
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Map Canvas -->
+        <div class="w-full lg:w-7/12 sticky top-24">
+          <div class="relative w-full h-[640px] sm:h-[720px] rounded-2xl border border-gn-border overflow-hidden shadow-sm bg-white">
+            <div ref="mapContainer" class="w-full h-full"></div>
+
+            <!-- Active Selected WKP Pill Overlay -->
+            <div
+              v-if="activeMapWkp"
+              class="absolute top-4 left-4 right-4 sm:right-auto sm:max-w-xs bg-white/95 backdrop-blur-md border border-gn-border rounded-xl p-3 shadow-md z-10 text-xs"
+            >
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-bold text-gn-text truncate">{{ activeMapWkp.name }}</span>
+                <button @click="activeMapWkp = null" class="text-gn-text-secondary hover:text-gn-text text-sm">&times;</button>
+              </div>
+              <p class="text-2xs text-gn-text-secondary mb-2">{{ activeMapWkp.province }} &middot; {{ activeMapWkp.development_status_label || activeMapWkp.development_status }}</p>
+              <div class="flex items-center justify-between text-2xs pt-1 border-t border-gn-border">
+                <span class="font-bold text-gn-deep-forest">{{ activeMapWkp.proven_potential_mwe ? `${activeMapWkp.proven_potential_mwe} MWe` : '' }}</span>
+                <Link :href="'/wkp/' + (activeMapWkp.slug || '')" class="font-semibold text-gn-deep-forest hover:underline">
+                  Lihat Detail Penuh →
+                </Link>
+              </div>
+            </div>
+
+            <!-- Indonesia Navigation Watermark -->
+            <div class="absolute bottom-3 left-3 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-md border border-gn-border text-3xs font-mono text-gn-text-secondary z-10">
+              GEONUSA GIS &middot; EPSG:4326 (WGS 84)
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Empty State -->

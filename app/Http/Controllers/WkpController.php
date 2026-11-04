@@ -82,8 +82,95 @@ class WkpController extends Controller
             'label' => $s->label(),
         ]);
 
+        // Build GeoJSON FeatureCollection of published WKPs for Map Mode
+        $allWkps = Wkp::where('published', true)
+            ->with(['developer:id,name', 'operator:id,name'])
+            ->get();
+
+        $features = [];
+        foreach ($allWkps as $w) {
+            $geom = $w->getDecodedGeometry();
+            $bbox = null;
+            if ($geom && isset($geom['coordinates'][0])) {
+                $minLng = $maxLng = $geom['coordinates'][0][0][0] ?? null;
+                $minLat = $maxLat = $geom['coordinates'][0][0][1] ?? null;
+                foreach ($geom['coordinates'][0] as $pt) {
+                    $minLng = min($minLng, $pt[0]);
+                    $maxLng = max($maxLng, $pt[0]);
+                    $minLat = min($minLat, $pt[1]);
+                    $maxLat = max($maxLat, $pt[1]);
+                }
+                if (! is_null($minLng)) {
+                    $bbox = [$minLng, $minLat, $maxLng, $maxLat];
+                }
+            }
+
+            if ($geom) {
+                $features[] = [
+                    'type' => 'Feature',
+                    'id' => 'wkp-poly-'.$w->id,
+                    'geometry' => $geom,
+                    'bbox' => $bbox,
+                    'properties' => [
+                        'feature_type' => 'wkp_polygon',
+                        'id' => $w->id,
+                        'name' => $w->name,
+                        'slug' => $w->slug,
+                        'code' => $w->code,
+                        'province' => $w->province,
+                        'regency' => $w->regency,
+                        'island' => $w->island,
+                        'development_status' => $w->development_status->value,
+                        'development_status_label' => $w->development_status->label(),
+                        'color' => $w->development_status->color(),
+                        'proven_potential_mwe' => (float) $w->proven_potential_mwe,
+                        'area_km2' => (float) $w->area_km2,
+                        'developer_name' => $w->developer?->name,
+                        'latitude' => (float) $w->latitude,
+                        'longitude' => (float) $w->longitude,
+                        'has_polygon' => true,
+                        'bbox' => $bbox,
+                    ],
+                ];
+            }
+
+            if ($w->latitude && $w->longitude) {
+                $features[] = [
+                    'type' => 'Feature',
+                    'id' => 'wkp-point-'.$w->id,
+                    'geometry' => [
+                        'type' => 'Point',
+                        'coordinates' => [(float) $w->longitude, (float) $w->latitude],
+                    ],
+                    'properties' => [
+                        'feature_type' => 'wkp_point',
+                        'id' => $w->id,
+                        'name' => $w->name,
+                        'slug' => $w->slug,
+                        'code' => $w->code,
+                        'province' => $w->province,
+                        'regency' => $w->regency,
+                        'island' => $w->island,
+                        'development_status' => $w->development_status->value,
+                        'development_status_label' => $w->development_status->label(),
+                        'color' => $w->development_status->color(),
+                        'proven_potential_mwe' => (float) $w->proven_potential_mwe,
+                        'area_km2' => (float) $w->area_km2,
+                        'developer_name' => $w->developer?->name,
+                        'latitude' => (float) $w->latitude,
+                        'longitude' => (float) $w->longitude,
+                        'has_polygon' => (bool) $geom,
+                    ],
+                ];
+            }
+        }
+
         return Inertia::render('Public/WkpDirectory', [
             'wkps' => $wkps,
+            'allGeojson' => [
+                'type' => 'FeatureCollection',
+                'features' => $features,
+            ],
             'filters' => [
                 'q' => $request->q ?? '',
                 'island' => $request->island ?? '',

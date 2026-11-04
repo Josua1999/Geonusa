@@ -518,128 +518,104 @@ const intelligenceCategories = [
       </div>
     </section>
 
-    <!-- Section 6: Geothermal Academy & Education -->
-    <section v-if="academyModules && academyModules.length > 0" class="py-16 bg-gn-bg border-b border-gn-border">
+    <!-- Section: Arsitektur Data Geotermal Indonesia -->
+    <section class="py-16 bg-gn-bg border-b border-gn-border">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-10">
           <div>
-            <div class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider mb-1">Pusat Pembelajaran</div>
-            <h2 class="text-2xl sm:text-3xl font-bold text-gn-text tracking-tight">Geothermal Academy</h2>
+            <div class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider mb-1">Standar Geospasial</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-gn-text tracking-tight">Arsitektur Data & Lapisan GIS Nasional</h2>
             <p class="text-sm text-gn-text-secondary mt-1 max-w-xl">
-              Kurikulum terstruktur sistem panas bumi nusantara dengan studi kasus WKP dan publikasi riset terindeks.
+              Platform GEONUSA menyusun data panas bumi Indonesia dalam hierarki ilmiah baku berstandar WGS84 (EPSG:4326).
             </p>
           </div>
-          <Link href="/academy" class="text-xs font-semibold text-gn-deep-forest hover:underline mt-4 sm:mt-0">
-            Lihat Semua Modul →
+          <Link href="/atlas" class="text-xs font-semibold text-gn-deep-forest hover:underline mt-4 sm:mt-0">
+            Eksplorasi Seluruh Layer di Atlas →
           </Link>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <GNCard v-for="mod in academyModules" :key="mod.id" hoverable>
-            <div class="flex flex-col h-full justify-between space-y-3">
-              <div>
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-gn-soft text-gn-deep-forest font-semibold">
-                    {{ mod.category }}
-                  </span>
-                  <span class="text-2xs text-gn-text-secondary">{{ mod.estimated_minutes }} mnt</span>
-                </div>
-                <h3 class="text-sm font-bold text-gn-text leading-snug">
-                  <Link :href="'/academy/' + mod.slug" class="hover:text-gn-deep-forest">
-                    {{ mod.title }}
-                  </Link>
-                </h3>
-                <p class="text-xs text-gn-text-secondary mt-2 line-clamp-3 leading-relaxed">
-                  {{ mod.summary }}
-                </p>
-              </div>
-
-              <div class="pt-3 border-t border-gn-border flex items-center justify-between">
-                <span class="text-2xs text-gn-text-secondary">Modul #{{ mod.order_num }}</span>
-                <Link :href="'/academy/' + mod.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline">
-                  Pelajari →
-                </Link>
-              </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <GNCard hoverable class="p-5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-sm mb-3">
+              01
             </div>
+            <h3 class="text-sm font-bold text-gn-text mb-2">Geothermal Areas</h3>
+            <p class="text-xs text-gn-text-secondary leading-relaxed mb-3">
+              Polygon resmi perimeter Wilayah Kerja Panas Bumi (WKP) dan sebaran lapangan geotermal teridentifikasi.
+            </p>
+            <span class="text-2xs font-mono font-semibold text-gn-deep-forest bg-gn-soft px-2 py-0.5 rounded">
+              Batas WKP · Lapangan
+            </span>
+          </GNCard>
+
+          <GNCard hoverable class="p-5">
+            <div class="w-8 h-8 rounded-lg bg-orange-100 text-orange-800 flex items-center justify-center font-bold text-sm mb-3">
+              02
+            </div>
+            <h3 class="text-sm font-bold text-gn-text mb-2">Geothermal Features</h3>
+            <p class="text-xs text-gn-text-secondary leading-relaxed mb-3">
+              Titik sumur eksplorasi/produksi dengan log PTS, manifestasi termal fumarol/solfatara, serta PLTP operasional.
+            </p>
+            <span class="text-2xs font-mono font-semibold text-gn-deep-forest bg-gn-soft px-2 py-0.5 rounded">
+              Sumur PTS · Manifestasi · PLTP
+            </span>
+          </GNCard>
+
+          <GNCard hoverable class="p-5">
+            <div class="w-8 h-8 rounded-lg bg-red-100 text-red-800 flex items-center justify-center font-bold text-sm mb-3">
+              03
+            </div>
+            <h3 class="text-sm font-bold text-gn-text mb-2">Geoscience</h3>
+            <p class="text-xs text-gn-text-secondary leading-relaxed mb-3">
+              Struktur patahan sesar aktif, kelurusan busur vulkanik magma, survei geofisika MT sounding dan mikrogempa.
+            </p>
+            <span class="text-2xs font-mono font-semibold text-gn-deep-forest bg-gn-soft px-2 py-0.5 rounded">
+              Patahan Aktif · Vulkanik · Geofisika
+            </span>
+          </GNCard>
+
+          <GNCard hoverable class="p-5">
+            <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center font-bold text-sm mb-3">
+              04
+            </div>
+            <h3 class="text-sm font-bold text-gn-text mb-2">Administrative & Provenance</h3>
+            <p class="text-xs text-gn-text-secondary leading-relaxed mb-3">
+              Batas kedaulatan NKRI, hierarki administrasi provinsi/kabupaten, dan verifikasi sumber SK Ditjen EBTKE ESDM.
+            </p>
+            <span class="text-2xs font-mono font-semibold text-gn-deep-forest bg-gn-soft px-2 py-0.5 rounded">
+              Kedaulatan RI · SK ESDM · Verified
+            </span>
           </GNCard>
         </div>
       </div>
     </section>
 
-    <!-- Section: News & Regulatory Updates -->
-    <section v-if="latestNews && latestNews.length > 0" class="py-16 bg-white border-b border-gn-border">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-10">
-          <div>
-            <div class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider mb-1">Informasi Terkini</div>
-            <h2 class="text-2xl sm:text-3xl font-bold text-gn-text tracking-tight">Berita & Regulasi Panas Bumi</h2>
-            <p class="text-sm text-gn-text-secondary mt-1 max-w-xl">
-              Perkembangan kebijakan, lelang WKP, inovasi teknologi, dan wawasan industri geothermal nasional.
-            </p>
-          </div>
-          <Link href="/news" class="text-xs font-semibold text-gn-deep-forest hover:underline mt-4 sm:mt-0">
-            Arsip Berita →
-          </Link>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <GNCard v-for="news in latestNews" :key="news.id" hoverable>
-            <div class="flex flex-col h-full justify-between space-y-3">
-              <div>
-                <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-gn-bg text-gn-text-secondary border border-gn-border">
-                  {{ news.category }}
-                </span>
-                <h3 class="text-sm font-bold text-gn-text mt-2 leading-snug">
-                  <Link :href="'/news/' + news.slug" class="hover:text-gn-deep-forest">
-                    {{ news.title }}
-                  </Link>
-                </h3>
-                <p class="text-xs text-gn-text-secondary mt-2 line-clamp-3 leading-relaxed">
-                  {{ news.summary }}
-                </p>
-              </div>
-
-              <div class="pt-3 border-t border-gn-border">
-                <Link :href="'/news/' + news.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline">
-                  Baca Berita →
-                </Link>
-              </div>
-            </div>
-          </GNCard>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 7: GEONUSA Expedition -->
+    <!-- Section: CTA Explorer -->
     <section class="py-16 bg-gn-forest text-white">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div>
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-gn-emerald text-xs font-semibold mb-4 border border-white/10 font-mono">
-              PROGRAM RESMI GEONUSA
+              GEONUSA GEOTHERMAL ATLAS
             </div>
 
             <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
-              Ekspedisi Panas Bumi Nusantara
+              Eksplorasi Wilayah Kerja Panas Bumi Indonesia
             </h2>
 
-            <p class="text-base text-zinc-300 italic mb-6">
-              “Mendekatkan Potensi Panas Bumi pada Pemiliknya.”
-            </p>
-
-            <p class="text-sm text-zinc-400 leading-relaxed mb-8">
-              Program eksplorasi lapangan langsung oleh GEONUSA Institute untuk mendokumentasikan manifestasi panas bumi, kondisi sosiologis masyarakat sekitar wilayah kerja, dan dampak riil transisi energi bersih di tanah air.
+            <p class="text-base text-zinc-300 mb-6">
+              Platform GIS cerdas untuk menganalisis batas wilayah, potensi teruji MWe, sumur eksplorasi, dan fasilitas pembangkit panas bumi nasional.
             </p>
 
             <div class="flex items-center gap-4">
-              <Link href="/expedition">
+              <Link href="/atlas">
                 <GNButton variant="primary" size="md" class="bg-gn-emerald text-gn-forest hover:bg-emerald-300 font-semibold">
-                  Dokumentasi Ekspedisi
+                  Buka Geothermal Atlas
                 </GNButton>
               </Link>
-              <Link href="/about">
+              <Link href="/wkp">
                 <GNButton variant="outline" size="md" class="text-white border-zinc-700 hover:bg-white/10">
-                  Tentang Institute
+                  Lihat Direktori WKP
                 </GNButton>
               </Link>
             </div>
@@ -647,20 +623,20 @@ const intelligenceCategories = [
 
           <div class="p-8 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
             <h4 class="text-sm font-bold text-white uppercase tracking-wider mb-4 border-b border-white/10 pb-3">
-              Prinsip Integritas Dokumentasi
+              Prinsip Integritas Geospasial
             </h4>
             <ul class="space-y-4 text-xs text-zinc-300">
               <li class="flex items-start gap-3">
                 <span class="w-1.5 h-1.5 rounded-full bg-gn-emerald mt-1.5 shrink-0"></span>
-                <span><strong>Verifikasi Lapangan:</strong> Setiap catatan ekspedisi disertai titik koordinat GPS riil dan validasi geologi langsung.</span>
+                <span><strong>Batas Konsesi Faktual:</strong> Seluruh polygon WKP diturunkan langsung dari koordinat sah ketetapan Menteri ESDM.</span>
               </li>
               <li class="flex items-start gap-3">
                 <span class="w-1.5 h-1.5 rounded-full bg-gn-emerald mt-1.5 shrink-0"></span>
-                <span><strong>Bebas Dari Konten AI Palsu:</strong> Semua visualisasi dan fotografi murni berasal dari observasi lapangan asli berlisensi.</span>
+                <span><strong>Zero Fake Data:</strong> Tidak menggunakan koordinat acak atau batas wilayah imajiner. Data yang belum memiliki koordinat ditampilkan dengan state data belum tersedia.</span>
               </li>
               <li class="flex items-start gap-3">
                 <span class="w-1.5 h-1.5 rounded-full bg-gn-emerald mt-1.5 shrink-0"></span>
-                <span><strong>Terhubung Dengan Repositori:</strong> Laporan ekspedisi diarsipkan sebagai bagian dari data intelligence terbuka untuk peneliti.</span>
+                <span><strong>Kartografi Bersih & Fokus:</strong> Navigasi dan visualisasi dibatasi secara eksklusif pada batas kedaulatan nusantara tanpa distraksi wilayah asing.</span>
               </li>
             </ul>
           </div>

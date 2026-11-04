@@ -7,15 +7,8 @@ const page = usePage<SharedProps>()
 const mobileMenuOpen = ref(false)
 
 const navigation = [
-  { name: 'Atlas', href: '/atlas' },
+  { name: 'Geothermal Atlas', href: '/atlas' },
   { name: 'WKP Directory', href: '/wkp' },
-  { name: 'Analytics', href: '/analytics' },
-  { name: 'Compare', href: '/compare' },
-  { name: 'Projects', href: '/projects' },
-  { name: 'Data', href: '/data' },
-  { name: 'Research', href: '/research' },
-  { name: 'Academy', href: '/academy' },
-  { name: 'Expedition', href: '/expedition' },
 ]
 </script>
 
@@ -160,41 +153,40 @@ const navigation = [
           </div>
 
           <div>
-            <h4 class="text-xs font-semibold text-gn-text uppercase tracking-wider mb-3">Intelligence</h4>
+            <h4 class="text-xs font-semibold text-gn-text uppercase tracking-wider mb-3">Sistem Geospasial</h4>
             <ul class="space-y-2 text-xs text-gn-text-secondary">
-              <li><Link href="/atlas" class="hover:text-gn-deep-forest">Geothermal Atlas</Link></li>
-              <li><Link href="/wkp" class="hover:text-gn-deep-forest">WKP Directory</Link></li>
-              <li><Link href="/analytics" class="hover:text-gn-deep-forest">National Analytics</Link></li>
-              <li><Link href="/compare" class="hover:text-gn-deep-forest">WKP Benchmarking</Link></li>
-              <li><Link href="/projects" class="hover:text-gn-deep-forest">Projects Pipeline</Link></li>
-              <li><Link href="/fields" class="hover:text-gn-deep-forest">Geothermal Fields</Link></li>
-              <li><Link href="/wells" class="hover:text-gn-deep-forest">Deep Wells Explorer</Link></li>
-              <li><Link href="/power-plants" class="hover:text-gn-deep-forest">Power Plants (PLTP)</Link></li>
-              <li><Link href="/data" class="hover:text-gn-deep-forest">Geospatial Datasets</Link></li>
-              <li><Link href="/research" class="hover:text-gn-deep-forest">Scientific Repository</Link></li>
+              <li><Link href="/atlas" class="hover:text-gn-deep-forest font-medium">Geothermal Atlas Indonesia</Link></li>
+              <li><Link href="/wkp" class="hover:text-gn-deep-forest font-medium">Direktori WKP Nasional</Link></li>
+              <li><Link href="/atlas?layer=fields" class="hover:text-gn-deep-forest">Sebaran Lapangan Panas Bumi</Link></li>
+              <li><Link href="/atlas?layer=wells" class="hover:text-gn-deep-forest">Inventaris Sumur Eksplorasi & Produksi</Link></li>
+              <li><Link href="/atlas?layer=manifestations" class="hover:text-gn-deep-forest">Pemetaan Manifestasi Termal</Link></li>
+              <li><Link href="/atlas?layer=powerPlants" class="hover:text-gn-deep-forest">Pusat Listrik Tenaga Panas Bumi (PLTP)</Link></li>
+              <li><Link href="/atlas?layer=geology" class="hover:text-gn-deep-forest">Struktur Patahan & Busur Vulkanik</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 class="text-xs font-semibold text-gn-text uppercase tracking-wider mb-3">Institute & Knowledge</h4>
+            <h4 class="text-xs font-semibold text-gn-text uppercase tracking-wider mb-3">Wilayah Kerja Panas Bumi (WKP)</h4>
             <ul class="space-y-2 text-xs text-gn-text-secondary">
-              <li><Link href="/about" class="hover:text-gn-deep-forest">About GEONUSA</Link></li>
-              <li><Link href="/academy" class="hover:text-gn-deep-forest">Geothermal Academy</Link></li>
-              <li><Link href="/expedition" class="hover:text-gn-deep-forest">Nusantara Expedition</Link></li>
-              <li><Link href="/organizations" class="hover:text-gn-deep-forest">Ecosystem Directory</Link></li>
-              <li><Link href="/researchers" class="hover:text-gn-deep-forest">Researcher Profiles</Link></li>
-              <li><Link href="/news" class="hover:text-gn-deep-forest">News & Updates</Link></li>
-              <li><Link href="/contact" class="hover:text-gn-deep-forest">Contact & Collaboration</Link></li>
+              <li><Link href="/wkp/wkp-kamojang-darajat" class="hover:text-gn-deep-forest">WKP Kamojang - Darajat</Link></li>
+              <li><Link href="/wkp/wkp-wayang-windu" class="hover:text-gn-deep-forest">WKP Wayang Windu</Link></li>
+              <li><Link href="/wkp/wkp-dieng" class="hover:text-gn-deep-forest">WKP Dieng</Link></li>
+              <li><Link href="/wkp/wkp-sarulla" class="hover:text-gn-deep-forest">WKP Sarulla</Link></li>
+              <li><Link href="/wkp/wkp-ulubelu" class="hover:text-gn-deep-forest">WKP Ulubelu</Link></li>
+              <li><Link href="/wkp/wkp-lahendong-tompaso" class="hover:text-gn-deep-forest">WKP Lahendong - Tompaso</Link></li>
+              <li><Link href="/wkp/wkp-patuha" class="hover:text-gn-deep-forest">WKP Patuha</Link></li>
+              <li><Link href="/wkp/wkp-gunung-salak" class="hover:text-gn-deep-forest">WKP Gunung Salak</Link></li>
             </ul>
           </div>
 
           <div>
-            <h4 class="text-xs font-semibold text-gn-text uppercase tracking-wider mb-3">Data Governance</h4>
+            <h4 class="text-xs font-semibold text-gn-text uppercase tracking-wider mb-3">Tata Kelola & Standar Data</h4>
             <ul class="space-y-2 text-xs text-gn-text-secondary">
-              <li><span class="text-gn-text font-medium">Provenance Principle:</span> Semua data memiliki rujukan sumber resmi & status verifikasi.</li>
-              <li><span class="text-gn-text font-medium">Quality Tier:</span> Official · Verified · Reviewed.</li>
-              <li><Link href="/developers" class="text-gn-deep-forest font-semibold hover:underline">Developer API Ecosystem →</Link></li>
-              <li class="pt-2 text-2xs text-gn-text-secondary/80">© {{ new Date().getFullYear() }} GEONUSA Institute. Hak Cipta Dilindungi.</li>
+              <li><span class="text-gn-text font-medium">Sistem Referensi:</span> EPSG:4326 (WGS 84) GIS Standard.</li>
+              <li><span class="text-gn-text font-medium">Rujukan Resmi:</span> Ditjen EBTKE Kementerian ESDM RI.</li>
+              <li><span class="text-gn-text font-medium">Prinsip Provenance:</span> Setiap polygon dan titik terverifikasi dokumen legal.</li>
+              <li><span class="text-gn-text font-medium">Integritas Geospasial:</span> Bebas data fiktif dan batas imajiner.</li>
+              <li class="pt-2 text-2xs text-gn-text-secondary/80">© {{ new Date().getFullYear() }} GEONUSA. Geothermal Energy Nusantara.</li>
             </ul>
           </div>
         </div>

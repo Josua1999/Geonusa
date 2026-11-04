@@ -1040,97 +1040,157 @@ onUnmounted(() => {
               </svg>
             </button>
 
-            <!-- Layer Checkboxes (National Boundary + 8 Geothermal Layers) -->
-            <div v-show="layerControlOpen" class="p-3 space-y-2 text-2xs">
-              <!-- 0. Batas Kedaulatan NKRI -->
-              <label class="flex items-center justify-between cursor-pointer select-none group pb-1.5 border-b border-gn-border">
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" v-model="activeLayers.indonesiaBorder" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                  <span class="w-3 h-0.5 bg-[#004D31]"></span>
-                  <span class="text-gn-text font-bold group-hover:text-gn-deep-forest">Batas Kedaulatan RI</span>
+            <!-- Grouped GIS Layers in 4 Scientific Categories -->
+            <div v-show="layerControlOpen" class="p-3 space-y-3.5 text-2xs max-h-[calc(100vh-280px)] overflow-y-auto scrollbar-thin">
+              <!-- Category 1: GEOTHERMAL AREAS -->
+              <div>
+                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-gn-border">
+                  <span class="text-3xs font-extrabold uppercase tracking-wider text-gn-deep-forest font-mono">
+                    1. Geothermal Areas
+                  </span>
+                  <span class="text-3xs text-gn-text-secondary font-mono">
+                    {{ layerCounts.wkpPolygons + layerCounts.geothermalFields }} objek
+                  </span>
                 </div>
-                <span class="text-3xs font-mono px-1.5 py-0.2 bg-emerald-50 text-emerald-800 rounded font-bold">NKRI</span>
-              </label>
+                <div class="space-y-1.5 pl-1">
+                  <!-- WKP Polygons -->
+                  <label class="flex items-center justify-between cursor-pointer select-none group">
+                    <div class="flex items-center gap-2">
+                      <input type="checkbox" v-model="activeLayers.wkpPolygons" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <span class="w-2.5 h-2.5 rounded-xs bg-[#004D31] border border-[#004D31]"></span>
+                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Batas Konsesi WKP</span>
+                    </div>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.wkpPolygons }}</span>
+                  </label>
 
-              <!-- 1. WKP Boundaries -->
-              <label class="flex items-center justify-between cursor-pointer select-none group">
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" v-model="activeLayers.wkpPolygons" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                  <span class="w-2.5 h-2.5 rounded-sm bg-[#004D31]"></span>
-                  <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Batas Konsesi WKP</span>
-                </div>
-                <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.wkpPolygons }}</span>
-              </label>
+                  <!-- WKP Centroid Pins -->
+                  <label class="flex items-center justify-between cursor-pointer select-none group">
+                    <div class="flex items-center gap-2">
+                      <input type="checkbox" v-model="activeLayers.wkpCentroids" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <span class="w-2.5 h-2.5 rounded-full border-2 border-[#004D31] bg-white"></span>
+                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Titik Pusat WKP</span>
+                    </div>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.wkpPolygons }}</span>
+                  </label>
 
-              <!-- 2. Geothermal Fields -->
-              <label class="flex items-center justify-between cursor-pointer select-none group">
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" v-model="activeLayers.geothermalFields" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                  <span class="w-2.5 h-2.5 rounded-full bg-[#0284c7]"></span>
-                  <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Lapangan Panas Bumi</span>
+                  <!-- Geothermal Fields -->
+                  <label class="flex items-center justify-between cursor-pointer select-none group">
+                    <div class="flex items-center gap-2">
+                      <input type="checkbox" v-model="activeLayers.geothermalFields" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#0284c7]"></span>
+                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Lapangan Panas Bumi</span>
+                    </div>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.geothermalFields }}</span>
+                  </label>
                 </div>
-                <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.geothermalFields }}</span>
-              </label>
+              </div>
 
-              <!-- 3. Wells (PTS) -->
-              <label class="flex items-center justify-between cursor-pointer select-none group">
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" v-model="activeLayers.wells" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                  <span class="w-2.5 h-2.5 rounded-full bg-[#16a34a]"></span>
-                  <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Sumur Bor (PTS Data)</span>
+              <!-- Category 2: GEOTHERMAL FEATURES -->
+              <div>
+                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-gn-border">
+                  <span class="text-3xs font-extrabold uppercase tracking-wider text-gn-deep-forest font-mono">
+                    2. Geothermal Features
+                  </span>
+                  <span class="text-3xs text-gn-text-secondary font-mono">
+                    {{ layerCounts.wells + layerCounts.manifestations + layerCounts.powerPlants + layerCounts.infrastructure }} objek
+                  </span>
                 </div>
-                <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.wells }}</span>
-              </label>
+                <div class="space-y-1.5 pl-1">
+                  <!-- Wells (PTS) -->
+                  <label class="flex items-center justify-between cursor-pointer select-none group">
+                    <div class="flex items-center gap-2">
+                      <input type="checkbox" v-model="activeLayers.wells" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#16a34a]"></span>
+                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Sumur Eksplorasi (PTS)</span>
+                    </div>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.wells }}</span>
+                  </label>
 
-              <!-- 4. Manifestations -->
-              <label class="flex items-center justify-between cursor-pointer select-none group">
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" v-model="activeLayers.manifestations" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                  <span class="w-2.5 h-2.5 rounded-full bg-[#ea580c]"></span>
-                  <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Manifestasi Termal</span>
-                </div>
-                <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.manifestations }}</span>
-              </label>
+                  <!-- Manifestations -->
+                  <label class="flex items-center justify-between cursor-pointer select-none group">
+                    <div class="flex items-center gap-2">
+                      <input type="checkbox" v-model="activeLayers.manifestations" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#ea580c]"></span>
+                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Manifestasi Termal</span>
+                    </div>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.manifestations }}</span>
+                  </label>
 
-              <!-- 5. Power Plants -->
-              <label class="flex items-center justify-between cursor-pointer select-none group">
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" v-model="activeLayers.powerPlants" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                  <span class="w-2.5 h-2.5 rounded-full bg-[#11D876] border border-black/40"></span>
-                  <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Pembangkit Listrik (PLTP)</span>
-                </div>
-                <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.powerPlants }}</span>
-              </label>
+                  <!-- Power Plants (PLTP) -->
+                  <label class="flex items-center justify-between cursor-pointer select-none group">
+                    <div class="flex items-center gap-2">
+                      <input type="checkbox" v-model="activeLayers.powerPlants" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#11D876] border border-black/40"></span>
+                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">PLTP Operasional</span>
+                    </div>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.powerPlants }}</span>
+                  </label>
 
-              <!-- 6. Infrastructure -->
-              <label class="flex items-center justify-between cursor-pointer select-none group">
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" v-model="activeLayers.infrastructure" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                  <span class="w-2.5 h-2.5 rounded-full bg-[#475569]"></span>
-                  <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Infrastruktur & Pipa</span>
+                  <!-- Infrastructure -->
+                  <label class="flex items-center justify-between cursor-pointer select-none group">
+                    <div class="flex items-center gap-2">
+                      <input type="checkbox" v-model="activeLayers.infrastructure" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#475569]"></span>
+                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Infrastruktur & Pipa</span>
+                    </div>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.infrastructure }}</span>
+                  </label>
                 </div>
-                <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.infrastructure }}</span>
-              </label>
+              </div>
 
-              <!-- 7. Geological Structures -->
-              <label class="flex items-center justify-between cursor-pointer select-none group">
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" v-model="activeLayers.geologicalStructures" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                  <span class="w-3 h-0.5 bg-red-600 border-t border-dashed border-red-700"></span>
-                  <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Busur Sunda & Sesar Aktif</span>
+              <!-- Category 3: GEOSCIENCE -->
+              <div>
+                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-gn-border">
+                  <span class="text-3xs font-extrabold uppercase tracking-wider text-gn-deep-forest font-mono">
+                    3. Geoscience
+                  </span>
+                  <span class="text-3xs text-gn-text-secondary font-mono">
+                    {{ layerCounts.geologicalStructures + layerCounts.researchLocations }} objek
+                  </span>
                 </div>
-                <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.geologicalStructures }}</span>
-              </label>
+                <div class="space-y-1.5 pl-1">
+                  <!-- Geological Structures -->
+                  <label class="flex items-center justify-between cursor-pointer select-none group">
+                    <div class="flex items-center gap-2">
+                      <input type="checkbox" v-model="activeLayers.geologicalStructures" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <span class="w-3 h-0.5 bg-red-600 border-t border-dashed border-red-700"></span>
+                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Busur Magma & Sesar Aktif</span>
+                    </div>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.geologicalStructures }}</span>
+                  </label>
 
-              <!-- 8. Research Locations -->
-              <label class="flex items-center justify-between cursor-pointer select-none group">
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" v-model="activeLayers.researchLocations" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
-                  <span class="w-2.5 h-2.5 rounded-full bg-[#8b5cf6]"></span>
-                  <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Stasiun Riset & MT</span>
+                  <!-- Research & Geophysics Stations -->
+                  <label class="flex items-center justify-between cursor-pointer select-none group">
+                    <div class="flex items-center gap-2">
+                      <input type="checkbox" v-model="activeLayers.researchLocations" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <span class="w-2.5 h-2.5 rounded-full bg-[#8b5cf6]"></span>
+                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Geofisika & Survei MT</span>
+                    </div>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.researchLocations }}</span>
+                  </label>
                 </div>
-                <span class="text-3xs font-mono px-1.5 py-0.2 bg-gn-bg rounded text-gn-text-secondary">{{ layerCounts.researchLocations }}</span>
-              </label>
+              </div>
+
+              <!-- Category 4: ADMINISTRATIVE -->
+              <div>
+                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-gn-border">
+                  <span class="text-3xs font-extrabold uppercase tracking-wider text-gn-deep-forest font-mono">
+                    4. Administrative
+                  </span>
+                  <span class="text-3xs text-gn-text-secondary font-mono">NKRI</span>
+                </div>
+                <div class="space-y-1.5 pl-1">
+                  <!-- Batas Kedaulatan RI -->
+                  <label class="flex items-center justify-between cursor-pointer select-none group">
+                    <div class="flex items-center gap-2">
+                      <input type="checkbox" v-model="activeLayers.indonesiaBorder" class="rounded text-gn-deep-forest focus:ring-gn-emerald h-3.5 w-3.5" />
+                      <span class="w-3 h-0.5 bg-[#004D31]"></span>
+                      <span class="text-gn-text font-medium group-hover:text-gn-deep-forest">Batas Kedaulatan RI</span>
+                    </div>
+                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-emerald-50 text-emerald-800 rounded font-bold">Resmi</span>
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
 
