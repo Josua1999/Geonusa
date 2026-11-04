@@ -1,8 +1,14 @@
 <?php
 
 use App\Http\Controllers\AcademyController;
+use App\Http\Controllers\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DatasetController as AdminDatasetController;
+use App\Http\Controllers\Admin\FieldController as AdminFieldController;
 use App\Http\Controllers\Admin\GeospatialController as AdminGeospatialController;
+use App\Http\Controllers\Admin\PowerPlantController as AdminPowerPlantController;
+use App\Http\Controllers\Admin\ResearchController as AdminResearchController;
+use App\Http\Controllers\Admin\WellController as AdminWellController;
 use App\Http\Controllers\Admin\WkpController as AdminWkpController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AtlasController;
@@ -124,28 +130,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/geospatial', [AdminGeospatialController::class, 'index'])->name('geospatial.index');
     Route::post('/geospatial/validate', [AdminGeospatialController::class, 'validateGeometry'])->name('geospatial.validate');
 
-    // Placeholders for related entities
-    Route::get('/fields', function () {
-        return Inertia::render('Admin/Fields/Index');
-    })->name('fields.index');
-
-    Route::get('/wells', function () {
-        return Inertia::render('Admin/Wells/Index');
-    })->name('wells.index');
-
-    Route::get('/power-plants', function () {
-        return Inertia::render('Admin/PowerPlants/Index');
-    })->name('power-plants.index');
-
-    Route::get('/datasets', function () {
-        return Inertia::render('Admin/Datasets/Index');
-    })->name('datasets.index');
-
-    Route::get('/research', function () {
-        return Inertia::render('Admin/Research/Index');
-    })->name('research.index');
-
-    Route::get('/audit-logs', function () {
-        return Inertia::render('Admin/AuditLogs/Index');
-    })->name('audit-logs.index');
+    // Entities Management
+    Route::get('/fields', [AdminFieldController::class, 'index'])->name('fields.index');
+    Route::get('/wells', [AdminWellController::class, 'index'])->name('wells.index');
+    Route::get('/power-plants', [AdminPowerPlantController::class, 'index'])->name('power-plants.index');
+    Route::get('/datasets', [AdminDatasetController::class, 'index'])->name('datasets.index');
+    Route::get('/research', [AdminResearchController::class, 'index'])->name('research.index');
+    Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit-logs.index');
 });
