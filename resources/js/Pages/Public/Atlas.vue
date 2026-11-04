@@ -35,15 +35,22 @@ const selectedWkp = ref<any | null>(null)
 const selectedFeature = ref<any | null>(null)
 const activeTab = ref<'overview' | 'facilities' | 'geology' | 'provenance'>('overview')
 
-// National KPI Summary Banner State
-const kpiSummaryOpen = ref(true)
+// Progressive Disclosure & Modern De-cluttering States
+const filterPopoverOpen = ref(false)
+const statsWidgetOpen = ref(false)
+const cleanCanvasMode = ref(false)
+const legendExpanded = ref(true)
+
+// Accordion sections for Layer Control
+const accordionOpen = ref({
+  wkp: true,
+  infrastructure: true,
+  geology: false,
+  admin: false,
+})
 
 // Layer Preset State: 'all' | 'potential' | 'infrastructure' | 'geology'
 const activePreset = ref<'all' | 'potential' | 'infrastructure' | 'geology'>('all')
-
-// Atlas View Mode: 'gis' (Multi-layer GIS Canvas) vs 'infographic' (Clean PLTP Distribution Map)
-const atlasViewMode = ref<'gis' | 'infographic'>('gis')
-const activeInfographicPltp = ref<any | null>(null)
 
 // Search & Filter state
 const searchQuery = ref('')
@@ -52,9 +59,40 @@ const selectedIsland = ref('')
 const selectedStatus = ref('')
 const currentBasemap = ref<'atlas' | 'topo' | 'satellite' | 'dark' | 'osm'>('atlas')
 
-// Panel open/collapse states
-const layerControlOpen = ref(true)
+// Panel open/collapse states (progressive disclosure: start collapsed for clean view)
+const layerControlOpen = ref(false)
 const legendOpen = ref(false)
+
+const activeFiltersCount = computed(() => {
+  let count = 0
+  if (selectedIsland.value) count++
+  if (selectedStatus.value) count++
+  if (searchQuery.value.trim()) count++
+  if (activePreset.value !== 'all') count++
+  return count
+})
+
+const resetMap = () => {
+  clearSelection()
+  if (map) {
+    map.fitBounds([
+      [94.0, -11.5],
+      [141.5, 6.0],
+    ], {
+      padding: { top: 60, bottom: 60, left: layerControlOpen.value ? 330 : 60, right: 60 },
+      duration: 1000,
+      essential: true,
+    })
+  }
+}
+
+const resetFilters = () => {
+  searchQuery.value = ''
+  selectedIsland.value = ''
+  selectedStatus.value = ''
+  applyPreset('all')
+  resetMap()
+}
 
 // 8 Independent Map Layers + Indonesia Sovereignty Border
 const activeLayers = ref({
@@ -810,8 +848,6 @@ onMounted(async () => {
     ;(window as any)._geojsonData = geojsonData
   }
 
-  map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right')
-
   resizeObserver = new ResizeObserver(() => map?.resize())
   resizeObserver.observe(mapContainer.value)
 
@@ -823,7 +859,7 @@ onMounted(async () => {
         [94.0, -11.5],
         [141.5, 6.0],
       ], {
-        padding: { top: 60, bottom: 60, left: 330, right: 60 },
+        padding: { top: 60, bottom: 60, left: 60, right: 60 },
         duration: 0,
       })
     }, 200)
@@ -866,517 +902,673 @@ onUnmounted(() => {
   <Head title="Geothermal Atlas Indonesia — Peta Intelijen Geospasial Panas Bumi" />
 
   <PublicLayout>
-    <!-- Full-bleed Dedicated GIS Workstation Layout -->
-    <div class="relative w-full h-[calc(100vh-4rem)] flex flex-col overflow-hidden bg-gn-bg text-gn-text">
+    <!-- Full-bleed Dedicated GIS Workstation Canvas (Edge-to-Edge) -->
+    <div class="relative w-full h-[calc(100vh-4rem)] overflow-hidden bg-[#e5e9e6] text-geonusa-text select-none">
+      
+      <!-- ─── 1. MapLibre WebGL Canvas Container ─────────────────────────── -->
+      <div ref="mapContainer" class="absolute inset-0 w-full h-full"></div>
 
-      <!-- ─── 1. National Geothermal Intelligence Overview Bar ───────────── -->
-      <div v-show="kpiSummaryOpen" class="bg-white/95 backdrop-blur-md border-b border-gn-border px-4 py-2 transition-all shrink-0">
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2.5 text-xs">
-          <!-- Left: Title & Live Indicator -->
-          <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gn-soft border border-gn-emerald/30 text-gn-deep-forest text-2xs font-bold tracking-tight">
-              <span class="w-2 h-2 rounded-full bg-gn-emerald animate-pulse"></span>
-              GEOTHERMAL INTELLIGENCE &middot; INDONESIA
-            </span>
-            <span class="text-gn-text-secondary text-2xs hidden lg:inline">
-              Data terintegrasi Kementerian ESDM RI
-            </span>
-          </div>
-
-          <!-- Center: 4 Verified National KPIs -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-6 text-center">
-            <div class="px-2">
-              <span class="text-3xs uppercase font-semibold text-gn-text-secondary tracking-wider block">Potensi Nasional</span>
-              <div class="flex items-baseline justify-center gap-1">
-                <span class="font-extrabold text-sm text-gn-deep-forest font-mono">23,96</span>
-                <span class="text-3xs text-gn-text-secondary font-semibold">GW</span>
-              </div>
-            </div>
-
-            <div class="px-2 border-l border-gn-border">
-              <span class="text-3xs uppercase font-semibold text-gn-text-secondary tracking-wider block">Kapasitas Terpasang</span>
-              <div class="flex items-baseline justify-center gap-1">
-                <span class="font-extrabold text-sm text-emerald-700 font-mono">2.215</span>
-                <span class="text-3xs text-emerald-800 font-semibold">MW</span>
-              </div>
-            </div>
-
-            <div class="px-2 border-l border-gn-border">
-              <span class="text-3xs uppercase font-semibold text-gn-text-secondary tracking-wider block">WKP Terdaftar</span>
-              <div class="flex items-baseline justify-center gap-1">
-                <span class="font-extrabold text-sm text-gn-text font-mono">{{ props.initialStats?.total_wkp || 14 }}</span>
-                <span class="text-3xs text-gn-text-secondary font-semibold">WKP</span>
-              </div>
-            </div>
-
-            <div class="px-2 border-l border-gn-border">
-              <span class="text-3xs uppercase font-semibold text-gn-text-secondary tracking-wider block">PLTP Operasional</span>
-              <div class="flex items-baseline justify-center gap-1">
-                <span class="font-extrabold text-sm text-gn-deep-forest font-mono">14</span>
-                <span class="text-3xs text-gn-text-secondary font-semibold">Unit</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right: Provenance Badge & Toggle -->
-          <div class="flex items-center gap-2">
-            <span class="hidden xl:inline-flex px-2 py-0.5 rounded text-3xs font-mono text-zinc-500 bg-gn-bg border border-gn-border">
-              Ditjen EBTKE &middot; EPSG:4326 &middot; 2026
-            </span>
-            <button
-              type="button"
-              @click="kpiSummaryOpen = false"
-              class="text-zinc-400 hover:text-zinc-600 p-1 transition-colors"
-              title="Sembunyikan Ringkasan KPI"
-            >
-              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ─── 2. Top GIS Control Toolbar ─────────────────────────────────── -->
-      <div class="h-13 bg-white border-b border-gn-border px-4 flex items-center justify-between z-30 shrink-0 gap-2.5">
-        
-        <!-- Left: Search Bar with Autocomplete & KPI Reopen Pill -->
-        <div class="flex items-center gap-2 flex-1 max-w-md">
-          <button
-            v-if="!kpiSummaryOpen"
-            type="button"
-            @click="kpiSummaryOpen = true"
-            class="px-2.5 py-1 text-2xs font-semibold rounded-lg border border-gn-border bg-gn-bg text-gn-deep-forest hover:bg-gn-soft flex items-center gap-1 shrink-0"
-            title="Tampilkan Ringkasan Potensi Nasional"
-          >
-            <span>📊</span>
-            <span class="hidden sm:inline">KPI Nasional</span>
-          </button>
-
-          <!-- Search Input -->
-          <div class="relative flex-1">
-            <div class="relative w-full">
-              <input
-                v-model="searchQuery"
-                @focus="searchDropdownOpen = true"
-                type="text"
-                placeholder="Cari WKP, PLTP, provinsi (mis: Dieng, Kamojang)..."
-                class="w-full text-xs rounded-lg border border-gn-border bg-gn-bg pl-8 pr-7 py-1.5 text-gn-text placeholder-gn-text-secondary focus:border-gn-deep-forest focus:outline-none focus:ring-1 focus:ring-gn-deep-forest"
-              />
-              <svg class="w-3.5 h-3.5 text-gn-text-secondary absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <button
-                v-if="searchQuery"
-                @click="searchQuery = ''; searchDropdownOpen = false"
-                class="absolute right-2 top-2 text-gn-text-secondary hover:text-gn-text"
-              >
-                <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
-                </svg>
-              </button>
-            </div>
-
-            <!-- Autocomplete Dropdown Menu -->
-            <div
-              v-if="searchDropdownOpen && searchResults.length > 0"
-              class="absolute top-full left-0 right-0 mt-1 bg-white border border-gn-border rounded-xl shadow-gn-lg z-50 max-h-60 overflow-y-auto divide-y divide-gn-border text-xs"
-            >
-              <button
-                v-for="w in searchResults"
-                :key="w.id"
-                @click="selectWkp(w, true)"
-                class="w-full text-left px-3.5 py-2.5 hover:bg-gn-soft flex items-center justify-between transition-colors"
-              >
-                <div>
-                  <p class="font-bold text-gn-text">{{ w.name }}</p>
-                  <p class="text-2xs text-gn-text-secondary">{{ w.province }} &middot; {{ w.code }}</p>
-                </div>
-                <GNBadge :status="w.development_status" class="scale-90" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Center: Preset Quick Pills -->
-        <div class="hidden xl:flex items-center gap-1 bg-gn-bg p-0.5 rounded-lg border border-gn-border text-2xs font-semibold">
-          <span class="px-2 text-3xs text-gn-text-secondary uppercase tracking-wider">Preset:</span>
-          <button
-            type="button"
-            @click="applyPreset('potential')"
-            :class="['px-2.5 py-1 rounded transition-all', activePreset === 'potential' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
-          >
-            ⭐ Potensi & WKP
-          </button>
-          <button
-            type="button"
-            @click="applyPreset('infrastructure')"
-            :class="['px-2.5 py-1 rounded transition-all', activePreset === 'infrastructure' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
-          >
-            ⚡ PLTP & Jaringan
-          </button>
-          <button
-            type="button"
-            @click="applyPreset('geology')"
-            :class="['px-2.5 py-1 rounded transition-all', activePreset === 'geology' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
-          >
-            🌋 Geologi & Sesar
-          </button>
-          <button
-            type="button"
-            @click="applyPreset('all')"
-            :class="['px-2.5 py-1 rounded transition-all', activePreset === 'all' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
-          >
-            Semua
-          </button>
-        </div>
-
-        <!-- Right: Geographic Filters & Basemap Selector -->
-        <div class="flex items-center gap-2">
-          <!-- Island Filter -->
-          <select
-            v-model="selectedIsland"
-            class="hidden md:block text-xs rounded-lg border border-gn-border bg-white px-2.5 py-1.5 text-gn-text focus:outline-none focus:border-gn-deep-forest font-medium"
-          >
-            <option v-for="isl in islands" :key="isl.name" :value="isl.value">{{ isl.name }}</option>
-          </select>
-
-          <!-- Status Filter -->
-          <select
-            v-model="selectedStatus"
-            class="hidden lg:block text-xs rounded-lg border border-gn-border bg-white px-2.5 py-1.5 text-gn-text focus:outline-none focus:border-gn-deep-forest font-medium"
-          >
-            <option value="">Semua Status WKP</option>
-            <option v-for="st in statuses" :key="st.value" :value="st.value">{{ st.label }}</option>
-          </select>
-
-          <!-- Basemap Selector Switcher -->
-          <div class="hidden sm:flex items-center rounded-lg border border-gn-border p-0.5 bg-gn-bg text-2xs font-semibold">
-            <button
-              @click="switchBasemap('atlas')"
-              :class="['px-2.5 py-1 rounded transition-colors', currentBasemap === 'atlas' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
-              title="Peta Eksklusif Kepulauan Indonesia (Default)"
-            >
-              Atlas RI
-            </button>
-            <button
-              @click="switchBasemap('topo')"
-              :class="['px-2.5 py-1 rounded transition-colors', currentBasemap === 'topo' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
-              title="Peta Topografi & Kontur Geologi"
-            >
-              Topografi
-            </button>
-            <button
-              @click="switchBasemap('satellite')"
-              :class="['px-2.5 py-1 rounded transition-colors', currentBasemap === 'satellite' ? 'bg-white text-gn-deep-forest shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
-              title="Citra Satelit Resolusi Tinggi"
-            >
-              Satelit
-            </button>
-            <button
-              @click="switchBasemap('dark')"
-              :class="['px-2.5 py-1 rounded transition-colors', currentBasemap === 'dark' ? 'bg-gn-forest text-white shadow-xs font-bold' : 'text-gn-text-secondary hover:text-gn-text']"
-              title="Mode Gelap Analitik"
-            >
-              Dark
-            </button>
-          </div>
-
-          <!-- Reset Zoom Button -->
-          <button
-            @click="resetMap"
-            class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-gn-border bg-white text-gn-text hover:bg-gn-bg flex items-center gap-1.5 transition-colors"
-            title="Reset Peta ke Tampilan Kepulauan Indonesia Penuh"
-          >
-            <svg class="w-3.5 h-3.5 text-gn-deep-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span class="hidden sm:inline">Reset Peta</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- ─── 3. Main Map Canvas & Overlays ─────────────────────────────────── -->
-      <div class="relative flex-1 w-full min-h-0 overflow-hidden bg-[#e5e9e6]">
-        <!-- Map Canvas Container (pinned absolute inset-0) -->
-        <div ref="mapContainer" class="absolute inset-0 w-full h-full"></div>
-
-        <!-- Loading State -->
-        <div v-if="loading" class="absolute inset-0 bg-white/75 backdrop-blur-xs flex items-center justify-center z-40">
-          <div class="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white border border-gn-border shadow-gn">
-            <svg class="animate-spin w-5 h-5 text-gn-deep-forest" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-            </svg>
-            <span class="text-xs font-bold text-gn-text">Memuat Lapisan Geospasial Indonesia...</span>
-          </div>
-        </div>
-
-        <!-- Error Banner -->
-        <div v-if="error" class="absolute top-4 left-4 z-40 bg-red-50 border border-red-200 text-red-800 text-xs px-4 py-2.5 rounded-xl shadow-gn flex items-center gap-2">
-          <span>{{ error }}</span>
-          <button @click="fetchGeoJson" class="font-bold underline ml-2">Muat Ulang</button>
-        </div>
-
-        <!-- Reopen Layer Panel Floating Pill (when collapsed) -->
-        <button
-          v-if="!layerControlOpen"
-          @click="layerControlOpen = true"
-          class="absolute top-4 left-4 z-20 px-3.5 py-2 rounded-xl bg-geonusa-primary/95 backdrop-blur-md border border-geonusa-teal/60 shadow-lg text-xs font-bold text-white hover:bg-geonusa-teal flex items-center gap-2 transition-all group"
-          title="Buka Lapisan Spasial GIS"
-        >
-          <svg class="w-4 h-4 text-geonusa-accent group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+      <!-- Loading State -->
+      <div v-if="loading" class="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center z-40">
+        <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white border border-geonusa-border shadow-xl">
+          <svg class="animate-spin w-5 h-5 text-geonusa-primary" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
           </svg>
-          <span>Lapisan Spasial GIS</span>
-          <span class="w-2 h-2 rounded-full bg-geonusa-accent animate-pulse"></span>
+          <span class="text-xs font-bold text-geonusa-text">Memuat Data Spasial Indonesia...</span>
+        </div>
+      </div>
+
+      <!-- Error Banner -->
+      <div v-if="error" class="absolute top-4 left-4 z-40 bg-red-50 border border-red-200 text-red-800 text-xs px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2">
+        <span>{{ error }}</span>
+        <button @click="fetchGeoJson" class="font-bold underline ml-2">Muat Ulang</button>
+      </div>
+
+      <!-- Exit Clean Canvas Mode Button -->
+      <button
+        v-if="cleanCanvasMode"
+        @click="cleanCanvasMode = false"
+        class="absolute top-4 left-4 z-30 px-3.5 py-2 rounded-2xl bg-geonusa-primary text-white shadow-xl border border-white/20 text-xs font-bold flex items-center gap-2 hover:bg-geonusa-teal transition-all"
+        title="Kembalikan Tampilan Kontrol Normal"
+      >
+        <svg class="w-4 h-4 text-geonusa-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        <span>Keluar Mode Fokus</span>
+      </button>
+
+      <!-- ─── 2. Top-Left Floating Command, Search & Filter Bar ────────────── -->
+      <div v-show="!cleanCanvasMode" class="absolute top-4 left-4 z-20 flex items-center gap-2 max-w-[calc(100vw-2rem)]">
+        
+        <!-- Search Capsule -->
+        <div class="relative flex items-center bg-white/95 backdrop-blur-md rounded-2xl border border-geonusa-border shadow-md px-3 py-1.5 gap-2 w-64 sm:w-80">
+          <svg class="w-4 h-4 text-geonusa-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            v-model="searchQuery"
+            @focus="searchDropdownOpen = true"
+            type="text"
+            placeholder="Cari WKP, PLTP, wilayah..."
+            class="w-full text-xs bg-transparent border-none text-geonusa-text placeholder:text-geonusa-muted focus:outline-none focus:ring-0 p-0 font-medium"
+          />
+          <button
+            v-if="searchQuery"
+            @click="searchQuery = ''; searchDropdownOpen = false"
+            class="text-geonusa-muted hover:text-geonusa-text shrink-0"
+            title="Hapus pencarian"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+          </button>
+          
+          <div class="w-px h-4 bg-geonusa-border shrink-0"></div>
+          
+          <!-- Filter Trigger Button -->
+          <button
+            type="button"
+            @click="filterPopoverOpen = !filterPopoverOpen"
+            :class="[
+              'flex items-center gap-1.5 px-2 py-1 rounded-xl text-xs font-semibold transition-colors shrink-0',
+              filterPopoverOpen || activeFiltersCount > 0
+                ? 'bg-geonusa-primary text-white shadow-xs'
+                : 'text-geonusa-muted hover:text-geonusa-text hover:bg-black/5'
+            ]"
+            title="Buka Filter Geospasial"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+            <span class="text-2xs font-bold">Filter</span>
+            <span
+              v-if="activeFiltersCount > 0"
+              class="w-4 h-4 rounded-full bg-geonusa-accent text-geonusa-primary text-[10px] font-bold flex items-center justify-center font-mono"
+            >
+              {{ activeFiltersCount }}
+            </span>
+          </button>
+
+          <!-- Autocomplete Search Dropdown -->
+          <div
+            v-if="searchDropdownOpen && searchResults.length > 0"
+            class="absolute top-full left-0 right-0 mt-2 bg-white/98 backdrop-blur-md border border-geonusa-border rounded-2xl shadow-xl z-50 max-h-60 overflow-y-auto divide-y divide-geonusa-border text-xs"
+          >
+            <button
+              v-for="w in searchResults"
+              :key="w.id"
+              @click="selectWkp(w, true)"
+              class="w-full text-left px-3.5 py-2.5 hover:bg-geonusa-bg flex items-center justify-between transition-colors"
+            >
+              <div>
+                <p class="font-bold text-geonusa-text">{{ w.name }}</p>
+                <p class="text-2xs text-geonusa-muted">{{ w.province }} &middot; {{ w.code }}</p>
+              </div>
+              <GNBadge :status="w.development_status" class="scale-90" />
+            </button>
+          </div>
+        </div>
+
+        <!-- Layer Control Toggle Pill -->
+        <button
+          type="button"
+          @click="layerControlOpen = !layerControlOpen"
+          :class="[
+            'flex items-center gap-1.5 px-3 py-2 rounded-2xl border shadow-md text-xs font-bold transition-all backdrop-blur-md',
+            layerControlOpen
+              ? 'bg-geonusa-primary text-white border-geonusa-primary'
+              : 'bg-white/95 text-geonusa-text border-geonusa-border hover:bg-white'
+          ]"
+          title="Buka / Tutup Panel Lapisan GIS"
+        >
+          <svg class="w-4 h-4" :class="layerControlOpen ? 'text-geonusa-accent' : 'text-geonusa-primary'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+          <span class="hidden sm:inline">Layers</span>
+          <span v-if="layerControlOpen" class="w-1.5 h-1.5 rounded-full bg-geonusa-accent"></span>
         </button>
 
-        <!-- ─── Left Floating Layer Control Widget (Dark Geospatial Intelligence Panel) ─── -->
-        <div v-show="layerControlOpen" class="absolute top-4 left-4 z-20 flex flex-col gap-2 w-72 max-w-[calc(100vw-2rem)] transition-all">
-          <div class="bg-geonusa-primary/95 backdrop-blur-md border border-geonusa-teal/60 rounded-xl shadow-2xl overflow-hidden text-slate-200">
-            <!-- Header with close/collapse button -->
-            <div class="px-3.5 py-2.5 flex items-center justify-between bg-[#061513] border-b border-geonusa-teal/40">
-              <div class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-geonusa-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                </svg>
-                <span class="text-xs font-bold text-white tracking-wide">Lapisan Spasial GIS</span>
-              </div>
+        <!-- Clean Canvas Focus Button -->
+        <button
+          type="button"
+          @click="cleanCanvasMode = true"
+          class="px-2.5 py-2 rounded-2xl bg-white/95 backdrop-blur-md border border-geonusa-border shadow-md text-xs font-semibold text-geonusa-muted hover:text-geonusa-text hover:bg-white transition-all flex items-center gap-1.5"
+          title="Fokus Peta Penuh (Sembunyikan Panel)"
+        >
+          <svg class="w-4 h-4 text-geonusa-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+          <span class="hidden md:inline text-2xs">Fokus</span>
+        </button>
+      </div>
+
+      <!-- ─── 3. Floating Filter Popover Card ────────────────────────────── -->
+      <transition
+        enter-active-class="transition duration-150 ease-out"
+        enter-from-class="opacity-0 -translate-y-2 scale-95"
+        enter-to-class="opacity-100 translate-y-0 scale-100"
+        leave-active-class="transition duration-100 ease-in"
+        leave-from-class="opacity-100 translate-y-0 scale-100"
+        leave-to-class="opacity-0 -translate-y-2 scale-95"
+      >
+        <div
+          v-if="filterPopoverOpen && !cleanCanvasMode"
+          class="absolute top-16 left-4 z-30 w-80 bg-white/98 backdrop-blur-md border border-geonusa-border rounded-2xl shadow-2xl p-4 space-y-3.5 text-xs text-geonusa-text"
+        >
+          <div class="flex items-center justify-between pb-2 border-b border-geonusa-border">
+            <div class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-geonusa-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+              </svg>
+              <span class="font-bold text-geonusa-primary">Filter Geospasial</span>
+            </div>
+            <div class="flex items-center gap-2">
               <button
-                type="button"
-                @click="layerControlOpen = false"
-                class="text-xs text-slate-400 hover:text-white flex items-center gap-1 font-medium px-1.5 py-0.5 rounded hover:bg-white/10 transition-colors"
-                title="Ciutkan Panel"
+                v-if="activeFiltersCount > 0"
+                @click="resetFilters"
+                class="text-[11px] font-semibold text-geonusa-accent hover:underline"
               >
-                <span>&laquo; Sembunyikan</span>
+                Reset
+              </button>
+              <button
+                @click="filterPopoverOpen = false"
+                class="text-geonusa-muted hover:text-geonusa-text text-sm p-0.5"
+                title="Tutup Filter"
+              >
+                &times;
               </button>
             </div>
+          </div>
 
-            <!-- Preset Quick Selector Buttons Inside Panel -->
-            <div class="p-2.5 bg-[#081B18] border-b border-geonusa-teal/40">
-              <div class="text-3xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center justify-between font-mono">
-                <span>Preset Tampilan:</span>
-                <span class="text-geonusa-accent font-semibold capitalize">{{ activePreset }}</span>
-              </div>
-              <div class="grid grid-cols-3 gap-1">
-                <button
-                  type="button"
-                  @click="applyPreset('potential')"
-                  :class="['px-1.5 py-1 rounded text-3xs font-bold transition-all text-center', activePreset === 'potential' ? 'bg-geonusa-accent text-white shadow-xs' : 'bg-geonusa-teal/40 text-slate-200 border border-geonusa-teal/60 hover:bg-geonusa-teal hover:text-white']"
-                  title="Konsesi WKP & Potensi Sumber Daya"
-                >
-                  ⭐ Potensi
-                </button>
-                <button
-                  type="button"
-                  @click="applyPreset('infrastructure')"
-                  :class="['px-1.5 py-1 rounded text-3xs font-bold transition-all text-center', activePreset === 'infrastructure' ? 'bg-geonusa-accent text-white shadow-xs' : 'bg-geonusa-teal/40 text-slate-200 border border-geonusa-teal/60 hover:bg-geonusa-teal hover:text-white']"
-                  title="Pembangkit Listrik (PLTP) & Jaringan"
-                >
-                  ⚡ PLTP
-                </button>
-                <button
-                  type="button"
-                  @click="applyPreset('geology')"
-                  :class="['px-1.5 py-1 rounded text-3xs font-bold transition-all text-center', activePreset === 'geology' ? 'bg-geonusa-accent text-white shadow-xs' : 'bg-geonusa-teal/40 text-slate-200 border border-geonusa-teal/60 hover:bg-geonusa-teal hover:text-white']"
-                  title="Sesar Aktif, Busur Magma & Manifestasi"
-                >
-                  🌋 Geologi
-                </button>
+          <!-- Filter 1: Kepulauan -->
+          <div>
+            <label class="text-2xs font-bold text-geonusa-muted uppercase tracking-wider block mb-1">Kepulauan / Wilayah</label>
+            <select v-model="selectedIsland" class="w-full text-xs rounded-xl border border-geonusa-border bg-geonusa-bg px-3 py-1.5 text-geonusa-text focus:outline-none focus:border-geonusa-primary font-medium">
+              <option v-for="isl in islands" :key="isl.name" :value="isl.value">{{ isl.name }}</option>
+            </select>
+          </div>
+
+          <!-- Filter 2: Status WKP -->
+          <div>
+            <label class="text-2xs font-bold text-geonusa-muted uppercase tracking-wider block mb-1">Status Pengembangan WKP</label>
+            <select v-model="selectedStatus" class="w-full text-xs rounded-xl border border-geonusa-border bg-geonusa-bg px-3 py-1.5 text-geonusa-text focus:outline-none focus:border-geonusa-primary font-medium">
+              <option value="">Semua Status WKP</option>
+              <option v-for="st in statuses" :key="st.value" :value="st.value">{{ st.label }}</option>
+            </select>
+          </div>
+
+          <!-- Filter 3: Preset Skenario -->
+          <div>
+            <label class="text-2xs font-bold text-geonusa-muted uppercase tracking-wider block mb-1">Preset Skenario Cepat</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                @click="applyPreset('all')"
+                :class="['px-2.5 py-1.5 rounded-lg text-2xs font-bold transition-all text-center', activePreset === 'all' ? 'bg-geonusa-primary text-white shadow-xs' : 'bg-geonusa-bg text-geonusa-muted hover:text-geonusa-text border border-geonusa-border']"
+              >
+                Semua Data
+              </button>
+              <button
+                type="button"
+                @click="applyPreset('potential')"
+                :class="['px-2.5 py-1.5 rounded-lg text-2xs font-bold transition-all text-center', activePreset === 'potential' ? 'bg-geonusa-primary text-white shadow-xs' : 'bg-geonusa-bg text-geonusa-muted hover:text-geonusa-text border border-geonusa-border']"
+              >
+                ⭐ Potensi & WKP
+              </button>
+              <button
+                type="button"
+                @click="applyPreset('infrastructure')"
+                :class="['px-2.5 py-1.5 rounded-lg text-2xs font-bold transition-all text-center', activePreset === 'infrastructure' ? 'bg-geonusa-primary text-white shadow-xs' : 'bg-geonusa-bg text-geonusa-muted hover:text-geonusa-text border border-geonusa-border']"
+              >
+                ⚡ PLTP (2.215 MW)
+              </button>
+              <button
+                type="button"
+                @click="applyPreset('geology')"
+                :class="['px-2.5 py-1.5 rounded-lg text-2xs font-bold transition-all text-center', activePreset === 'geology' ? 'bg-geonusa-primary text-white shadow-xs' : 'bg-geonusa-bg text-geonusa-muted hover:text-geonusa-text border border-geonusa-border']"
+              >
+                🌋 Geologi & Sesar
+              </button>
+            </div>
+          </div>
+        </div>
+      </transition>
+
+      <!-- ─── 4. Left Floating Accordion Layer Panel (Clean White Style) ───── -->
+      <transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0 -translate-x-3 scale-98"
+        enter-to-class="opacity-100 translate-x-0 scale-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="opacity-100 translate-x-0 scale-100"
+        leave-to-class="opacity-0 -translate-x-3 scale-98"
+      >
+        <div
+          v-if="layerControlOpen && !cleanCanvasMode"
+          class="absolute top-16 left-4 z-20 w-76 max-w-[calc(100vw-2rem)] bg-white/98 backdrop-blur-md border border-geonusa-border rounded-2xl shadow-xl overflow-hidden text-geonusa-text transition-all flex flex-col"
+        >
+          <!-- Header -->
+          <div class="px-4 py-3 flex items-center justify-between border-b border-geonusa-border bg-geonusa-bg/50">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-geonusa-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+              <span class="text-xs font-bold text-geonusa-primary tracking-wide">Lapisan Spasial GIS</span>
+            </div>
+            <button
+              type="button"
+              @click="layerControlOpen = false"
+              class="p-1 text-geonusa-muted hover:text-geonusa-text rounded-lg hover:bg-black/5 transition-colors"
+              title="Sembunyikan Panel"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Accordion Body -->
+          <div class="p-3 space-y-2.5 overflow-y-auto max-h-[calc(100vh-220px)] scrollbar-thin">
+            
+            <!-- Category 1: WILAYAH KERJA PANAS BUMI -->
+            <div class="border border-geonusa-border rounded-xl overflow-hidden bg-white">
+              <button
+                type="button"
+                @click="accordionOpen.wkp = !accordionOpen.wkp"
+                class="w-full px-3 py-2.5 flex items-center justify-between bg-geonusa-bg/40 hover:bg-geonusa-bg text-left transition-colors"
+              >
+                <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-geonusa-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                  </svg>
+                  <span class="text-2xs font-bold text-geonusa-primary uppercase tracking-wider">1. Wilayah Kerja (WKP)</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-3xs font-mono text-geonusa-muted">{{ layerCounts.wkpPolygons + layerCounts.geothermalFields }}</span>
+                  <svg class="w-3.5 h-3.5 text-geonusa-muted transition-transform duration-200" :class="accordionOpen.wkp ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </button>
+
+              <div v-show="accordionOpen.wkp" class="p-3 space-y-2.5 text-xs">
+                <!-- WKP Polygons -->
+                <label class="flex items-center justify-between cursor-pointer select-none group">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" v-model="activeLayers.wkpPolygons" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-4 w-4 border-geonusa-border text-[#82B82E]" />
+                    <span class="w-2.5 h-2.5 rounded-xs bg-[#82B82E] border border-[#82B82E]"></span>
+                    <span class="text-geonusa-text font-medium group-hover:text-geonusa-primary text-2xs">Area Konsesi WKP</span>
+                  </div>
+                  <span class="text-3xs font-mono px-1.5 py-0.5 bg-geonusa-bg rounded text-geonusa-muted">{{ layerCounts.wkpPolygons }}</span>
+                </label>
+
+                <!-- WKP Centroid Pins -->
+                <label class="flex items-center justify-between cursor-pointer select-none group">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" v-model="activeLayers.wkpCentroids" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-4 w-4 border-geonusa-border text-[#82B82E]" />
+                    <span class="w-2.5 h-2.5 rounded-full border-2 border-[#82B82E] bg-white"></span>
+                    <span class="text-geonusa-text font-medium group-hover:text-geonusa-primary text-2xs">Titik Pusat WKP</span>
+                  </div>
+                  <span class="text-3xs font-mono px-1.5 py-0.5 bg-geonusa-bg rounded text-geonusa-muted">{{ layerCounts.wkpPolygons }}</span>
+                </label>
+
+                <!-- Geothermal Fields -->
+                <label class="flex items-center justify-between cursor-pointer select-none group">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" v-model="activeLayers.geothermalFields" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-4 w-4 border-geonusa-border text-[#82B82E]" />
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#0284c7]"></span>
+                    <span class="text-geonusa-text font-medium group-hover:text-geonusa-primary text-2xs">Lapangan Panas Bumi</span>
+                  </div>
+                  <span class="text-3xs font-mono px-1.5 py-0.5 bg-geonusa-bg rounded text-geonusa-muted">{{ layerCounts.geothermalFields }}</span>
+                </label>
               </div>
             </div>
 
-            <!-- Grouped GIS Layers in 4 Scientific Categories -->
-            <div class="p-3 space-y-3.5 text-2xs max-h-[calc(100vh-320px)] overflow-y-auto scrollbar-thin">
-              <!-- Category 1: GEOTHERMAL AREAS -->
-              <div>
-                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-geonusa-teal/40">
-                  <span class="text-3xs font-extrabold uppercase tracking-wider text-geonusa-accent font-mono">
-                    1. Wilayah Kerja Panas Bumi
-                  </span>
-                  <span class="text-3xs text-slate-400 font-mono">
-                    {{ layerCounts.wkpPolygons + layerCounts.geothermalFields }} objek
-                  </span>
+            <!-- Category 2: INFRASTRUKTUR & PEMBANGKIT -->
+            <div class="border border-geonusa-border rounded-xl overflow-hidden bg-white">
+              <button
+                type="button"
+                @click="accordionOpen.infrastructure = !accordionOpen.infrastructure"
+                class="w-full px-3 py-2.5 flex items-center justify-between bg-geonusa-bg/40 hover:bg-geonusa-bg text-left transition-colors"
+              >
+                <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-geonusa-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  <span class="text-2xs font-bold text-geonusa-primary uppercase tracking-wider">2. Infrastruktur & PLTP</span>
                 </div>
-                <div class="space-y-1.5 pl-1">
-                  <!-- WKP Polygons -->
-                  <label class="flex items-center justify-between cursor-pointer select-none group">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.wkpPolygons" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
-                      <span class="w-2.5 h-2.5 rounded-xs bg-geonusa-accent border border-geonusa-accent"></span>
-                      <span class="text-slate-200 font-medium group-hover:text-white">Area Konsesi WKP</span>
-                    </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.wkpPolygons }}</span>
-                  </label>
-
-                  <!-- WKP Centroid Pins -->
-                  <label class="flex items-center justify-between cursor-pointer select-none group">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.wkpCentroids" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
-                      <span class="w-2.5 h-2.5 rounded-full border-2 border-geonusa-accent bg-geonusa-primary"></span>
-                      <span class="text-slate-200 font-medium group-hover:text-white">Titik Pusat WKP</span>
-                    </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.wkpPolygons }}</span>
-                  </label>
-
-                  <!-- Geothermal Fields -->
-                  <label class="flex items-center justify-between cursor-pointer select-none group">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.geothermalFields" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-[#0284c7]"></span>
-                      <span class="text-slate-200 font-medium group-hover:text-white">Lapangan Panas Bumi</span>
-                    </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.geothermalFields }}</span>
-                  </label>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-3xs font-mono text-geonusa-muted">{{ layerCounts.wells + layerCounts.manifestations + layerCounts.powerPlants + layerCounts.infrastructure }}</span>
+                  <svg class="w-3.5 h-3.5 text-geonusa-muted transition-transform duration-200" :class="accordionOpen.infrastructure ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
                 </div>
+              </button>
+
+              <div v-show="accordionOpen.infrastructure" class="p-3 space-y-2.5 text-xs">
+                <!-- Power Plants (PLTP) -->
+                <label class="flex items-center justify-between cursor-pointer select-none group">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" v-model="activeLayers.powerPlants" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-4 w-4 border-geonusa-border text-[#82B82E]" />
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#82B82E] border border-[#0B2522]"></span>
+                    <span class="text-geonusa-text font-bold group-hover:text-geonusa-primary text-2xs">PLTP Komersial (2.215 MW)</span>
+                  </div>
+                  <span class="text-3xs font-mono px-1.5 py-0.5 bg-geonusa-accent/20 text-geonusa-primary rounded font-bold">{{ layerCounts.powerPlants }}</span>
+                </label>
+
+                <!-- Infrastructure & Pipelines -->
+                <label class="flex items-center justify-between cursor-pointer select-none group">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" v-model="activeLayers.infrastructure" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-4 w-4 border-geonusa-border text-[#82B82E]" />
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#94a3b8]"></span>
+                    <span class="text-geonusa-text font-medium group-hover:text-geonusa-primary text-2xs">Jaringan Pipa & Fasilitas</span>
+                  </div>
+                  <span class="text-3xs font-mono px-1.5 py-0.5 bg-geonusa-bg rounded text-geonusa-muted">{{ layerCounts.infrastructure }}</span>
+                </label>
+
+                <!-- Wells (PTS) -->
+                <label class="flex items-center justify-between cursor-pointer select-none group">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" v-model="activeLayers.wells" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-4 w-4 border-geonusa-border text-[#82B82E]" />
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#4B9B1C]"></span>
+                    <span class="text-geonusa-text font-medium group-hover:text-geonusa-primary text-2xs">Sumur Eksplorasi & PTS</span>
+                  </div>
+                  <span class="text-3xs font-mono px-1.5 py-0.5 bg-geonusa-bg rounded text-geonusa-muted">{{ layerCounts.wells }}</span>
+                </label>
+
+                <!-- Manifestations -->
+                <label class="flex items-center justify-between cursor-pointer select-none group">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" v-model="activeLayers.manifestations" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-4 w-4 border-geonusa-border text-[#82B82E]" />
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#ea580c]"></span>
+                    <span class="text-geonusa-text font-medium group-hover:text-geonusa-primary text-2xs">Manifestasi Termal</span>
+                  </div>
+                  <span class="text-3xs font-mono px-1.5 py-0.5 bg-geonusa-bg rounded text-geonusa-muted">{{ layerCounts.manifestations }}</span>
+                </label>
               </div>
+            </div>
 
-              <!-- Category 2: GEOTHERMAL FEATURES & INFRASTRUCTURE -->
-              <div>
-                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-geonusa-teal/40">
-                  <span class="text-3xs font-extrabold uppercase tracking-wider text-geonusa-accent font-mono">
-                    2. Infrastruktur & Pembangkit
-                  </span>
-                  <span class="text-3xs text-slate-400 font-mono">
-                    {{ layerCounts.wells + layerCounts.manifestations + layerCounts.powerPlants + layerCounts.infrastructure }} objek
-                  </span>
+            <!-- Category 3: GEOLOGI & EKSPLORASI -->
+            <div class="border border-geonusa-border rounded-xl overflow-hidden bg-white">
+              <button
+                type="button"
+                @click="accordionOpen.geology = !accordionOpen.geology"
+                class="w-full px-3 py-2.5 flex items-center justify-between bg-geonusa-bg/40 hover:bg-geonusa-bg text-left transition-colors"
+              >
+                <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-geonusa-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                  </svg>
+                  <span class="text-2xs font-bold text-geonusa-primary uppercase tracking-wider">3. Geologi & Eksplorasi</span>
                 </div>
-                <div class="space-y-1.5 pl-1">
-                  <!-- Power Plants (PLTP) -->
-                  <label class="flex items-center justify-between cursor-pointer select-none group">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.powerPlants" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-geonusa-accent border border-white"></span>
-                      <span class="text-white font-bold group-hover:text-geonusa-accent transition-colors">PLTP Komersial (2.215 MW)</span>
-                    </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/80 text-geonusa-accent rounded font-bold border border-geonusa-teal">{{ layerCounts.powerPlants }}</span>
-                  </label>
-
-                  <!-- Infrastructure & Pipelines -->
-                  <label class="flex items-center justify-between cursor-pointer select-none group">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.infrastructure" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-[#94a3b8]"></span>
-                      <span class="text-slate-200 font-medium group-hover:text-white">Jaringan Pipa & Fasilitas</span>
-                    </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.infrastructure }}</span>
-                  </label>
-
-                  <!-- Wells (PTS) -->
-                  <label class="flex items-center justify-between cursor-pointer select-none group">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.wells" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-geonusa-green"></span>
-                      <span class="text-slate-200 font-medium group-hover:text-white">Sumur Eksplorasi & PTS</span>
-                    </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.wells }}</span>
-                  </label>
-
-                  <!-- Manifestations -->
-                  <label class="flex items-center justify-between cursor-pointer select-none group">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.manifestations" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-[#f97316]"></span>
-                      <span class="text-slate-200 font-medium group-hover:text-white">Manifestasi Termal</span>
-                    </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.manifestations }}</span>
-                  </label>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-3xs font-mono text-geonusa-muted">{{ layerCounts.geologicalStructures + layerCounts.researchLocations }}</span>
+                  <svg class="w-3.5 h-3.5 text-geonusa-muted transition-transform duration-200" :class="accordionOpen.geology ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
                 </div>
+              </button>
+
+              <div v-show="accordionOpen.geology" class="p-3 space-y-2.5 text-xs">
+                <!-- Geological Structures -->
+                <label class="flex items-center justify-between cursor-pointer select-none group">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" v-model="activeLayers.geologicalStructures" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-4 w-4 border-geonusa-border text-[#82B82E]" />
+                    <span class="w-3.5 h-0.5 bg-red-500 border-t border-dashed border-red-400"></span>
+                    <span class="text-geonusa-text font-medium group-hover:text-geonusa-primary text-2xs">Busur Magma & Sesar Aktif</span>
+                  </div>
+                  <span class="text-3xs font-mono px-1.5 py-0.5 bg-geonusa-bg rounded text-geonusa-muted">{{ layerCounts.geologicalStructures }}</span>
+                </label>
+
+                <!-- Research & Geophysics Stations -->
+                <label class="flex items-center justify-between cursor-pointer select-none group">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" v-model="activeLayers.researchLocations" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-4 w-4 border-geonusa-border text-[#82B82E]" />
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span>
+                    <span class="text-geonusa-text font-medium group-hover:text-geonusa-primary text-2xs">Geofisika & Survei MT</span>
+                  </div>
+                  <span class="text-3xs font-mono px-1.5 py-0.5 bg-geonusa-bg rounded text-geonusa-muted">{{ layerCounts.researchLocations }}</span>
+                </label>
               </div>
+            </div>
 
-              <!-- Category 3: GEOSCIENCE -->
-              <div>
-                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-geonusa-teal/40">
-                  <span class="text-3xs font-extrabold uppercase tracking-wider text-geonusa-accent font-mono">
-                    3. Geologi & Eksplorasi
-                  </span>
-                  <span class="text-3xs text-slate-400 font-mono">
-                    {{ layerCounts.geologicalStructures + layerCounts.researchLocations }} objek
-                  </span>
+            <!-- Category 4: ADMINISTRASI -->
+            <div class="border border-geonusa-border rounded-xl overflow-hidden bg-white">
+              <button
+                type="button"
+                @click="accordionOpen.admin = !accordionOpen.admin"
+                class="w-full px-3 py-2.5 flex items-center justify-between bg-geonusa-bg/40 hover:bg-geonusa-bg text-left transition-colors"
+              >
+                <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-geonusa-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                  <span class="text-2xs font-bold text-geonusa-primary uppercase tracking-wider">4. Administrasi & Batas RI</span>
                 </div>
-                <div class="space-y-1.5 pl-1">
-                  <!-- Geological Structures -->
-                  <label class="flex items-center justify-between cursor-pointer select-none group">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.geologicalStructures" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
-                      <span class="w-3.5 h-0.5 bg-red-500 border-t border-dashed border-red-400"></span>
-                      <span class="text-slate-200 font-medium group-hover:text-white">Busur Magma & Sesar Aktif</span>
-                    </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.geologicalStructures }}</span>
-                  </label>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-3xs font-mono text-geonusa-muted">NKRI</span>
+                  <svg class="w-3.5 h-3.5 text-geonusa-muted transition-transform duration-200" :class="accordionOpen.admin ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </button>
 
-                  <!-- Research & Geophysics Stations -->
-                  <label class="flex items-center justify-between cursor-pointer select-none group">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.researchLocations" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
-                      <span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span>
-                      <span class="text-slate-200 font-medium group-hover:text-white">Geofisika & Survei MT</span>
-                    </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/50 rounded text-slate-300">{{ layerCounts.researchLocations }}</span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Category 4: ADMINISTRATIVE -->
-              <div>
-                <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-geonusa-teal/40">
-                  <span class="text-3xs font-extrabold uppercase tracking-wider text-geonusa-accent font-mono">
-                    4. Administrasi & Kedaulatan
-                  </span>
-                  <span class="text-3xs text-slate-400 font-mono">NKRI</span>
-                </div>
-                <div class="space-y-1.5 pl-1">
-                  <!-- Batas Kedaulatan RI -->
-                  <label class="flex items-center justify-between cursor-pointer select-none group">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" v-model="activeLayers.indonesiaBorder" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-3.5 w-3.5 bg-geonusa-teal/40 border-geonusa-teal/80" />
-                      <span class="w-3 h-0.5 bg-geonusa-accent"></span>
-                      <span class="text-slate-200 font-medium group-hover:text-white">Batas Kedaulatan RI</span>
-                    </div>
-                    <span class="text-3xs font-mono px-1.5 py-0.2 bg-geonusa-teal/80 text-geonusa-accent rounded font-bold border border-geonusa-teal">Resmi</span>
-                  </label>
-                </div>
+              <div v-show="accordionOpen.admin" class="p-3 space-y-2.5 text-xs">
+                <label class="flex items-center justify-between cursor-pointer select-none group">
+                  <div class="flex items-center gap-2.5">
+                    <input type="checkbox" v-model="activeLayers.indonesiaBorder" class="rounded text-geonusa-accent focus:ring-geonusa-accent h-4 w-4 border-geonusa-border text-[#82B82E]" />
+                    <span class="w-3 h-0.5 bg-geonusa-accent"></span>
+                    <span class="text-geonusa-text font-medium group-hover:text-geonusa-primary text-2xs">Batas Kedaulatan RI</span>
+                  </div>
+                  <span class="text-3xs font-mono px-1.5 py-0.5 bg-geonusa-bg rounded text-geonusa-muted">Resmi</span>
+                </label>
               </div>
             </div>
           </div>
         </div>
+      </transition>
 
-        <!-- ─── Floating Persistent Geospatial Legend (Bottom-Left Dark Intelligence Box) ─── -->
-        <div class="absolute bottom-4 left-4 z-20 hidden md:block">
-          <div class="bg-geonusa-primary/95 backdrop-blur-md border border-geonusa-teal/60 rounded-xl shadow-lg p-2.5 text-2xs space-y-1.5 max-w-sm text-slate-200">
-            <div class="flex items-center justify-between gap-3 pb-1 border-b border-geonusa-teal/40 text-3xs font-bold text-geonusa-accent uppercase tracking-wider font-mono">
-              <span>Legenda Geospasial Geonusa</span>
-              <span class="text-slate-400">EPSG:4326</span>
+      <!-- ─── 5. Top-Right Floating National KPI Pill ──────────────────────── -->
+      <div v-show="!cleanCanvasMode" class="absolute top-4 right-4 z-20 hidden lg:flex items-center gap-2">
+        <button
+          type="button"
+          @click="statsWidgetOpen = !statsWidgetOpen"
+          class="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-white/95 backdrop-blur-md border border-geonusa-border shadow-md hover:bg-white transition-all text-xs"
+          title="Klik untuk melihat ringkasan potensi nasional"
+        >
+          <span class="w-2 h-2 rounded-full bg-geonusa-accent animate-pulse"></span>
+          <span class="font-bold text-geonusa-primary">⚡ 2.215 MW</span>
+          <span class="text-geonusa-muted">&middot;</span>
+          <span class="font-semibold text-geonusa-text">23,96 GW Potensi</span>
+          <span class="text-geonusa-muted">&middot;</span>
+          <span class="font-semibold text-geonusa-text">{{ props.initialStats?.total_wkp || 14 }} WKP</span>
+          <svg class="w-3.5 h-3.5 text-geonusa-muted ml-0.5 transition-transform" :class="statsWidgetOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <!-- Expandable Floating KPI Card -->
+        <transition
+          enter-active-class="transition duration-150 ease-out"
+          enter-from-class="opacity-0 translate-y-1 scale-95"
+          enter-to-class="opacity-100 translate-y-0 scale-100"
+          leave-active-class="transition duration-100 ease-in"
+          leave-from-class="opacity-100 translate-y-0 scale-100"
+          leave-to-class="opacity-0 translate-y-1 scale-95"
+        >
+          <div
+            v-if="statsWidgetOpen"
+            class="absolute top-full right-0 mt-2 w-80 bg-white/98 backdrop-blur-md border border-geonusa-border rounded-2xl shadow-2xl p-4 text-xs space-y-3 z-30"
+          >
+            <div class="flex items-center justify-between pb-2 border-b border-geonusa-border">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-geonusa-accent"></span>
+                <span class="font-bold text-geonusa-primary uppercase tracking-wider text-2xs">Geothermal Intelligence RI</span>
+              </div>
+              <button @click="statsWidgetOpen = false" class="text-geonusa-muted hover:text-geonusa-text">&times;</button>
             </div>
-            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-3xs">
-              <div class="flex items-center gap-1.5">
-                <span class="w-3.5 h-0.5 bg-red-500 border-t border-dashed border-red-400"></span>
-                <span class="text-slate-200 truncate" title="Busur Vulkanik & Jalur Magmatik Aktif (Sunda Arc)">Busur Magma Aktif</span>
+            <div class="grid grid-cols-2 gap-3 text-center">
+              <div class="p-2.5 rounded-xl bg-geonusa-bg border border-geonusa-border">
+                <span class="text-3xs uppercase font-bold text-geonusa-muted tracking-wider block">Potensi Sumber Daya</span>
+                <span class="font-mono font-extrabold text-base text-geonusa-primary">23,96 GW</span>
+                <span class="text-3xs text-geonusa-muted block mt-0.5">Estimasi Nasional</span>
               </div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-geonusa-accent border border-white"></span>
-                <span class="text-slate-200 truncate">PLTP Operasional</span>
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <span class="text-3xs uppercase font-bold text-emerald-800 tracking-wider block">Kapasitas Terpasang</span>
+                <span class="font-mono font-extrabold text-base text-emerald-950">2.215 MW</span>
+                <span class="text-3xs text-emerald-800 block mt-0.5">14 PLTP Komersial</span>
               </div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-xs bg-geonusa-accent border border-geonusa-accent"></span>
-                <span class="text-slate-200 truncate">Batas Konsesi WKP</span>
+              <div class="p-2.5 rounded-xl bg-geonusa-bg border border-geonusa-border">
+                <span class="text-3xs uppercase font-bold text-geonusa-muted tracking-wider block">Wilayah Kerja</span>
+                <span class="font-mono font-extrabold text-base text-geonusa-primary">{{ props.initialStats?.total_wkp || 14 }} WKP</span>
+                <span class="text-3xs text-geonusa-muted block mt-0.5">Data Terdaftar</span>
               </div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#f97316]"></span>
-                <span class="text-slate-200 truncate">Manifestasi Termal</span>
+              <div class="p-2.5 rounded-xl bg-geonusa-bg border border-geonusa-border">
+                <span class="text-3xs uppercase font-bold text-geonusa-muted tracking-wider block">Status Produksi</span>
+                <span class="font-mono font-extrabold text-base text-geonusa-primary">13 WKP</span>
+                <span class="text-3xs text-geonusa-muted block mt-0.5">Tahap Eksploitasi</span>
               </div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-geonusa-green"></span>
-                <span class="text-slate-200 truncate">Sumur Eksplorasi (PTS)</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span>
-                <span class="text-slate-200 truncate">Survei MT & Geofisika</span>
-              </div>
+            </div>
+            <div class="pt-2 border-t border-geonusa-border flex items-center justify-between text-3xs text-geonusa-muted">
+              <span>Sumber: Ditjen EBTKE Kementerian ESDM</span>
+              <span class="font-mono text-geonusa-primary font-semibold">EPSG:4326</span>
+            </div>
+          </div>
+        </transition>
+      </div>
+
+      <!-- ─── 6. Bottom-Left Floating Geospatial Legend ────────────────────── -->
+      <div v-show="!cleanCanvasMode" class="absolute bottom-6 left-4 z-20 hidden md:block">
+        <div class="bg-white/95 backdrop-blur-md border border-geonusa-border rounded-2xl shadow-md p-2.5 text-2xs max-w-sm text-geonusa-text">
+          <div class="flex items-center justify-between gap-3 pb-1 border-b border-geonusa-border text-3xs font-bold text-geonusa-primary uppercase tracking-wider font-mono">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-geonusa-accent"></span>
+              Legenda Geospasial
+            </span>
+            <span class="text-geonusa-muted">EPSG:4326</span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-1.5 text-3xs">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-0.5 bg-red-500 border-t border-dashed border-red-400"></span>
+              <span class="text-geonusa-text truncate">Busur Magma Aktif</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#82B82E] border border-[#0B2522]"></span>
+              <span class="text-geonusa-text truncate font-bold">PLTP Operasional</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-xs bg-[#82B82E] border border-[#82B82E]"></span>
+              <span class="text-geonusa-text truncate">Batas Konsesi WKP</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#ea580c]"></span>
+              <span class="text-geonusa-text truncate">Manifestasi Termal</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#4B9B1C]"></span>
+              <span class="text-geonusa-text truncate">Sumur PTS / Eksplorasi</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span>
+              <span class="text-geonusa-text truncate">Survei MT & Geofisika</span>
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- ─── 7. Bottom-Right Floating Controls (Basemap & Zoom) ───────────── -->
+      <div v-show="!cleanCanvasMode" class="absolute bottom-6 right-4 z-20 flex flex-col items-end gap-2.5">
+        <!-- Navigation & Zoom Button Group -->
+        <div class="flex flex-col bg-white/95 backdrop-blur-md rounded-2xl border border-geonusa-border shadow-md overflow-hidden text-geonusa-text">
+          <button
+            type="button"
+            @click="map?.zoomIn()"
+            class="p-2 hover:bg-geonusa-bg text-geonusa-text hover:text-geonusa-primary transition-colors border-b border-geonusa-border"
+            title="Perbesar Peta (+)"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            @click="map?.zoomOut()"
+            class="p-2 hover:bg-geonusa-bg text-geonusa-text hover:text-geonusa-primary transition-colors border-b border-geonusa-border"
+            title="Perkecil Peta (-)"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            @click="resetMap"
+            class="p-2 hover:bg-geonusa-bg text-geonusa-text hover:text-geonusa-primary transition-colors"
+            title="Reset Tampilan Seluruh Nusantara"
+          >
+            <svg class="w-4 h-4 text-geonusa-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Floating Basemap Switcher Pill -->
+        <div class="flex items-center p-1 bg-white/95 backdrop-blur-md rounded-2xl border border-geonusa-border shadow-lg text-xs font-semibold text-geonusa-muted gap-0.5">
+          <button
+            type="button"
+            @click="switchBasemap('atlas')"
+            :class="[
+              'px-3 py-1.5 rounded-xl transition-all text-2xs font-bold',
+              currentBasemap === 'atlas'
+                ? 'bg-geonusa-primary text-white shadow-xs'
+                : 'hover:text-geonusa-primary hover:bg-black/5'
+            ]"
+            title="Peta Atlas Resmi Nusantara"
+          >
+            Atlas RI
+          </button>
+          <button
+            type="button"
+            @click="switchBasemap('topo')"
+            :class="[
+              'px-3 py-1.5 rounded-xl transition-all text-2xs font-bold',
+              currentBasemap === 'topo'
+                ? 'bg-geonusa-primary text-white shadow-xs'
+                : 'hover:text-geonusa-primary hover:bg-black/5'
+            ]"
+            title="Peta Topografi & Kontur ESDM"
+          >
+            Topografi
+          </button>
+          <button
+            type="button"
+            @click="switchBasemap('satellite')"
+            :class="[
+              'px-3 py-1.5 rounded-xl transition-all text-2xs font-bold',
+              currentBasemap === 'satellite'
+                ? 'bg-geonusa-primary text-white shadow-xs'
+                : 'hover:text-geonusa-primary hover:bg-black/5'
+            ]"
+            title="Citra Satelit Resolusi Tinggi"
+          >
+            Satelit
+          </button>
+          <button
+            type="button"
+            @click="switchBasemap('dark')"
+            :class="[
+              'px-3 py-1.5 rounded-xl transition-all text-2xs font-bold',
+              currentBasemap === 'dark'
+                ? 'bg-geonusa-primary text-white shadow-xs'
+                : 'hover:text-geonusa-primary hover:bg-black/5'
+            ]"
+            title="Mode Gelap Analitik"
+          >
+            Dark
+          </button>
+        </div>
+      </div>
 
         <!-- ─── Right Slide-Over Detail Drawer (WKP & PLTP Intelligence) ───── -->
         <transition
@@ -1654,6 +1846,5 @@ onUnmounted(() => {
           </div>
         </transition>
       </div>
-    </div>
   </PublicLayout>
 </template>
