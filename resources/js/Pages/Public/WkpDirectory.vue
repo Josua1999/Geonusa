@@ -116,7 +116,13 @@ const initDirectoryMap = async () => {
   })
 
   dirMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
-  dirHoverPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 })
+  dirHoverPopup = new maplibregl.Popup({
+    closeButton: false,
+    closeOnClick: false,
+    offset: 12,
+    className: 'gn-atlas-popup',
+    maxWidth: '280px',
+  })
 
   dirMap.on('load', async () => {
     dirMap?.resize()
@@ -144,7 +150,26 @@ const initDirectoryMap = async () => {
     if (features && features.length > 0) {
       dirMap.getCanvas().style.cursor = 'pointer'
       const p = features[0].properties
-      const html = `
+      const html = p.image_url ? `
+        <div class="w-[240px] overflow-hidden rounded-xl bg-white shadow-xl text-left select-none font-sans border border-[#E4EAE5]">
+          <div class="relative w-full h-[105px] bg-[#0B1712] overflow-hidden">
+            <img src="${p.image_url}" alt="${p.name}" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+            <div class="absolute top-2 right-2">
+              <span class="inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#E9F3EC] text-[#004D31]">${p.development_status_label || ''}</span>
+            </div>
+            <div class="absolute bottom-1.5 left-2 right-2 text-white">
+              <p class="text-[10px] font-bold text-white drop-shadow truncate">${p.name}</p>
+            </div>
+          </div>
+          <div class="p-2 space-y-1">
+            <div class="flex items-center justify-between text-2xs">
+              <span class="text-[#69756D]">📍 ${p.province || ''}</span>
+              ${p.proven_potential_mwe ? `<span class="font-bold text-[#004D31] font-mono">${p.proven_potential_mwe} MWe</span>` : ''}
+            </div>
+          </div>
+        </div>
+      ` : `
         <div class="p-1.5 text-xs">
           <div class="font-bold text-gn-text">${p.name}</div>
           <div class="text-2xs text-gn-text-secondary">${p.province || ''} &middot; ${p.development_status_label || ''}</div>
@@ -372,8 +397,21 @@ onUnmounted(() => {
           class="flex flex-col justify-between"
         >
           <div>
-            <!-- Header status & Code -->
-            <div class="flex items-center justify-between mb-3">
+            <!-- Real Photograph Header -->
+            <div v-if="wkp.image_url" class="relative -mx-6 -mt-6 mb-4 h-36 overflow-hidden rounded-t-xl bg-[#0B1712] border-b border-gn-border group">
+              <img :src="wkp.image_url" :alt="wkp.name" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+              <div class="absolute top-3 right-3">
+                <GNBadge :status="wkp.development_status" />
+              </div>
+              <div class="absolute bottom-2.5 left-4 right-4 text-white flex items-center justify-between">
+                <span class="text-3xs font-mono text-white/90 bg-black/40 px-2 py-0.5 rounded border border-white/20">{{ wkp.code || 'WKP-' + wkp.id }}</span>
+                <span v-if="wkp.image_source" class="text-3xs text-white/80 truncate max-w-[160px]">📷 {{ wkp.image_source }}</span>
+              </div>
+            </div>
+
+            <!-- Header status & Code (if no image) -->
+            <div v-else class="flex items-center justify-between mb-3">
               <GNBadge :status="wkp.development_status" />
               <span class="text-2xs font-mono text-gn-text-secondary px-2 py-0.5 rounded bg-gn-bg border border-gn-border">
                 {{ wkp.code || 'WKP-' + wkp.id }}

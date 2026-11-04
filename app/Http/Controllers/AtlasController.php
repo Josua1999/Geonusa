@@ -8,6 +8,7 @@ use App\Models\GeothermalWell;
 use App\Models\Infrastructure;
 use App\Models\PowerPlant;
 use App\Models\Wkp;
+use App\Services\GeothermalMediaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -66,6 +67,7 @@ class AtlasController extends Controller
                 'developer:id,name',
                 'operator:id,name',
                 'dataSource:id,name,type',
+                'powerPlants:id,wkp_id,name,installed_capacity_mw',
             ])
             ->withCount([
                 'fields',
@@ -103,6 +105,10 @@ class AtlasController extends Controller
         // ─── 1. WKP Boundaries & Center Points ─────────────────────────────
         foreach ($wkps as $wkp) {
             $geometry = $wkp->getDecodedGeometry();
+            $media = GeothermalMediaService::getMediaForSlug($wkp->slug);
+            $activePlant = $wkp->powerPlants->first();
+            $installedCap = $wkp->powerPlants->sum('installed_capacity_mw');
+            $plantName = $media['plant_name'] ?? ($activePlant?->name ?? null);
 
             // Calculate polygon bounding box
             $bbox = null;
@@ -153,6 +159,11 @@ class AtlasController extends Controller
                         'longitude' => (float) $wkp->longitude,
                         'has_polygon' => true,
                         'bbox' => $bbox,
+                        'image_url' => $media['image_url'] ?? null,
+                        'image_caption' => $media['caption'] ?? null,
+                        'image_source' => $media['source'] ?? null,
+                        'power_plant_name' => $plantName,
+                        'installed_capacity_mw' => $installedCap > 0 ? (float) $installedCap : null,
                         'fields_count' => $wkp->fields_count,
                         'wells_count' => $wkp->wells_count,
                         'power_plants_count' => $wkp->power_plants_count,
@@ -199,6 +210,11 @@ class AtlasController extends Controller
                         'longitude' => (float) $wkp->longitude,
                         'has_polygon' => (bool) $geometry,
                         'bbox' => $bbox,
+                        'image_url' => $media['image_url'] ?? null,
+                        'image_caption' => $media['caption'] ?? null,
+                        'image_source' => $media['source'] ?? null,
+                        'power_plant_name' => $plantName,
+                        'installed_capacity_mw' => $installedCap > 0 ? (float) $installedCap : null,
                         'fields_count' => $wkp->fields_count,
                         'wells_count' => $wkp->wells_count,
                         'power_plants_count' => $wkp->power_plants_count,
@@ -300,6 +316,9 @@ class AtlasController extends Controller
         foreach ($powerPlants as $pltp) {
             if ($pltp->latitude && $pltp->longitude) {
                 $location = $pltp->wkp?->regency ?: ($pltp->wkp?->province ?: 'Indonesia');
+                $media = GeothermalMediaService::getMediaForSlug($pltp->slug)
+                    ?? ($pltp->wkp ? GeothermalMediaService::getMediaForSlug($pltp->wkp->slug) : null);
+
                 $features[] = [
                     'type' => 'Feature',
                     'id' => 'pltp-'.$pltp->id,
@@ -322,6 +341,10 @@ class AtlasController extends Controller
                         'wkp_id' => $pltp->wkp_id,
                         'wkp_name' => $pltp->wkp?->name,
                         'wkp_slug' => $pltp->wkp?->slug,
+                        'image_url' => $media['image_url'] ?? null,
+                        'image_caption' => $media['caption'] ?? null,
+                        'image_source' => $media['source'] ?? null,
+                        'power_plant_name' => $pltp->name,
                     ],
                 ];
             }

@@ -566,24 +566,78 @@ const showFeaturePopup = (feature: any, lngLat: any) => {
   let badge = ''
 
   if (p.feature_type === 'power_plant') {
-    badge = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-900 font-mono">⚡ ${p.installed_capacity_mw} MW</span>`
+    badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F3EC] text-[#004D31] font-mono shadow-xs border border-[#11D876]/40">⚡ ${p.installed_capacity_mw} MW</span>`
   } else if (p.feature_type === 'wkp_polygon' || p.feature_type === 'wkp_point') {
-    badge = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E9F3EC] text-[#004D31]">${p.development_status_label || p.development_status}</span>`
+    badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F3EC] text-[#004D31] shadow-xs border border-[#11D876]/40">${p.development_status_label || p.development_status}</span>`
   } else if (p.feature_type === 'geothermal_manifestation') {
-    badge = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-900">${p.type_label || 'Manifestasi'}</span>`
+    badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-900 border border-orange-200">${p.type_label || 'Manifestasi'}</span>`
   } else if (p.feature_type === 'geothermal_well') {
-    badge = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-900">${p.well_type_label || 'Sumur'}</span>`
+    badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-200">${p.well_type_label || 'Sumur'}</span>`
   }
 
-  const html = `
-    <div class="px-2 py-1 text-xs space-y-0.5 max-w-[220px]">
-      <div class="flex items-center justify-between gap-1.5">
-        <span class="font-bold text-[#17211B] truncate text-2xs">${title}</span>
-        ${badge}
+  let html = ''
+
+  if (p.image_url) {
+    html = `
+      <div class="w-[260px] overflow-hidden rounded-xl bg-white shadow-xl text-left select-none font-sans border border-[#E4EAE5]">
+        <div class="relative w-full h-[115px] bg-[#0B1712] overflow-hidden">
+          <img src="${p.image_url}" alt="${title}" class="w-full h-full object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+          
+          <div class="absolute top-2 right-2 z-10">
+            ${badge}
+          </div>
+
+          <div class="absolute bottom-2 left-2.5 right-2.5 z-10 text-white">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#11D876] shrink-0 animate-pulse"></span>
+              <span class="text-[11px] font-bold text-white drop-shadow truncate">${p.power_plant_name || title}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-2.5 space-y-1.5">
+          <div class="flex items-baseline justify-between gap-1">
+            <h4 class="font-extrabold text-[#17211B] text-xs leading-tight truncate">${title}</h4>
+            ${p.installed_capacity_mw ? `
+              <span class="text-[11px] font-bold text-[#004D31] bg-[#E9F3EC] px-1.5 py-0.5 rounded font-mono shrink-0">⚡ ${p.installed_capacity_mw} MW</span>
+            ` : (p.proven_potential_mwe ? `
+              <span class="text-[10px] font-bold text-[#004D31] bg-[#E9F3EC] px-1.5 py-0.5 rounded font-mono shrink-0">${p.proven_potential_mwe} MWe</span>
+            ` : '')}
+          </div>
+
+          ${subtitle ? `
+            <div class="flex items-center gap-1 text-[11px] text-[#69756D]">
+              <svg class="w-3.5 h-3.5 text-[#69756D] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              <span class="truncate">${subtitle}</span>
+            </div>
+          ` : ''}
+
+          ${p.image_source ? `
+            <div class="pt-1.5 border-t border-[#E4EAE5] flex items-center justify-between text-[9px] text-[#69756D]">
+              <span class="truncate max-w-[145px]" title="${p.image_source}">📷 ${p.image_source}</span>
+              <span class="text-[#004D31] font-semibold shrink-0">ESDM Terverifikasi</span>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="bg-[#F7F9F7] px-2.5 py-1.5 text-[10px] font-bold text-[#004D31] text-center border-t border-[#E4EAE5] flex items-center justify-center gap-1">
+          <span>Klik untuk eksplorasi detail</span>
+          <span>&rarr;</span>
+        </div>
       </div>
-      ${subtitle ? `<p class="text-[10px] text-[#69756D] truncate">${subtitle}</p>` : ''}
-    </div>
-  `
+    `
+  } else {
+    html = `
+      <div class="px-2.5 py-2 text-xs space-y-1 max-w-[220px]">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-bold text-[#17211B] truncate text-2xs">${title}</span>
+          ${badge}
+        </div>
+        ${subtitle ? `<p class="text-[10px] text-[#69756D] truncate">${subtitle}</p>` : ''}
+      </div>
+    `
+  }
 
   hoverPopup.setLngLat(lngLat).setHTML(html).addTo(map)
 }
@@ -776,11 +830,13 @@ onMounted(async () => {
 
     addMapLayers()
 
-    // Hover popup setup
+    // Hover popup setup with custom styling
     hoverPopup = new maplibregl.Popup({
       closeButton: false,
       closeOnClick: false,
       offset: 14,
+      className: 'gn-atlas-popup',
+      maxWidth: '300px',
     })
 
     // Bind resilient map-level click and hover handlers
@@ -1398,6 +1454,23 @@ onUnmounted(() => {
               
               <!-- Tab 1: Overview -->
               <div v-if="activeTab === 'overview'" class="space-y-4">
+                
+                <!-- Real Verified Photograph Banner -->
+                <div v-if="selectedFeature?.image_url || selectedWkp?.image_url" class="relative rounded-xl overflow-hidden border border-gn-border shadow-xs bg-[#0B1712] group">
+                  <img
+                    :src="selectedFeature?.image_url || selectedWkp?.image_url"
+                    :alt="selectedFeature?.name || selectedWkp?.name"
+                    class="w-full h-40 object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
+                  <div class="absolute bottom-2.5 left-3 right-3 text-white">
+                    <p class="text-xs font-bold leading-tight drop-shadow">{{ selectedFeature?.image_caption || selectedWkp?.image_caption || selectedFeature?.name || selectedWkp?.name }}</p>
+                    <div class="flex items-center justify-between text-3xs text-white/80 mt-1">
+                      <span class="truncate max-w-[210px]" :title="selectedFeature?.image_source || selectedWkp?.image_source">📷 {{ selectedFeature?.image_source || selectedWkp?.image_source || 'Dokumentasi Resmi' }}</span>
+                      <span class="bg-black/40 px-1.5 py-0.5 rounded text-emerald-300 font-semibold border border-emerald-500/30">ESDM Terverifikasi</span>
+                    </div>
+                  </div>
+                </div>
                 
                 <!-- Special PLTP Highlight Card (when a power plant is selected) -->
                 <div v-if="selectedFeature?.feature_type === 'power_plant'" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">

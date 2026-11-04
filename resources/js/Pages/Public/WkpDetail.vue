@@ -285,6 +285,19 @@ onUnmounted(() => {
       <div v-show="activeTab === 'overview'" class="space-y-8">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div class="lg:col-span-2 space-y-6">
+            <!-- Real Verified Field Photograph -->
+            <div v-if="wkp.image_url" class="relative rounded-2xl overflow-hidden border border-gn-border shadow-gn bg-[#0B1712] group">
+              <img :src="wkp.image_url" :alt="wkp.name" class="w-full h-72 sm:h-80 object-cover transition-transform duration-700 group-hover:scale-105" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent"></div>
+              <div class="absolute bottom-4 left-5 right-5 text-white">
+                <p class="text-base font-bold drop-shadow leading-snug">{{ wkp.image_caption || wkp.name }}</p>
+                <div class="flex items-center justify-between text-xs text-white/80 mt-2">
+                  <span class="truncate">📷 Sumber: {{ wkp.image_source || 'Dokumentasi Resmi' }}</span>
+                  <span class="bg-black/50 px-2 py-0.5 rounded text-emerald-300 font-medium border border-emerald-500/30">ESDM Terverifikasi</span>
+                </div>
+              </div>
+            </div>
+
             <GNCard>
               <template #header>
                 <h3 class="text-sm font-bold text-gn-text">Deskripsi Wilayah Kerja</h3>

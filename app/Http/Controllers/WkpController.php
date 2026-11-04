@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\DevelopmentStatus;
 use App\Models\Developer;
 use App\Models\Wkp;
+use App\Services\GeothermalMediaService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -71,6 +72,13 @@ class WkpController extends Controller
         }
 
         $wkps = $query->paginate(12)->withQueryString();
+        $wkps->getCollection()->transform(function ($wkp) {
+            $media = GeothermalMediaService::getMediaForSlug($wkp->slug);
+            $wkp->image_url = $media['image_url'] ?? null;
+            $wkp->image_caption = $media['caption'] ?? null;
+            $wkp->image_source = $media['source'] ?? null;
+            return $wkp;
+        });
 
         // Unique filter option values from real DB
         $islands = Wkp::where('published', true)->distinct()->pluck('island')->filter()->values();
@@ -90,6 +98,7 @@ class WkpController extends Controller
         $features = [];
         foreach ($allWkps as $w) {
             $geom = $w->getDecodedGeometry();
+            $media = GeothermalMediaService::getMediaForSlug($w->slug);
             $bbox = null;
             if ($geom && isset($geom['coordinates'][0])) {
                 $minLng = $maxLng = $geom['coordinates'][0][0][0] ?? null;
@@ -130,6 +139,9 @@ class WkpController extends Controller
                         'longitude' => (float) $w->longitude,
                         'has_polygon' => true,
                         'bbox' => $bbox,
+                        'image_url' => $media['image_url'] ?? null,
+                        'image_caption' => $media['caption'] ?? null,
+                        'image_source' => $media['source'] ?? null,
                     ],
                 ];
             }
@@ -160,6 +172,9 @@ class WkpController extends Controller
                         'latitude' => (float) $w->latitude,
                         'longitude' => (float) $w->longitude,
                         'has_polygon' => (bool) $geom,
+                        'image_url' => $media['image_url'] ?? null,
+                        'image_caption' => $media['caption'] ?? null,
+                        'image_source' => $media['source'] ?? null,
                     ],
                 ];
             }
@@ -211,6 +226,11 @@ class WkpController extends Controller
                 'documents',
             ])
             ->firstOrFail();
+
+        $media = GeothermalMediaService::getMediaForSlug($wkp->slug);
+        $wkp->image_url = $media['image_url'] ?? null;
+        $wkp->image_caption = $media['caption'] ?? null;
+        $wkp->image_source = $media['source'] ?? null;
 
         // Related WKPs in the same island or province
         $relatedWkps = Wkp::where('published', true)

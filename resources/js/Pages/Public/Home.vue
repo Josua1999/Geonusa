@@ -288,31 +288,73 @@ const initGisMap = async () => {
       const p = features[0].properties
       if (p) {
         if (p.feature_type === 'power_plant') {
-          new maplibregl.Popup({ offset: 12 })
+          new maplibregl.Popup({ offset: 12, className: 'gn-atlas-popup', maxWidth: '280px' })
             .setLngLat(e.lngLat)
             .setHTML(`
-              <div class="p-2.5 text-xs space-y-1.5 min-w-[190px]">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <p class="font-bold text-gn-text">${p.name}</p>
+              <div class="w-[250px] overflow-hidden rounded-xl bg-white shadow-xl text-left select-none font-sans border border-[#E4EAE5]">
+                ${p.image_url ? `
+                  <div class="relative w-full h-[110px] bg-[#0B1712] overflow-hidden">
+                    <img src="${p.image_url}" alt="${p.name}" class="w-full h-full object-cover" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                    <div class="absolute top-2 right-2">
+                      <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F3EC] text-[#004D31] font-mono shadow-xs border border-[#11D876]/40">⚡ ${p.installed_capacity_mw} MW</span>
+                    </div>
+                    <div class="absolute bottom-2 left-2.5 right-2.5 text-white">
+                      <p class="text-[11px] font-bold text-white drop-shadow truncate">${p.name}</p>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="p-2.5 pb-0 flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <p class="font-bold text-gn-text">${p.name}</p>
+                  </div>
+                `}
+                <div class="p-2.5 space-y-1.5">
+                  <div class="bg-emerald-50 border border-emerald-200 rounded px-2 py-1 text-2xs font-semibold text-emerald-900 flex justify-between items-center">
+                    <span>Kapasitas Terpasang:</span>
+                    <span class="font-bold text-emerald-950 font-mono">${p.installed_capacity_mw} MW</span>
+                  </div>
+                  <p class="text-2xs text-[#69756D] flex items-center gap-1">📍 ${p.location_label || ''} &middot; ${p.wkp_name || ''}</p>
+                  ${p.image_source ? `<p class="text-[9px] text-[#69756D]/80 truncate">📷 ${p.image_source}</p>` : ''}
                 </div>
-                <div class="bg-emerald-50 border border-emerald-200 rounded px-2 py-1 text-2xs font-semibold text-emerald-900">
-                  ⚡ Kapasitas Terpasang: <span class="font-bold text-emerald-950">${p.installed_capacity_mw} MW</span>
-                </div>
-                <p class="text-2xs text-gn-text-secondary">${p.location_label || ''} &middot; ${p.wkp_name || ''}</p>
-                ${p.wkp_slug ? `<a href="/wkp/${p.wkp_slug}" class="mt-2 inline-flex items-center gap-1 text-2xs font-bold text-gn-emerald hover:underline">Buka Profil WKP &rarr;</a>` : ''}
+                ${p.wkp_slug ? `
+                  <a href="/wkp/${p.wkp_slug}" class="bg-[#F7F9F7] hover:bg-[#E9F3EC] px-2.5 py-1.5 text-[10px] font-bold text-[#004D31] text-center border-t border-[#E4EAE5] flex items-center justify-center gap-1 transition-colors">
+                    <span>Buka Profil WKP</span>
+                    <span>&rarr;</span>
+                  </a>
+                ` : ''}
               </div>
             `)
             .addTo(homeMap!)
         } else {
-          new maplibregl.Popup({ offset: 12 })
+          new maplibregl.Popup({ offset: 12, className: 'gn-atlas-popup', maxWidth: '280px' })
             .setLngLat(e.lngLat)
             .setHTML(`
-              <div class="p-2 text-xs space-y-1">
-                <p class="font-bold text-gn-text">${p.name}</p>
-                <p class="text-2xs text-gn-text-secondary">${p.province || ''} &middot; ${p.code || ''}</p>
-                ${p.proven_potential_mwe ? `<p class="text-2xs font-bold text-gn-deep-forest mt-1">Potensi: ${p.proven_potential_mwe} MWe</p>` : ''}
-                <a href="/wkp/${p.slug}" class="mt-2 block text-2xs font-bold text-gn-emerald hover:underline">Buka Profil WKP &rarr;</a>
+              <div class="w-[250px] overflow-hidden rounded-xl bg-white shadow-xl text-left select-none font-sans border border-[#E4EAE5]">
+                ${p.image_url ? `
+                  <div class="relative w-full h-[110px] bg-[#0B1712] overflow-hidden">
+                    <img src="${p.image_url}" alt="${p.name}" class="w-full h-full object-cover" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                    <div class="absolute top-2 right-2">
+                      <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F3EC] text-[#004D31] shadow-xs border border-[#11D876]/40">${p.development_status_label || p.development_status || 'Aktif'}</span>
+                    </div>
+                    <div class="absolute bottom-2 left-2.5 right-2.5 text-white">
+                      <p class="text-[11px] font-bold text-white drop-shadow truncate">${p.power_plant_name || p.name}</p>
+                    </div>
+                  </div>
+                ` : ''}
+                <div class="p-2.5 space-y-1">
+                  <div class="flex items-center justify-between">
+                    <p class="font-bold text-gn-text text-xs truncate">${p.name}</p>
+                    ${p.proven_potential_mwe ? `<span class="text-2xs font-bold text-[#004D31] bg-[#E9F3EC] px-1.5 py-0.5 rounded font-mono">${p.proven_potential_mwe} MWe</span>` : ''}
+                  </div>
+                  <p class="text-2xs text-[#69756D] flex items-center gap-1">📍 ${p.province || ''} &middot; ${p.code || ''}</p>
+                  ${p.image_source ? `<p class="text-[9px] text-[#69756D]/80 truncate">📷 ${p.image_source}</p>` : ''}
+                </div>
+                <a href="/wkp/${p.slug}" class="bg-[#F7F9F7] hover:bg-[#E9F3EC] px-2.5 py-1.5 text-[10px] font-bold text-[#004D31] text-center border-t border-[#E4EAE5] flex items-center justify-center gap-1 transition-colors">
+                  <span>Buka Profil WKP</span>
+                  <span>&rarr;</span>
+                </a>
               </div>
             `)
             .addTo(homeMap!)
