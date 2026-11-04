@@ -40,20 +40,20 @@ onMounted(async () => {
   const style = {
     version: 8,
     sources: {
-      'topo-tiles': {
+      'base-tiles': {
         type: 'raster',
         tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
         ],
         tileSize: 256,
-        attribution: '&copy; Esri &mdash; Topo Map',
+        attribution: '&copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
       },
     },
     layers: [
       {
-        id: 'topo-tiles-layer',
+        id: 'base-tiles-layer',
         type: 'raster',
-        source: 'topo-tiles',
+        source: 'base-tiles',
         minzoom: 0,
         maxzoom: 18,
       },
@@ -64,9 +64,13 @@ onMounted(async () => {
     container: homeMapContainer.value,
     style: style as any,
     center: [118.0, -2.5],
-    zoom: 4.5,
-    minZoom: 3,
+    zoom: 4.8,
+    minZoom: 4.6,
     maxZoom: 14,
+    maxBounds: [
+      [94.0, -11.5], // Barat Daya: Sabang / Rote Ndao
+      [141.5, 6.0],  // Timur Laut: Miangas / Merauke
+    ],
     scrollZoom: false, // Prevent page scroll interception until interaction
   })
 
@@ -78,26 +82,143 @@ onMounted(async () => {
   homeMap.on('load', () => {
     homeMap?.resize()
 
-    // Add Markers for featured WKPs
-    for (const w of props.featuredWkps) {
-      if (!w.latitude || !w.longitude) continue
-
-      const popupHtml = `
-        <div class="p-2 text-xs">
-          <p class="font-bold text-gn-text">${w.name}</p>
-          <p class="text-2xs text-gn-text-secondary">${w.province}</p>
-          ${w.proven_potential_mwe ? `<p class="text-2xs font-bold text-gn-deep-forest mt-1">Potensi: ${w.proven_potential_mwe} MWe</p>` : ''}
-          <a href="/wkp/${w.slug}" class="mt-2 block text-2xs font-semibold text-gn-emerald hover:underline">Lihat Detail WKP &rarr;</a>
-        </div>
-      `
-
-      const popup = new maplibregl.Popup({ offset: 12 }).setHTML(popupHtml)
-
-      new maplibregl.Marker({ color: '#004D31' })
-        .setLngLat([Number(w.longitude), Number(w.latitude)])
-        .setPopup(popup)
-        .addTo(homeMap!)
+    // 0a. Foreign Countries Mask (Hides all non-Indonesian territory so only Indonesia is visible)
+    if (!homeMap!.getSource('foreign-mask')) {
+      homeMap!.addSource('foreign-mask', {
+        type: 'geojson',
+        data: '/data/foreign-countries-mask.geojson',
+      })
     }
+
+    if (!homeMap!.getLayer('foreign-mask-fill')) {
+      homeMap!.addLayer({
+        id: 'foreign-mask-fill',
+        type: 'fill',
+        source: 'foreign-mask',
+        paint: {
+          'fill-color': '#e4e9e5',
+          'fill-opacity': 1.0,
+        },
+      })
+    }
+
+    // 0b. Official Sovereignty Border of the Republic of Indonesia
+    if (!homeMap!.getSource('indonesia-border')) {
+      homeMap!.addSource('indonesia-border', {
+        type: 'geojson',
+        data: '/data/indonesia-border.geojson',
+      })
+    }
+
+    if (!homeMap!.getLayer('indonesia-border-line')) {
+      homeMap!.addLayer({
+        id: 'indonesia-border-line',
+        type: 'line',
+        source: 'indonesia-border',
+        paint: {
+          'line-color': '#004D31',
+          'line-width': 1.6,
+          'line-opacity': 0.85,
+        },
+      })
+    }
+
+    // 1. Live Geothermal WKP & Geological Features Source
+    if (!homeMap!.getSource('wkp-data')) {
+      homeMap!.addSource('wkp-data', {
+        type: 'geojson',
+        data: '/api/v1/atlas/wkp',
+      })
+    }
+
+    // Layer 7: Geological Volcanic Arcs & Fault Lines
+    if (!homeMap!.getLayer('geological-structures-line')) {
+      homeMap!.addLayer({
+        id: 'geological-structures-line',
+        type: 'line',
+        source: 'wkp-data',
+        filter: ['==', ['get', 'feature_type'], 'geological_structure'],
+        paint: {
+          'line-color': '#ef4444',
+          'line-width': 2.0,
+          'line-dasharray': [3, 2],
+          'line-opacity': 0.8,
+        },
+      })
+    }
+
+    // Layer 1: WKP Concession Boundary Polygons Fill
+    if (!homeMap!.getLayer('wkp-polygons-fill')) {
+      homeMap!.addLayer({
+        id: 'wkp-polygons-fill',
+        type: 'fill',
+        source: 'wkp-data',
+        filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
+        paint: {
+          'fill-color': ['coalesce', ['get', 'color'], '#004D31'],
+          'fill-opacity': 0.45,
+        },
+      })
+    }
+
+    // Layer 1: WKP Concession Boundary Polygons Outline
+    if (!homeMap!.getLayer('wkp-polygons-line')) {
+      homeMap!.addLayer({
+        id: 'wkp-polygons-line',
+        type: 'line',
+        source: 'wkp-data',
+        filter: ['==', ['get', 'feature_type'], 'wkp_polygon'],
+        paint: {
+          'line-color': ['coalesce', ['get', 'color'], '#004D31'],
+          'line-width': 2.0,
+        },
+      })
+    }
+
+    // Layer 1: WKP Centroid Status Point Pins
+    if (!homeMap!.getLayer('wkp-points-circle')) {
+      homeMap!.addLayer({
+        id: 'wkp-points-circle',
+        type: 'circle',
+        source: 'wkp-data',
+        filter: ['==', ['get', 'feature_type'], 'wkp_point'],
+        paint: {
+          'circle-color': ['coalesce', ['get', 'color'], '#004D31'],
+          'circle-radius': 6.0,
+          'circle-stroke-width': 2.0,
+          'circle-stroke-color': '#ffffff',
+        },
+      })
+    }
+
+    // Interactive Hover & Click Popups
+    homeMap!.on('click', (e) => {
+      const features = homeMap!.queryRenderedFeatures(e.point, {
+        layers: ['wkp-polygons-fill', 'wkp-points-circle'],
+      })
+      if (!features || features.length === 0) return
+      const p = features[0].properties
+      if (p) {
+        new maplibregl.Popup({ offset: 12 })
+          .setLngLat(e.lngLat)
+          .setHTML(`
+            <div class="p-2 text-xs space-y-1">
+              <p class="font-bold text-gn-text">${p.name}</p>
+              <p class="text-2xs text-gn-text-secondary">${p.province || ''} &middot; ${p.code || ''}</p>
+              ${p.proven_potential_mwe ? `<p class="text-2xs font-bold text-gn-deep-forest mt-1">Potensi: ${p.proven_potential_mwe} MWe</p>` : ''}
+              <a href="/wkp/${p.slug}" class="mt-2 block text-2xs font-bold text-gn-emerald hover:underline">Buka Profil WKP &rarr;</a>
+            </div>
+          `)
+          .addTo(homeMap!)
+      }
+    })
+
+    homeMap!.on('mousemove', (e) => {
+      const features = homeMap!.queryRenderedFeatures(e.point, {
+        layers: ['wkp-polygons-fill', 'wkp-points-circle'],
+      })
+      homeMap!.getCanvas().style.cursor = (features && features.length > 0) ? 'pointer' : ''
+    })
   })
 })
 
