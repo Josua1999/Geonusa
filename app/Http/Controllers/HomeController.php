@@ -9,6 +9,7 @@ use App\Models\NewsArticle;
 use App\Models\PowerPlant;
 use App\Models\ResearchPublication;
 use App\Models\Wkp;
+use App\Services\GeothermalMediaService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,6 +38,16 @@ class HomeController extends Controller
             ->latest('published_at')
             ->take(6)
             ->get();
+
+        $featuredWkps->transform(function ($wkp) {
+            $media = GeothermalMediaService::getMediaForSlug($wkp->slug);
+            $wkp->image_url = $media['image_url'] ?? null;
+            $wkp->power_plant_name = $media['plant_name'] ?? null;
+            $wkp->installed_capacity_mw = $media['capacity_mw'] ?? null;
+            $wkp->image_source = $media['source'] ?? null;
+
+            return $wkp;
+        });
 
         $latestNews = NewsArticle::orderBy('published_at', 'desc')->take(3)->get();
         $academyModules = AcademyModule::where('published', true)->orderBy('order_num')->take(3)->get();

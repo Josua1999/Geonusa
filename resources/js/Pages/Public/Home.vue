@@ -29,8 +29,12 @@ const props = defineProps<{
   expeditions?: any[]
 }>()
 
-// Map Display Mode: Infographic (Peta Persebaran PLTP) vs Interactive GIS
-const homeMapMode = ref<'infographic' | 'gis'>('infographic')
+// Geothermal Atlas Interactive GIS Map
+const homeMapContainer = ref<HTMLDivElement | null>(null)
+let homeMap: maplibregl.Map | null = null
+let homeHoverPopup: maplibregl.Popup | null = null
+let homeResizeObserver: ResizeObserver | null = null
+const currentBasemap = ref<'atlas' | 'topo' | 'satellite'>('atlas')
 const selectedRegion = ref<string>('all')
 const activePltp = ref<any | null>(null)
 
@@ -44,8 +48,8 @@ export interface PltpItem {
   wkpName: string
   wkpSlug: string
   operator: string
-  x: number // percentage on image
-  y: number // percentage on image
+  coords: [number, number]
+  image: string
 }
 
 const pltpList: PltpItem[] = [
@@ -59,8 +63,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Sarulla',
     wkpSlug: 'wkp-sarulla',
     operator: 'Sarulla Operations Ltd (SOL)',
-    x: 15.1,
-    y: 23.1,
+    coords: [99.0348, 1.8847],
+    image: '/images/pltp/pltp-sarulla.jpg',
   },
   {
     id: 'pltp-sorik-marapi',
@@ -72,8 +76,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Sorik Marapi',
     wkpSlug: 'wkp-sorik-marapi',
     operator: 'PT Sorik Marapi Geothermal Power (SMGP)',
-    x: 16.1,
-    y: 32.8,
+    coords: [99.5516, 0.6974],
+    image: '/images/pltp/pltp-sorik-marapi.jpg',
   },
   {
     id: 'pltp-muara-laboh',
@@ -85,8 +89,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Muara Laboh',
     wkpSlug: 'wkp-muara-laboh',
     operator: 'PT Supreme Energy Muara Laboh',
-    x: 18.6,
-    y: 42.6,
+    coords: [101.1215, -1.4883],
+    image: '/images/pltp/pltp-muara-laboh.jpg',
   },
   {
     id: 'pltp-lumut-balai',
@@ -98,8 +102,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Lumut Balai',
     wkpSlug: 'wkp-lumut-balai',
     operator: 'PT Pertamina Geothermal Energy Tbk',
-    x: 24.9,
-    y: 52.3,
+    coords: [103.6821, -4.2464],
+    image: '/images/pltp/pltp-lumut-balai.jpg',
   },
   {
     id: 'pltp-ulubelu',
@@ -111,8 +115,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Ulubelu',
     wkpSlug: 'wkp-ulubelu',
     operator: 'PT Pertamina Geothermal Energy Tbk',
-    x: 27.0,
-    y: 60.8,
+    coords: [104.5772, -5.2536],
+    image: '/images/pltp/pltp-ulubelu.jpg',
   },
   {
     id: 'pltp-salak',
@@ -124,8 +128,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Gunung Salak',
     wkpSlug: 'wkp-gunung-salak',
     operator: 'Star Energy Geothermal Salak, Ltd.',
-    x: 31.5,
-    y: 68.8,
+    coords: [106.6669, -6.7167],
+    image: '/images/pltp/pltp-gunung-salak.jpg',
   },
   {
     id: 'pltp-patuha',
@@ -137,8 +141,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Patuha',
     wkpSlug: 'wkp-patuha',
     operator: 'PT Geo Dipa Energi (Persero)',
-    x: 32.5,
-    y: 72.6,
+    coords: [107.3983, -7.1517],
+    image: '/images/pltp/pltp-kamojang.jpg',
   },
   {
     id: 'pltp-wayang-windu',
@@ -150,8 +154,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Wayang Windu',
     wkpSlug: 'wkp-wayang-windu',
     operator: 'Star Energy Geothermal Wayang Windu Ltd',
-    x: 33.5,
-    y: 71.2,
+    coords: [107.6322, -7.2028],
+    image: '/images/pltp/pltp-wayang-windu.jpg',
   },
   {
     id: 'pltp-kamojang',
@@ -163,8 +167,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Kamojang - Darajat',
     wkpSlug: 'wkp-kamojang-darajat',
     operator: 'PT Pertamina Geothermal Energy Tbk',
-    x: 34.0,
-    y: 74.6,
+    coords: [107.7958, -7.1383],
+    image: '/images/pltp/pltp-kamojang.jpg',
   },
   {
     id: 'pltp-darajat',
@@ -176,8 +180,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Kamojang - Darajat',
     wkpSlug: 'wkp-kamojang-darajat',
     operator: 'Star Energy Geothermal Darajat II, Ltd.',
-    x: 35.0,
-    y: 71.0,
+    coords: [107.7289, -7.2283],
+    image: '/images/pltp/pltp-darajat.jpg',
   },
   {
     id: 'pltp-karaha',
@@ -189,8 +193,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Karaha Bodas',
     wkpSlug: 'wkp-karaha-bodas',
     operator: 'PT Pertamina Geothermal Energy Tbk',
-    x: 36.3,
-    y: 74.7,
+    coords: [108.1342, -7.1356],
+    image: '/images/pltp/pltp-karaha.jpg',
   },
   {
     id: 'pltp-dieng',
@@ -202,8 +206,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Dieng',
     wkpSlug: 'wkp-dieng',
     operator: 'PT Geo Dipa Energi (Persero)',
-    x: 37.0,
-    y: 71.9,
+    coords: [109.9082, -7.2185],
+    image: '/images/pltp/pltp-dieng.jpg',
   },
   {
     id: 'pltp-ulumbu',
@@ -215,8 +219,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Ulumbu',
     wkpSlug: 'wkp-ulumbu',
     operator: 'PT PLN Indonesia Power',
-    x: 58.2,
-    y: 75.9,
+    coords: [120.4572, -8.6947],
+    image: '/images/pltp/pltp-ulumbu.jpg',
   },
   {
     id: 'pltp-lahendong',
@@ -228,8 +232,8 @@ const pltpList: PltpItem[] = [
     wkpName: 'WKP Lahendong - Tompaso',
     wkpSlug: 'wkp-lahendong-tompaso',
     operator: 'PT Pertamina Geothermal Energy Tbk',
-    x: 66.2,
-    y: 26.0,
+    coords: [124.8436, 1.3056],
+    image: '/images/pltp/pltp-lahendong.jpg',
   },
 ]
 
@@ -238,9 +242,131 @@ const filteredPltp = computed(() => {
   return pltpList.filter((p) => p.region === selectedRegion.value)
 })
 
-const homeMapContainer = ref<HTMLDivElement | null>(null)
-let homeMap: maplibregl.Map | null = null
-let homeResizeObserver: ResizeObserver | null = null
+const filterRegion = (reg: string) => {
+  selectedRegion.value = reg
+  if (!homeMap) return
+
+  if (reg === 'all') {
+    homeMap.fitBounds([[94.0, -11.5], [141.5, 6.0]], {
+      padding: { top: 40, bottom: 40, left: 40, right: 40 },
+      duration: 1000,
+    })
+  } else if (reg === 'Sumatera') {
+    homeMap.flyTo({ center: [101.5, 0.5], zoom: 6.0, duration: 1000 })
+  } else if (reg === 'Jawa') {
+    homeMap.flyTo({ center: [110.0, -7.2], zoom: 6.8, duration: 1000 })
+  } else if (reg === 'Bali & Nusa Tenggara') {
+    homeMap.flyTo({ center: [118.5, -8.6], zoom: 6.8, duration: 1000 })
+  } else if (reg === 'Sulawesi') {
+    homeMap.flyTo({ center: [121.5, -1.0], zoom: 6.2, duration: 1000 })
+  }
+}
+
+const switchHomeBasemap = (theme: 'atlas' | 'topo' | 'satellite') => {
+  currentBasemap.value = theme
+  if (!homeMap) return
+
+  const rasterThemes: ('topo' | 'satellite')[] = ['topo', 'satellite']
+  for (const t of rasterThemes) {
+    const layerId = `base-layer-${t}`
+    if (homeMap.getLayer(layerId)) {
+      homeMap.setLayoutProperty(layerId, 'visibility', t === theme ? 'visible' : 'none')
+    }
+  }
+
+  if (homeMap.getLayer('foreign-mask-fill')) {
+    const maskColors: Record<string, string> = {
+      atlas: '#e5e9e6',
+      topo: '#dbe4dc',
+      satellite: '#020b14',
+    }
+    homeMap.setPaintProperty('foreign-mask-fill', 'fill-color', maskColors[theme] || '#e5e9e6')
+  }
+}
+
+const showHomeFeaturePopup = (feature: any, lngLat: any) => {
+  if (!homeMap || !homeHoverPopup) return
+  const p = feature.properties
+  let title = p.name || 'Fitur Geothermal'
+  let subtitle = p.location_label || p.province || p.island || ''
+  let badge = ''
+
+  if (p.feature_type === 'power_plant') {
+    badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0B2522]/90 text-[#82B82E] font-mono shadow-xs border border-[#82B82E]/40">⚡ ${p.installed_capacity_mw || p.capacityText || ''} MW</span>`
+  } else {
+    badge = `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0B2522]/90 text-[#82B82E] shadow-xs border border-[#82B82E]/40">${p.development_status_label || p.development_status || 'Operasi'}</span>`
+  }
+
+  const imageUrl = p.image_url || p.image || '/images/pltp/pltp-dieng.jpg'
+
+  const html = `
+    <div class="w-[260px] overflow-hidden rounded-xl bg-white shadow-xl text-left select-none font-sans border border-[#D9E2DC]">
+      <div class="relative w-full h-[115px] bg-[#0B2522] overflow-hidden">
+        <img src="${imageUrl}" alt="${title}" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+        <div class="absolute top-2 right-2 z-10">${badge}</div>
+        <div class="absolute bottom-2 left-2.5 right-2.5 z-10 text-white">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#82B82E] shrink-0 animate-pulse"></span>
+            <span class="text-[11px] font-bold text-white drop-shadow truncate">${p.power_plant_name || title}</span>
+          </div>
+        </div>
+      </div>
+      <div class="p-2.5 space-y-1.5">
+        <div class="flex items-baseline justify-between gap-1">
+          <h4 class="font-extrabold text-[#16221D] text-xs leading-tight truncate">${title}</h4>
+          ${p.installed_capacity_mw ? `
+            <span class="text-[11px] font-bold text-[#114B43] bg-[#82B82E]/15 px-1.5 py-0.5 rounded font-mono shrink-0">⚡ ${p.installed_capacity_mw} MW</span>
+          ` : (p.proven_potential_mwe ? `
+            <span class="text-[10px] font-bold text-[#114B43] bg-[#82B82E]/15 px-1.5 py-0.5 rounded font-mono shrink-0">${p.proven_potential_mwe} MWe</span>
+          ` : '')}
+        </div>
+        ${subtitle ? `
+          <div class="flex items-center gap-1 text-[11px] text-[#6A7B73]">
+            <svg class="w-3.5 h-3.5 text-[#6A7B73] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="truncate">${subtitle}</span>
+          </div>
+        ` : ''}
+        <div class="pt-1.5 border-t border-[#D9E2DC] flex items-center justify-between text-[9px] text-[#6A7B73]">
+          <span class="truncate max-w-[145px]" title="${p.image_source || p.operator_name || p.operator || 'ESDM'}">📷 ${p.image_source || p.operator_name || p.operator || 'Dokumentasi Resmi'}</span>
+          <span class="text-[#114B43] font-semibold shrink-0">ESDM Terverifikasi</span>
+        </div>
+      </div>
+      <a href="/wkp/${p.wkp_slug || p.slug || 'wkp-dieng'}" class="bg-[#F8F9F8] hover:bg-[#82B82E]/10 px-2.5 py-1.5 text-[10px] font-bold text-[#0B2522] hover:text-[#82B82E] text-center border-t border-[#D9E2DC] flex items-center justify-center gap-1 transition-colors">
+        <span>Buka Profil WKP & Fasilitas</span>
+        <span>&rarr;</span>
+      </a>
+    </div>
+  `
+
+  homeHoverPopup.setLngLat(lngLat).setHTML(html).addTo(homeMap)
+}
+
+const selectPltpFromCard = (p: PltpItem) => {
+  activePltp.value = p
+  if (!homeMap) return
+
+  homeMap.flyTo({
+    center: p.coords,
+    zoom: 9.5,
+    essential: true,
+    duration: 1000,
+  })
+
+  const featureObj = {
+    properties: {
+      name: p.name,
+      feature_type: 'power_plant',
+      installed_capacity_mw: p.capacity,
+      power_plant_name: p.name,
+      location_label: p.location,
+      image_url: p.image,
+      image_source: p.operator,
+      wkp_slug: p.wkpSlug,
+    }
+  }
+  showHomeFeaturePopup(featureObj, p.coords)
+}
 
 const initGisMap = async () => {
   await nextTick()
@@ -249,20 +375,30 @@ const initGisMap = async () => {
   homeMap = new maplibregl.Map({
     container: homeMapContainer.value,
     style: '/data/indonesia-atlas-style.json',
-    bounds: [
+    center: [118.0, -2.5],
+    zoom: 4.8,
+    minZoom: 4.5,
+    maxZoom: 18,
+    maxBounds: [
       [94.0, -11.5],
       [141.5, 6.0],
     ],
-    fitBoundsOptions: {
-      padding: { top: 40, bottom: 40, left: 40, right: 40 },
-    },
     scrollZoom: false,
+    attributionControl: false,
   })
 
   homeMap.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right')
 
   homeResizeObserver = new ResizeObserver(() => homeMap?.resize())
   homeResizeObserver.observe(homeMapContainer.value)
+
+  homeHoverPopup = new maplibregl.Popup({
+    closeButton: true,
+    closeOnClick: false,
+    offset: 14,
+    className: 'gn-atlas-popup',
+    maxWidth: '300px',
+  })
 
   homeMap.on('load', async () => {
     homeMap?.resize()
@@ -282,108 +418,23 @@ const initGisMap = async () => {
 
     homeMap!.on('click', (e) => {
       const features = homeMap!.queryRenderedFeatures(e.point, {
-        layers: ['pltp-points-circle', 'wkp-polygons-fill', 'wkp-points-circle'],
+        layers: ['pltp-points-circle', 'wkp-polygons-fill', 'wkp-points-circle', 'field-points-circle'],
       })
       if (!features || features.length === 0) return
-      const p = features[0].properties
-      if (p) {
-        if (p.feature_type === 'power_plant') {
-          new maplibregl.Popup({ offset: 12, className: 'gn-atlas-popup', maxWidth: '280px' })
-            .setLngLat(e.lngLat)
-            .setHTML(`
-              <div class="w-[250px] overflow-hidden rounded-xl bg-white shadow-xl text-left select-none font-sans border border-[#E4EAE5]">
-                ${p.image_url ? `
-                  <div class="relative w-full h-[110px] bg-[#0B1712] overflow-hidden">
-                    <img src="${p.image_url}" alt="${p.name}" class="w-full h-full object-cover" />
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
-                    <div class="absolute top-2 right-2">
-                      <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F3EC] text-[#004D31] font-mono shadow-xs border border-[#11D876]/40">⚡ ${p.installed_capacity_mw} MW</span>
-                    </div>
-                    <div class="absolute bottom-2 left-2.5 right-2.5 text-white">
-                      <p class="text-[11px] font-bold text-white drop-shadow truncate">${p.name}</p>
-                    </div>
-                  </div>
-                ` : `
-                  <div class="p-2.5 pb-0 flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <p class="font-bold text-gn-text">${p.name}</p>
-                  </div>
-                `}
-                <div class="p-2.5 space-y-1.5">
-                  <div class="bg-emerald-50 border border-emerald-200 rounded px-2 py-1 text-2xs font-semibold text-emerald-900 flex justify-between items-center">
-                    <span>Kapasitas Terpasang:</span>
-                    <span class="font-bold text-emerald-950 font-mono">${p.installed_capacity_mw} MW</span>
-                  </div>
-                  <p class="text-2xs text-[#69756D] flex items-center gap-1">📍 ${p.location_label || ''} &middot; ${p.wkp_name || ''}</p>
-                  ${p.image_source ? `<p class="text-[9px] text-[#69756D]/80 truncate">📷 ${p.image_source}</p>` : ''}
-                </div>
-                ${p.wkp_slug ? `
-                  <a href="/wkp/${p.wkp_slug}" class="bg-[#F7F9F7] hover:bg-[#E9F3EC] px-2.5 py-1.5 text-[10px] font-bold text-[#004D31] text-center border-t border-[#E4EAE5] flex items-center justify-center gap-1 transition-colors">
-                    <span>Buka Profil WKP</span>
-                    <span>&rarr;</span>
-                  </a>
-                ` : ''}
-              </div>
-            `)
-            .addTo(homeMap!)
-        } else {
-          new maplibregl.Popup({ offset: 12, className: 'gn-atlas-popup', maxWidth: '280px' })
-            .setLngLat(e.lngLat)
-            .setHTML(`
-              <div class="w-[250px] overflow-hidden rounded-xl bg-white shadow-xl text-left select-none font-sans border border-[#E4EAE5]">
-                ${p.image_url ? `
-                  <div class="relative w-full h-[110px] bg-[#0B1712] overflow-hidden">
-                    <img src="${p.image_url}" alt="${p.name}" class="w-full h-full object-cover" />
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
-                    <div class="absolute top-2 right-2">
-                      <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F3EC] text-[#004D31] shadow-xs border border-[#11D876]/40">${p.development_status_label || p.development_status || 'Aktif'}</span>
-                    </div>
-                    <div class="absolute bottom-2 left-2.5 right-2.5 text-white">
-                      <p class="text-[11px] font-bold text-white drop-shadow truncate">${p.power_plant_name || p.name}</p>
-                    </div>
-                  </div>
-                ` : ''}
-                <div class="p-2.5 space-y-1">
-                  <div class="flex items-center justify-between">
-                    <p class="font-bold text-gn-text text-xs truncate">${p.name}</p>
-                    ${p.proven_potential_mwe ? `<span class="text-2xs font-bold text-[#004D31] bg-[#E9F3EC] px-1.5 py-0.5 rounded font-mono">${p.proven_potential_mwe} MWe</span>` : ''}
-                  </div>
-                  <p class="text-2xs text-[#69756D] flex items-center gap-1">📍 ${p.province || ''} &middot; ${p.code || ''}</p>
-                  ${p.image_source ? `<p class="text-[9px] text-[#69756D]/80 truncate">📷 ${p.image_source}</p>` : ''}
-                </div>
-                <a href="/wkp/${p.slug}" class="bg-[#F7F9F7] hover:bg-[#E9F3EC] px-2.5 py-1.5 text-[10px] font-bold text-[#004D31] text-center border-t border-[#E4EAE5] flex items-center justify-center gap-1 transition-colors">
-                  <span>Buka Profil WKP</span>
-                  <span>&rarr;</span>
-                </a>
-              </div>
-            `)
-            .addTo(homeMap!)
-        }
-      }
+      showHomeFeaturePopup(features[0], e.lngLat)
     })
 
     homeMap!.on('mousemove', (e) => {
       const features = homeMap!.queryRenderedFeatures(e.point, {
-        layers: ['pltp-points-circle', 'wkp-polygons-fill', 'wkp-points-circle'],
+        layers: ['pltp-points-circle', 'wkp-polygons-fill', 'wkp-points-circle', 'field-points-circle'],
       })
       homeMap!.getCanvas().style.cursor = (features && features.length > 0) ? 'pointer' : ''
     })
   })
 }
 
-const toggleMapMode = async (mode: 'infographic' | 'gis') => {
-  homeMapMode.value = mode
-  if (mode === 'gis') {
-    await nextTick()
-    setTimeout(() => {
-      initGisMap()
-      homeMap?.resize()
-    }, 100)
-  }
-}
-
 onMounted(async () => {
-  // Default mode is infographic (Peta Persebaran PLTP)
+  await initGisMap()
 })
 
 onUnmounted(() => {
@@ -518,51 +569,20 @@ const intelligenceCategories = [
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
           <div>
-            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-gn-deep-forest uppercase tracking-wider mb-2">
-              <span class="w-2 h-2 rounded-full bg-gn-emerald animate-pulse"></span>
-              Modul Inti Geospasial
+            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-geonusa-primary uppercase tracking-wider mb-2">
+              <span class="w-2 h-2 rounded-full bg-geonusa-accent animate-pulse"></span>
+              Modul Inti Geospasial &middot; Live WebGIS Atlas
             </div>
-            <h2 class="text-2xl sm:text-3xl font-bold text-gn-text tracking-tight">Geothermal Atlas & Persebaran PLTP Indonesia</h2>
-            <p class="text-sm text-gn-text-secondary mt-1 max-w-2xl">
-              Peta persebaran 14 PLTP komersial terverifikasi (2.215 MW) dan Wilayah Kerja Panas Bumi (WKP) di seluruh kepulauan Nusantara, dari Busur Vulkanik Sumatera, Jawa, Nusa Tenggara, hingga Sulawesi.
+            <h2 class="text-2xl sm:text-3xl font-bold text-geonusa-text tracking-tight">Geothermal Atlas & Persebaran PLTP Indonesia</h2>
+            <p class="text-sm text-geonusa-muted mt-1 max-w-2xl">
+              Peta interaktif 14 PLTP komersial terverifikasi (2.215 MW) dan Wilayah Kerja Panas Bumi (WKP) di seluruh kepulauan Nusantara berbasis PostGIS dan standar kartografi nasional.
             </p>
           </div>
 
-          <div class="flex items-center gap-2">
-            <!-- Mode Switcher Tabs -->
-            <div class="inline-flex p-1 bg-gn-bg border border-gn-border rounded-xl text-xs font-medium">
-              <button
-                type="button"
-                @click="toggleMapMode('infographic')"
-                :class="[
-                  'px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 font-semibold',
-                  homeMapMode === 'infographic'
-                    ? 'bg-white text-gn-deep-forest shadow-xs border border-gn-border/60'
-                    : 'text-gn-text-secondary hover:text-gn-text'
-                ]"
-              >
-                <span>🗺️</span>
-                <span>Peta Persebaran PLTP</span>
-              </button>
-
-              <button
-                type="button"
-                @click="toggleMapMode('gis')"
-                :class="[
-                  'px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 font-semibold',
-                  homeMapMode === 'gis'
-                    ? 'bg-white text-gn-deep-forest shadow-xs border border-gn-border/60'
-                    : 'text-gn-text-secondary hover:text-gn-text'
-                ]"
-              >
-                <span>🌐</span>
-                <span>GIS Satelit & Topo</span>
-              </button>
-            </div>
-
+          <div class="flex items-center gap-3">
             <Link href="/atlas">
-              <GNButton variant="secondary" size="md" class="gap-1.5 shrink-0 hidden sm:inline-flex">
-                Buka Atlas Penuh
+              <GNButton variant="accent" size="md" class="gap-1.5 shrink-0 shadow-md hover:shadow-lg font-bold">
+                <span>Buka Geothermal Atlas Penuh</span>
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
@@ -573,15 +593,15 @@ const intelligenceCategories = [
 
         <!-- Filter Wilayah / Kepulauan Pills -->
         <div class="flex flex-wrap items-center gap-2 mb-4">
-          <span class="text-xs font-semibold text-gn-text-secondary mr-1">Filter Kepulauan:</span>
+          <span class="text-xs font-semibold text-geonusa-muted mr-1">Filter Kepulauan:</span>
           <button
             type="button"
-            @click="selectedRegion = 'all'"
+            @click="filterRegion('all')"
             :class="[
-              'px-3 py-1 rounded-full text-xs font-semibold transition-all',
+              'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all',
               selectedRegion === 'all'
-                ? 'bg-gn-deep-forest text-white shadow-xs'
-                : 'bg-gn-bg text-gn-text-secondary hover:bg-gn-soft hover:text-gn-text border border-gn-border'
+                ? 'bg-geonusa-primary text-white shadow-xs'
+                : 'bg-white text-geonusa-muted hover:bg-geonusa-bg hover:text-geonusa-text border border-geonusa-border'
             ]"
           >
             Semua Kepulauan (14 PLTP &middot; 2.215 MW)
@@ -589,12 +609,12 @@ const intelligenceCategories = [
 
           <button
             type="button"
-            @click="selectedRegion = 'Sumatera'"
+            @click="filterRegion('Sumatera')"
             :class="[
-              'px-3 py-1 rounded-full text-xs font-semibold transition-all',
+              'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all',
               selectedRegion === 'Sumatera'
-                ? 'bg-gn-deep-forest text-white shadow-xs'
-                : 'bg-gn-bg text-gn-text-secondary hover:bg-gn-soft hover:text-gn-text border border-gn-border'
+                ? 'bg-geonusa-primary text-white shadow-xs'
+                : 'bg-white text-geonusa-muted hover:bg-geonusa-bg hover:text-geonusa-text border border-geonusa-border'
             ]"
           >
             Sumatera (5 PLTP &middot; 830 MW)
@@ -602,12 +622,12 @@ const intelligenceCategories = [
 
           <button
             type="button"
-            @click="selectedRegion = 'Jawa'"
+            @click="filterRegion('Jawa')"
             :class="[
-              'px-3 py-1 rounded-full text-xs font-semibold transition-all',
+              'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all',
               selectedRegion === 'Jawa'
-                ? 'bg-gn-deep-forest text-white shadow-xs'
-                : 'bg-gn-bg text-gn-text-secondary hover:bg-gn-soft hover:text-gn-text border border-gn-border'
+                ? 'bg-geonusa-primary text-white shadow-xs'
+                : 'bg-white text-geonusa-muted hover:bg-geonusa-bg hover:text-geonusa-text border border-geonusa-border'
             ]"
           >
             Jawa (7 PLTP &middot; 1.255 MW)
@@ -615,12 +635,12 @@ const intelligenceCategories = [
 
           <button
             type="button"
-            @click="selectedRegion = 'Bali & Nusa Tenggara'"
+            @click="filterRegion('Bali & Nusa Tenggara')"
             :class="[
-              'px-3 py-1 rounded-full text-xs font-semibold transition-all',
+              'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all',
               selectedRegion === 'Bali & Nusa Tenggara'
-                ? 'bg-gn-deep-forest text-white shadow-xs'
-                : 'bg-gn-bg text-gn-text-secondary hover:bg-gn-soft hover:text-gn-text border border-gn-border'
+                ? 'bg-geonusa-primary text-white shadow-xs'
+                : 'bg-white text-geonusa-muted hover:bg-geonusa-bg hover:text-geonusa-text border border-geonusa-border'
             ]"
           >
             Nusa Tenggara (1 PLTP &middot; 10 MW)
@@ -628,233 +648,148 @@ const intelligenceCategories = [
 
           <button
             type="button"
-            @click="selectedRegion = 'Sulawesi'"
+            @click="filterRegion('Sulawesi')"
             :class="[
-              'px-3 py-1 rounded-full text-xs font-semibold transition-all',
+              'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all',
               selectedRegion === 'Sulawesi'
-                ? 'bg-gn-deep-forest text-white shadow-xs'
-                : 'bg-gn-bg text-gn-text-secondary hover:bg-gn-soft hover:text-gn-text border border-gn-border'
+                ? 'bg-geonusa-primary text-white shadow-xs'
+                : 'bg-white text-geonusa-muted hover:bg-geonusa-bg hover:text-geonusa-text border border-geonusa-border'
             ]"
           >
             Sulawesi (1 PLTP &middot; 120 MW)
           </button>
         </div>
 
-        <!-- MAIN MAP DISPLAY CONTAINER -->
-        <div class="relative w-full rounded-2xl overflow-hidden border border-gn-border shadow-gn bg-white">
-          
-          <!-- VIEW 1: CLEAN INFOGRAPHIC MAP OF INDONESIA (Target Visual Requested by User) -->
-          <div v-show="homeMapMode === 'infographic'" class="relative w-full bg-white flex flex-col items-center p-3 sm:p-6 select-none">
-            
-            <!-- Map Top Overlay Bar -->
-            <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-2 text-2xs font-mono text-gn-text-secondary bg-gn-bg px-3 py-1.5 rounded-lg border border-gn-border">
-                <span class="w-2 h-2 rounded-full bg-gn-emerald"></span>
-                <span>SRS: EPSG:4326 &middot; Busur Panas Bumi Indonesia</span>
-                <span class="text-zinc-400">|</span>
-                <span class="text-gn-deep-forest font-semibold">14 PLTP Operasional Terpetakan</span>
-              </div>
+        <!-- MAIN INTERACTIVE ATLAS MAP CONTAINER -->
+        <div class="relative w-full h-[580px] sm:h-[640px] rounded-2xl overflow-hidden border border-geonusa-border shadow-xl bg-[#0B2522]">
+          <!-- MapLibre WebGL Canvas Container -->
+          <div ref="homeMapContainer" class="absolute inset-0 w-full h-full"></div>
 
-              <div class="text-2xs text-gn-text-secondary font-medium">
-                Arahkan kursor atau klik pin PLTP untuk melihat data kapasitas & WKP
-              </div>
+          <!-- Top-Left HUD: SRS & Intelligence Indicator -->
+          <div class="absolute top-4 left-4 z-10 flex flex-col sm:flex-row items-start sm:items-center gap-2 pointer-events-none">
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0B2522]/90 backdrop-blur-md text-white text-xs border border-white/15 font-mono shadow-md pointer-events-auto">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#82B82E] animate-pulse"></span>
+              <span class="font-bold">SRS: EPSG:4326 (WGS 84)</span>
+              <span class="text-white/30 hidden sm:inline">&middot;</span>
+              <span class="text-white/80 hidden sm:inline">Indonesia Geothermal Atlas</span>
             </div>
-
-            <!-- Indonesia Map Graphic Container with Interactive Hotspots -->
-            <div class="relative w-full max-w-[1080px] aspect-[1024/411] bg-white rounded-xl overflow-hidden flex items-center justify-center">
-              
-              <!-- Clean Indonesia Map Image -->
-              <img
-                src="/images/peta-persebaran-pltp-indonesia-clean.png"
-                alt="Peta Persebaran PLTP Indonesia - Geothermal Energy Nusantara"
-                class="w-full h-full object-contain pointer-events-none"
-                loading="eager"
-              />
-
-              <!-- Interactive Hotspots for All 14 PLTPs -->
-              <div
-                v-for="pltp in filteredPltp"
-                :key="pltp.id"
-                class="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 group"
-                :style="{ left: `${pltp.x}%`, top: `${pltp.y}%` }"
-                @mouseenter="activePltp = pltp"
-                @click="activePltp = pltp"
-              >
-                <!-- Glowing Outer Pulse -->
-                <span
-                  class="absolute -inset-2.5 rounded-full bg-gn-emerald/30 group-hover:bg-gn-emerald/50 group-hover:scale-125 transition-all duration-300"
-                  :class="activePltp?.id === pltp.id ? 'animate-ping ring-2 ring-gn-emerald' : 'animate-pulse'"
-                ></span>
-
-                <!-- Pin Dot -->
-                <div
-                  class="relative w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center shadow-md transition-transform duration-200 group-hover:scale-125"
-                  :class="activePltp?.id === pltp.id ? 'bg-amber-400 text-stone-900 ring-2 ring-white scale-125' : 'bg-gn-deep-forest text-gn-emerald ring-2 ring-white'"
-                >
-                  <span class="text-[9px] sm:text-[10px] font-black leading-none">⚡</span>
-                </div>
-              </div>
-
-              <!-- Interactive Floating Popover on Selected/Hovered PLTP -->
-              <transition
-                enter-active-class="transition duration-150 ease-out"
-                enter-from-class="opacity-0 translate-y-1 scale-95"
-                enter-to-class="opacity-100 translate-y-0 scale-100"
-                leave-active-class="transition duration-100 ease-in"
-                leave-from-class="opacity-100 translate-y-0 scale-100"
-                leave-to-class="opacity-0 translate-y-1 scale-95"
-              >
-                <div
-                  v-if="activePltp"
-                  class="absolute z-30 bg-white/95 backdrop-blur-md border border-gn-border rounded-xl shadow-xl p-3.5 max-w-[280px] sm:max-w-xs pointer-events-auto"
-                  :style="{
-                    left: `${Math.min(Math.max(activePltp.x, 18), 82)}%`,
-                    top: activePltp.y > 60 ? `${activePltp.y - 28}%` : `${activePltp.y + 12}%`,
-                    transform: 'translateX(-50%)'
-                  }"
-                >
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-gn-emerald"></span>
-                        <h4 class="font-bold text-sm text-gn-text leading-tight">{{ activePltp.name }}</h4>
-                      </div>
-                      <p class="text-2xs text-gn-text-secondary mt-0.5">{{ activePltp.location }}</p>
-                    </div>
-                    <button
-                      type="button"
-                      @click.stop="activePltp = null"
-                      class="text-zinc-400 hover:text-zinc-600 text-xs px-1"
-                    >
-                      &times;
-                    </button>
-                  </div>
-
-                  <div class="mt-2.5 p-2 bg-emerald-50/80 border border-emerald-200/60 rounded-lg flex items-center justify-between text-2xs">
-                    <span class="font-medium text-emerald-900">Kapasitas Terpasang:</span>
-                    <span class="font-extrabold text-xs text-emerald-950 font-mono">⚡ {{ activePltp.capacityText }}</span>
-                  </div>
-
-                  <div class="mt-2 text-2xs text-gn-text-secondary space-y-0.5">
-                    <div><span class="text-zinc-400">Wilayah Kerja:</span> <strong class="text-gn-deep-forest">{{ activePltp.wkpName }}</strong></div>
-                    <div><span class="text-zinc-400">Operator:</span> {{ activePltp.operator }}</div>
-                  </div>
-
-                  <div class="mt-3 pt-2 border-t border-gn-border flex items-center justify-between">
-                    <Link
-                      :href="`/wkp/${activePltp.wkpSlug}`"
-                      class="inline-flex items-center gap-1 text-2xs font-bold text-gn-deep-forest hover:text-gn-emerald transition-colors"
-                    >
-                      Buka Profil WKP Lengkap &rarr;
-                    </Link>
-                    <Link
-                      href="/atlas"
-                      class="text-2xs font-semibold text-gn-text-secondary hover:text-gn-text"
-                    >
-                      Lihat di Atlas
-                    </Link>
-                  </div>
-                </div>
-              </transition>
-            </div>
-
-            <!-- Bottom Highlights Legend Bar -->
-            <div class="w-full mt-4 pt-4 border-t border-gn-border flex flex-wrap items-center justify-between gap-4">
-              <div class="flex flex-wrap items-center gap-3 text-2xs">
-                <span class="flex items-center gap-1.5 font-bold text-gn-deep-forest">
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                  14 PLTP Komersial Aktif
-                </span>
-                <span class="text-zinc-300">&bull;</span>
-                <span class="font-semibold text-gn-text">Total Kapasitas Terpasang: <strong class="text-gn-deep-forest font-mono">2.215 MW</strong></span>
-                <span class="text-zinc-300">&bull;</span>
-                <span class="text-gn-text-secondary">Basis Data: Kementerian ESDM & Terverifikasi PostGIS</span>
-              </div>
-
-              <div class="flex items-center gap-3">
-                <Link href="/atlas">
-                  <GNButton variant="outline" size="sm" class="text-2xs font-semibold gap-1">
-                    <span>Eksplorasi di Geothermal Atlas</span>
-                    <span>&rarr;</span>
-                  </GNButton>
-                </Link>
-              </div>
-            </div>
+            <span class="px-2.5 py-1 text-2xs font-mono font-bold text-[#82B82E] bg-[#0B2522]/85 rounded-lg border border-[#82B82E]/30 backdrop-blur-md shadow-xs pointer-events-auto">
+              PostGIS Spatial Engine
+            </span>
           </div>
 
-          <!-- VIEW 2: INTERACTIVE GIS MAP (MapLibre with Topo, Satelit & Positron Layers) -->
-          <div v-show="homeMapMode === 'gis'" class="relative w-full h-[540px]">
-            <!-- MapLibre Canvas Container -->
-            <div ref="homeMapContainer" class="absolute inset-0 w-full h-full"></div>
-
-            <!-- Top Overlay Indicators -->
-            <div class="absolute top-4 left-4 z-10 flex items-center gap-2 pointer-events-none">
-              <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/80 backdrop-blur-md text-white text-xs border border-white/10 font-mono pointer-events-auto">
-                <span class="w-2 h-2 rounded-full bg-gn-emerald animate-pulse"></span>
-                SRS: EPSG:4326 (WGS 84) · Indonesia Archipelago
-              </div>
-              <span class="hidden sm:inline-flex px-2.5 py-1 text-2xs font-mono text-emerald-300 bg-emerald-950/80 rounded border border-emerald-800 pointer-events-auto">
-                PostGIS Spatial Engine
-              </span>
+          <!-- Top-Right: Basemap Switcher & Atlas Link -->
+          <div class="absolute top-4 right-14 z-10 flex items-center gap-2">
+            <!-- Basemap Switcher -->
+            <div class="inline-flex p-1 bg-[#0B2522]/90 backdrop-blur-md rounded-xl border border-white/15 text-xs shadow-md">
+              <button
+                type="button"
+                @click="switchHomeBasemap('atlas')"
+                :class="[
+                  'px-3 py-1 rounded-lg transition-all font-semibold text-2xs',
+                  currentBasemap === 'atlas'
+                    ? 'bg-[#82B82E] text-[#0B2522] font-bold shadow-xs'
+                    : 'text-white/80 hover:text-white'
+                ]"
+              >
+                Atlas RI
+              </button>
+              <button
+                type="button"
+                @click="switchHomeBasemap('topo')"
+                :class="[
+                  'px-3 py-1 rounded-lg transition-all font-semibold text-2xs',
+                  currentBasemap === 'topo'
+                    ? 'bg-[#82B82E] text-[#0B2522] font-bold shadow-xs'
+                    : 'text-white/80 hover:text-white'
+                ]"
+              >
+                Topografi
+              </button>
+              <button
+                type="button"
+                @click="switchHomeBasemap('satellite')"
+                :class="[
+                  'px-3 py-1 rounded-lg transition-all font-semibold text-2xs',
+                  currentBasemap === 'satellite'
+                    ? 'bg-[#82B82E] text-[#0B2522] font-bold shadow-xs'
+                    : 'text-white/80 hover:text-white'
+                ]"
+              >
+                Satelit
+              </button>
             </div>
 
-            <div class="absolute top-4 right-14 z-10 hidden sm:flex items-center gap-2">
-              <Link href="/atlas">
-                <GNButton variant="accent" size="sm" class="shadow-md flex items-center gap-1.5 text-xs font-bold hover:shadow-lg">
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                  </svg>
-                  Buka Geothermal Atlas Lengkap &rarr;
-                </GNButton>
-              </Link>
-            </div>
+            <Link href="/atlas" class="hidden md:inline-flex">
+              <GNButton variant="accent" size="sm" class="shadow-md flex items-center gap-1.5 text-xs font-bold hover:shadow-lg">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                Buka Atlas Penuh &rarr;
+              </GNButton>
+            </Link>
+          </div>
 
-            <!-- Bottom Overlay Legend / Status -->
-            <div class="absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-2.5 px-3 py-1.5 rounded-lg bg-black/80 backdrop-blur-md text-white text-2xs border border-white/10 font-mono">
-              <span class="flex items-center gap-1.5 font-bold text-emerald-400">
-                ⚡ 14 PLTP Operasional (2.215 MW)
-              </span>
-              <span class="text-zinc-500">|</span>
-              <span class="flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-gn-emerald"></span>
-                {{ stats.total_wkp || 14 }} WKP
-              </span>
-              <span class="text-zinc-500 hidden sm:inline">|</span>
-              <span class="text-zinc-300 hidden sm:inline">Klik pin untuk detail kapasitas</span>
-            </div>
+          <!-- Bottom-Left HUD: Verified Status Legend -->
+          <div class="absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#0B2522]/90 backdrop-blur-md text-white text-2xs border border-white/15 font-mono shadow-md">
+            <span class="flex items-center gap-1.5 font-bold text-[#82B82E]">
+              ⚡ 14 PLTP Komersial (2.215 MW)
+            </span>
+            <span class="text-white/30">|</span>
+            <span class="flex items-center gap-1.5 text-white/90">
+              <span class="w-2 h-2 rounded-full bg-[#82B82E]"></span>
+              {{ stats.total_wkp || 14 }} WKP Terverifikasi
+            </span>
+            <span class="text-white/30 hidden sm:inline">|</span>
+            <span class="text-white/70 hidden sm:inline">Klik pin PLTP atau poligon WKP untuk detail & foto</span>
           </div>
         </div>
 
-        <!-- QUICK SELECTOR CAROUSEL FOR ALL 14 PLTPs -->
-        <div class="mt-6">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-gn-deep-forest uppercase tracking-wider">
-              Daftar 14 Pembangkit Listrik Tenaga Panas Bumi (PLTP) Indonesia
+        <!-- QUICK SELECTOR CARDS FOR ALL 14 PLTPs -->
+        <div id="pltp-quick-selector" class="mt-8">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <span class="text-xs font-bold text-geonusa-primary uppercase tracking-wider block">
+                14 Pembangkit Listrik Tenaga Panas Bumi (PLTP) Indonesia
+              </span>
+              <span class="text-2xs text-geonusa-muted">Klik kartu pembangkit untuk mengarahkan kamera atlas secara langsung</span>
+            </div>
+            <span class="text-xs font-mono font-bold text-geonusa-primary bg-geonusa-accent/15 px-2.5 py-1 rounded-md border border-geonusa-accent/40">
+              Total Kapasitas: 2.215 MW
             </span>
-            <span class="text-2xs text-gn-text-secondary font-mono">Total Teruji: 2.215 MW</span>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
             <button
               v-for="p in pltpList"
               :key="p.id"
               type="button"
-              @click="activePltp = p; homeMapMode = 'infographic'"
+              @click="selectPltpFromCard(p)"
               :class="[
-                'p-2.5 rounded-xl border text-left transition-all',
+                'group rounded-xl border text-left transition-all overflow-hidden flex flex-col',
                 activePltp?.id === p.id
-                  ? 'border-gn-emerald bg-emerald-50/60 ring-1 ring-gn-emerald shadow-xs'
-                  : 'border-gn-border bg-white hover:border-gn-emerald/50 hover:bg-gn-soft/40'
+                  ? 'border-geonusa-accent ring-2 ring-geonusa-accent shadow-md bg-geonusa-accent/5'
+                  : 'border-geonusa-border bg-white hover:border-geonusa-accent/60 hover:shadow-sm'
               ]"
             >
-              <div class="flex items-center justify-between gap-1 mb-1">
-                <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-1.5 py-0.5 rounded font-mono">
-                  {{ p.capacityText }}
-                </span>
-                <span class="text-[9px] text-zinc-400 font-medium">{{ p.region.split(' ')[0] }}</span>
+              <div class="relative w-full h-20 bg-geonusa-primary overflow-hidden">
+                <img :src="p.image" :alt="p.name" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"></div>
+                <div class="absolute top-1.5 left-1.5">
+                  <span class="text-[9px] font-bold text-white/90 bg-black/60 px-1.5 py-0.5 rounded font-mono backdrop-blur-xs">
+                    {{ p.region.split(' ')[0] }}
+                  </span>
+                </div>
+                <div class="absolute bottom-1 right-1.5">
+                  <span class="text-[10px] font-bold text-geonusa-accent font-mono bg-geonusa-primary/95 px-1.5 py-0.5 rounded border border-geonusa-accent/40 shadow-xs">
+                    ⚡ {{ p.capacityText }}
+                  </span>
+                </div>
               </div>
-              <p class="font-bold text-xs text-gn-text truncate" :title="p.name">{{ p.name.replace('PLTP ', '') }}</p>
-              <p class="text-[10px] text-gn-text-secondary truncate mt-0.5">{{ p.location.split(',')[0] }}</p>
+              <div class="p-2 flex-1 flex flex-col justify-between">
+                <p class="font-bold text-xs text-geonusa-text truncate leading-tight group-hover:text-geonusa-teal" :title="p.name">{{ p.name.replace('PLTP ', '') }}</p>
+                <p class="text-[10px] text-geonusa-muted truncate mt-0.5">{{ p.location.split(',')[0] }}</p>
+              </div>
             </button>
           </div>
         </div>
@@ -880,40 +815,57 @@ const intelligenceCategories = [
             v-for="wkp in featuredWkps"
             :key="wkp.id"
             hoverable
-            class="flex flex-col justify-between"
+            class="flex flex-col justify-between overflow-hidden group border border-geonusa-border"
           >
             <div>
-              <div class="flex items-center justify-between mb-3">
-                <GNBadge :status="wkp.development_status" />
-                <span class="text-2xs font-mono text-gn-text-secondary">{{ wkp.code || 'WKP-' + wkp.id }}</span>
+              <!-- Authentic Photography Header -->
+              <div v-if="wkp.image_url" class="relative h-44 w-full overflow-hidden bg-geonusa-primary -mx-5 -mt-5 mb-4 border-b border-geonusa-border">
+                <img :src="wkp.image_url" :alt="wkp.name" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent"></div>
+                <div class="absolute top-3 left-3 z-10">
+                  <GNBadge :status="wkp.development_status" />
+                </div>
+                <div class="absolute top-3 right-3 z-10">
+                  <span class="text-2xs font-mono font-bold text-white bg-black/70 px-2 py-0.5 rounded backdrop-blur-xs border border-white/20">{{ wkp.code || 'WKP-' + wkp.id }}</span>
+                </div>
+                <div class="absolute bottom-2.5 left-3 right-3 z-10 text-white">
+                  <p v-if="wkp.power_plant_name" class="text-xs font-bold text-white drop-shadow truncate">⚡ {{ wkp.power_plant_name }}</p>
+                  <p v-if="wkp.installed_capacity_mw" class="text-[11px] text-geonusa-accent font-mono font-semibold">Kapasitas: {{ wkp.installed_capacity_mw }} MW</p>
+                </div>
               </div>
 
-              <h3 class="text-lg font-bold text-gn-text mb-1">{{ wkp.name }}</h3>
-              <p class="text-xs text-gn-text-secondary mb-4 flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-gn-deep-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div v-else class="flex items-center justify-between mb-3">
+                <GNBadge :status="wkp.development_status" />
+                <span class="text-2xs font-mono text-geonusa-muted">{{ wkp.code || 'WKP-' + wkp.id }}</span>
+              </div>
+
+              <h3 class="text-lg font-bold text-geonusa-text mb-1 group-hover:text-geonusa-teal transition-colors">{{ wkp.name }}</h3>
+              <p class="text-xs text-geonusa-muted mb-4 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-geonusa-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                 </svg>
                 {{ wkp.province }} {{ wkp.regency ? '· ' + wkp.regency : '' }}
               </p>
 
-              <div class="grid grid-cols-2 gap-3 py-3 border-y border-gn-border text-xs mb-4">
+              <div class="grid grid-cols-2 gap-3 py-3 border-y border-geonusa-border text-xs mb-4">
                 <div>
-                  <span class="text-2xs text-gn-text-secondary block">Estimasi Potensi</span>
-                  <span class="font-semibold text-gn-text">{{ wkp.estimated_potential_mwe ? wkp.estimated_potential_mwe + ' MWe' : '—' }}</span>
+                  <span class="text-2xs text-geonusa-muted block">Estimasi Potensi</span>
+                  <span class="font-semibold text-geonusa-text font-mono">{{ wkp.estimated_potential_mwe ? wkp.estimated_potential_mwe + ' MWe' : '—' }}</span>
                 </div>
                 <div>
-                  <span class="text-2xs text-gn-text-secondary block">Luas Wilayah</span>
-                  <span class="font-semibold text-gn-text">{{ wkp.area_km2 ? wkp.area_km2 + ' km²' : '—' }}</span>
+                  <span class="text-2xs text-geonusa-muted block">Luas Wilayah</span>
+                  <span class="font-semibold text-geonusa-text font-mono">{{ wkp.area_km2 ? wkp.area_km2 + ' km²' : '—' }}</span>
                 </div>
               </div>
             </div>
 
             <div class="flex items-center justify-between pt-2">
-              <span class="text-2xs text-gn-text-secondary truncate max-w-[150px]">
-                {{ wkp.developer?.name || 'Developer Belum Tercatat' }}
+              <span class="text-2xs text-geonusa-muted truncate max-w-[150px]">
+                {{ wkp.developer?.name || 'Developer Terdaftar' }}
               </span>
-              <Link :href="'/wkp/' + wkp.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline">
-                Buka Profil →
+              <Link :href="'/wkp/' + wkp.slug" class="text-xs font-bold text-geonusa-primary hover:text-geonusa-accent flex items-center gap-1 transition-colors">
+                <span>Buka Profil</span>
+                <span>&rarr;</span>
               </Link>
             </div>
           </GNCard>
