@@ -500,43 +500,38 @@ const scrollBento = (direction: 'left' | 'right') => {
   <PublicLayout>
     <!-- Section 1: Hero Section with Vivid Daylight Sky Background & Floating Bento Cards -->
     <section
-      class="relative min-h-[760px] sm:min-h-[820px] lg:min-h-[880px] bg-cover bg-center overflow-hidden flex flex-col justify-between pt-24 sm:pt-28 pb-6"
+      class="relative min-h-[820px] sm:min-h-[880px] lg:min-h-[940px] bg-cover bg-center overflow-hidden flex flex-col justify-between pt-28 sm:pt-32 pb-12"
       style="background-image: url('/images/hero-sky-bg.jpg');"
     >
-      <!-- Subtle multi-directional gradients for optimal text legibility against clouds -->
-      <div class="absolute inset-0 bg-gradient-to-r from-slate-950/45 via-slate-900/20 to-transparent pointer-events-none"></div>
-      <div class="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/30 pointer-events-none"></div>
+      <!-- Gentle contrast gradient on left for text readability -->
+      <div class="absolute inset-0 bg-gradient-to-r from-slate-950/40 via-slate-900/10 to-transparent pointer-events-none"></div>
 
       <!-- Hero Main Display Typography (Matching Nalaraya Reference Layout) -->
       <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-2 sm:mt-4">
         <div class="max-w-4xl">
-          <h1
-            class="text-4xl sm:text-6xl lg:text-[70px] font-extrabold text-white tracking-tight leading-[1.08] mb-5"
-            style="text-shadow: 0 3px 16px rgba(0, 0, 0, 0.45);"
-          >
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-bold mb-5 border border-white/30 tracking-wider uppercase drop-shadow-xs">
+            <span class="w-2 h-2 rounded-full bg-[#82B82E] animate-pulse"></span>
+            <span>Geothermal Intelligence Platform &middot; Indonesia</span>
+          </div>
+
+          <h1 class="text-4xl sm:text-6xl lg:text-[72px] font-extrabold text-white tracking-tight leading-[1.08] mb-5 drop-shadow-md">
             Menghubungkan Gagasan,<br />
             Menciptakan Dampak.
           </h1>
 
-          <p
-            class="text-base sm:text-lg lg:text-xl text-white/95 leading-relaxed max-w-2xl font-normal"
-            style="text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);"
-          >
-            GEONUSA memberdayakan ekosistem panas bumi Indonesia melalui platform geospasial terpadu, data ilmiah terverifikasi, dan kolaborasi strategis lintas sektor.
+          <p class="text-base sm:text-lg lg:text-xl text-white/95 leading-relaxed max-w-2xl font-normal drop-shadow-sm">
+            Platform intelijen panas bumi Indonesia berbasis data geospasial terpadu, provenance ilmiah Kementerian ESDM RI, dan analisis potensi energi nasional.
           </p>
         </div>
       </div>
 
       <!-- Bottom Horizontal Floating Bento Carousel -->
-      <div class="relative z-10 w-full mt-6 sm:mt-8">
-        <!-- Optional Carousel controls & subtle hint -->
+      <div class="relative z-10 w-full mt-8">
+        <!-- Carousel controls & subtle hint -->
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-3 flex items-center justify-between text-white">
-          <div
-            class="flex items-center gap-2 text-2xs font-bold uppercase tracking-wider"
-            style="text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);"
-          >
+          <div class="flex items-center gap-2 text-2xs font-bold uppercase tracking-wider drop-shadow-xs">
             <span class="w-2 h-2 rounded-full bg-[#82B82E] animate-pulse"></span>
-            <span>GEONUSA Highlights &middot; Geser Kartu</span>
+            <span>Modul Intelijen Geotermal &middot; Geser Kartu</span>
           </div>
           <div class="hidden sm:flex items-center gap-2">
             <button
@@ -564,64 +559,64 @@ const scrollBento = (direction: 'left' | 'right') => {
 
         <div
           ref="bentoContainer"
-          class="flex items-stretch gap-5 px-4 sm:px-8 overflow-x-auto scrollbar-none pb-4 pt-1 snap-x scroll-smooth"
+          class="flex items-stretch gap-5 px-4 sm:px-8 overflow-x-auto scrollbar-none pb-2 pt-1 snap-x scroll-smooth"
         >
-          <!-- Card 0: Showcase / Riset Lapangan (Left Edge Peek) -->
+          <!-- Card 0: Showcase / Eksplorasi Geotermal -->
           <div
-            class="snap-start relative w-[240px] sm:w-[280px] h-[290px] sm:h-[310px] shrink-0 rounded-[28px] overflow-hidden shadow-2xl border border-white/60 bg-cover bg-center flex flex-col justify-between p-5 text-white"
+            class="snap-start relative w-[240px] sm:w-[280px] h-[300px] shrink-0 rounded-[28px] overflow-hidden shadow-2xl border border-white/60 bg-cover bg-center flex flex-col justify-between p-5 text-white"
             style="background-image: url('/images/pltp/pltp-wayang-windu.jpg');"
           >
-            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/30 pointer-events-none"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/30 pointer-events-none"></div>
             <div class="relative z-10 flex items-center justify-between">
               <span class="px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-[10px] font-extrabold text-slate-900 uppercase tracking-wider">
-                SHOWCASE
+                EKSPLORASI
               </span>
             </div>
             <div class="relative z-10">
-              <div class="text-xs font-bold text-white leading-tight">Eksplorasi Geotermal Nusantara</div>
-              <div class="text-[10px] text-slate-300 font-normal mt-0.5">Pemetaan geologi &amp; struktur tektonik</div>
+              <div class="text-sm font-bold text-white leading-tight">Survei Geologi &amp; Reservoar</div>
+              <div class="text-xs text-slate-300 font-normal mt-1">Pemetaan struktur patahan, manifestasi &amp; gradien termal</div>
             </div>
           </div>
 
-          <!-- Card 1: GEONUSA Dark Primary Card (Matching Nalaraya black card) -->
+          <!-- Card 1: GEONUSA Dark Primary Card -->
           <div
-            class="snap-start w-[290px] sm:w-[320px] h-[290px] sm:h-[310px] shrink-0 rounded-[28px] bg-[#0B2522] text-white shadow-2xl border border-white/10 p-6 flex flex-col justify-between"
+            class="snap-start w-[290px] sm:w-[320px] h-[300px] shrink-0 rounded-[28px] bg-[#0B2522] text-white shadow-2xl border border-white/10 p-6 flex flex-col justify-between"
           >
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-[#82B82E]"></span>
               <span class="text-xs font-bold tracking-widest text-[#82B82E] uppercase">GEONUSA</span>
             </div>
             <div class="my-auto py-2">
-              <h3 class="text-lg sm:text-xl font-bold leading-snug text-white">
-                Strategi, data geospasial, dan sains.
+              <h3 class="text-xl font-bold leading-snug text-white">
+                Data geospasial, sains, dan kebijakan.
               </h3>
-              <p class="text-sm text-slate-300 font-normal mt-1.5">
-                Terhubung dalam satu platform terpadu.
+              <p class="text-xs text-slate-300 font-normal mt-2 leading-relaxed">
+                Terhubung dalam satu platform intelijen panas bumi Indonesia berstandar kartografi nasional.
               </p>
             </div>
-            <div class="text-[10px] sm:text-xs font-mono font-bold tracking-wider text-slate-400 uppercase">
+            <div class="text-2xs font-mono font-bold tracking-wider text-slate-400 uppercase">
               GEOTHERMAL INTELLIGENCE PLATFORM
             </div>
           </div>
 
-          <!-- Card 2: White Stat Card (Potensi Nasional & PLTP - Matching Sinergy News stat card) -->
+          <!-- Card 2: White Stat Card (Potensi Nasional & PLTP) -->
           <div
-            class="snap-start w-[290px] sm:w-[320px] h-[290px] sm:h-[310px] shrink-0 rounded-[28px] bg-white text-slate-900 shadow-2xl border border-white/80 p-6 flex flex-col justify-between"
+            class="snap-start w-[290px] sm:w-[320px] h-[300px] shrink-0 rounded-[28px] bg-white text-slate-900 shadow-2xl border border-white/80 p-6 flex flex-col justify-between"
           >
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#82B82E]"></span>
-                <span class="text-xs font-extrabold tracking-wider text-slate-800 uppercase">SINERGY DATA</span>
+                <span class="text-xs font-extrabold tracking-wider text-slate-800 uppercase">POTENSI NASIONAL</span>
               </div>
-              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">DATASET RESMI</span>
+              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">DATASET ESDM</span>
             </div>
 
             <div class="my-auto py-1">
-              <div class="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-none">
+              <div class="text-5xl font-extrabold text-slate-900 tracking-tight leading-none">
                 23,96 <span class="text-2xl font-bold text-slate-400">GW</span>
               </div>
               <div class="text-xs font-semibold text-slate-500 mt-2">
-                Total Potensi Panas Bumi Nasional
+                Total Potensi Sumber Daya Panas Bumi RI
               </div>
             </div>
 
@@ -637,105 +632,102 @@ const scrollBento = (direction: 'left' | 'right') => {
             </div>
           </div>
 
-          <!-- Card 3: Video / PLTP Photo Card with Play Button (Matching Video Projects card) -->
+          <!-- Card 3: 14 PLTP Photo Card -->
           <div
-            class="snap-start relative w-[290px] sm:w-[320px] h-[290px] sm:h-[310px] shrink-0 rounded-[28px] overflow-hidden shadow-2xl border border-white/80 bg-cover bg-center flex flex-col justify-between p-4"
+            class="snap-start relative w-[290px] sm:w-[320px] h-[300px] shrink-0 rounded-[28px] overflow-hidden shadow-2xl border border-white/80 bg-cover bg-center flex flex-col justify-between p-4"
             style="background-image: url('/images/pltp/pltp-dieng.jpg');"
           >
-            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30 pointer-events-none"></div>
 
             <div class="relative z-10 flex items-center justify-between">
               <span class="px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[10px] font-extrabold text-slate-900 uppercase tracking-wider shadow-sm">
-                VIDEO PROJECTS
+                14 PLTP OPERASIONAL
               </span>
-              <button
-                type="button"
+              <Link
+                href="/atlas"
                 class="w-8 h-8 rounded-full bg-white/95 backdrop-blur-md flex items-center justify-center text-slate-900 shadow-md hover:scale-105 transition-transform cursor-pointer"
-                aria-label="Play video"
+                aria-label="Lihat di Atlas"
               >
                 <svg class="w-3.5 h-3.5 fill-current ml-0.5" viewBox="0 0 24 24">
                   <path d="M8 5v14l11-7z" />
                 </svg>
-              </button>
+              </Link>
             </div>
 
             <div class="relative z-10 bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-lg border border-white/60">
-              <div class="text-xs font-bold text-slate-900">14+ Proyek PLTP</div>
-              <div class="text-[10px] text-slate-500 font-medium">Video Production &middot; Visual Storytelling</div>
+              <div class="text-xs font-bold text-slate-900">Pusat Listrik Tenaga Panas Bumi</div>
+              <div class="text-[10px] text-slate-500 font-medium">Dieng, Kamojang, Sarulla, Salak &middot; 2.215 MW</div>
             </div>
           </div>
 
-          <!-- Card 4: Social / Organization Profile Card (Matching Sinergy News social card) -->
+          <!-- Card 4: Geothermal Atlas Spasial Card -->
           <div
-            class="snap-start w-[290px] sm:w-[320px] h-[290px] sm:h-[310px] shrink-0 rounded-[28px] bg-white text-slate-900 shadow-2xl border border-white/80 p-5 flex flex-col justify-between"
-          >
-            <div class="flex items-start gap-3">
-              <div class="w-10 h-10 rounded-full bg-geonusa-primary/10 border border-geonusa-border p-1 shrink-0 flex items-center justify-center">
-                <img src="/logo-icon.png" alt="GEONUSA" class="w-7 h-7 object-contain" />
-              </div>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1">
-                  <span class="text-xs font-bold text-slate-900 truncate">GEONUSA Media</span>
-                  <svg class="w-3.5 h-3.5 text-blue-500 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                </div>
-                <div class="text-[10px] text-slate-400">@geonusa.id</div>
-              </div>
-              <div class="flex items-center gap-2 text-right text-[10px] font-bold text-slate-700">
-                <div><div>3,456</div><div class="text-[8px] text-slate-400 font-normal">posts</div></div>
-                <div><div>21.8K</div><div class="text-[8px] text-slate-400 font-normal">followers</div></div>
-                <div><div>189</div><div class="text-[8px] text-slate-400 font-normal">following</div></div>
-              </div>
-            </div>
-
-            <div class="text-[11px] text-slate-600 leading-tight space-y-1 my-auto">
-              <div class="font-bold text-slate-800">Media Energi, Bisnis &amp; Kebijakan Publik Indonesia.</div>
-              <div>Independen &amp; Terpercaya.</div>
-              <div>Berita Terbaru Sektor Energi, Geothermal &amp; Renewables.</div>
-              <div class="text-geonusa-teal font-medium">#GeonusaAtlas #GeothermalIndonesia</div>
-            </div>
-
-            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#82B82E]"></span>
-              <div class="text-[10px]">
-                <span class="font-bold text-slate-900">SINERGY NEWS</span>
-                <span class="text-slate-400 mx-1">&middot;</span>
-                <span class="text-slate-500">Media &middot; Editorial &middot; Digital</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Card 5: Website Projects / Atlas Card (Matching Website Projects card) -->
-          <div
-            class="snap-start w-[290px] sm:w-[320px] h-[290px] sm:h-[310px] shrink-0 rounded-[28px] bg-white text-slate-900 shadow-2xl border border-white/80 p-6 flex flex-col justify-between"
+            class="snap-start w-[290px] sm:w-[320px] h-[300px] shrink-0 rounded-[28px] bg-white text-slate-900 shadow-2xl border border-white/80 p-6 flex flex-col justify-between"
           >
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-[#82B82E]"></span>
-                <span class="text-xs font-extrabold tracking-wider text-slate-800 uppercase">WEBSITE PROJECTS</span>
+                <span class="text-xs font-extrabold tracking-wider text-slate-800 uppercase">GEOTHERMAL ATLAS</span>
               </div>
               <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
               </svg>
             </div>
 
             <div class="my-auto py-1">
-              <div class="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-none">
-                20+
+              <div class="text-5xl font-extrabold text-slate-900 tracking-tight leading-none">
+                14+ <span class="text-2xl font-bold text-slate-400">WKP</span>
               </div>
               <div class="text-xs font-semibold text-slate-500 mt-2">
-                Website telah dikerjakan &amp; terpetakan
+                Wilayah Kerja Panas Bumi Terpetakan
               </div>
             </div>
 
             <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
               <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-700">
-                Web Development
+                MapLibre WebGIS
               </span>
               <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-700">
-                UI/UX
+                EPSG:4326
               </span>
               <span class="px-2.5 py-1 rounded-lg bg-[#82B82E]/15 text-[10px] font-bold text-geonusa-primary">
-                WebGIS
+                PostGIS
+              </span>
+            </div>
+          </div>
+
+          <!-- Card 5: Riset & Publikasi Ilmiah Card -->
+          <div
+            class="snap-start w-[290px] sm:w-[320px] h-[300px] shrink-0 rounded-[28px] bg-white text-slate-900 shadow-2xl border border-white/80 p-6 flex flex-col justify-between"
+          >
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#82B82E]"></span>
+                <span class="text-xs font-extrabold tracking-wider text-slate-800 uppercase">REPOSITORI ILMIAH</span>
+              </div>
+              <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+            </div>
+
+            <div class="my-auto py-1">
+              <div class="text-5xl font-extrabold text-slate-900 tracking-tight leading-none">
+                66+
+              </div>
+              <div class="text-xs font-semibold text-slate-500 mt-2">
+                Publikasi Riset &amp; Dokumen Teknis WKP
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-700">
+                Peer-Reviewed
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[10px] font-bold text-slate-700">
+                Vulkanologi
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-[#82B82E]/15 text-[10px] font-bold text-geonusa-primary">
+                Eksplorasi
               </span>
             </div>
           </div>

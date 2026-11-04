@@ -5,7 +5,7 @@ import type { SharedProps } from '@/Types'
 
 const page = usePage<SharedProps>()
 const mobileMenuOpen = ref(false)
-const capabilitiesOpen = ref(false)
+const atlasDropdownOpen = ref(false)
 const langOpen = ref(false)
 
 const isHome = computed(() => {
@@ -16,6 +16,7 @@ const isHome = computed(() => {
 const navigation = [
   { name: 'Geothermal Atlas', href: '/atlas' },
   { name: 'WKP Directory', href: '/wkp' },
+  { name: 'Riset & Publikasi', href: '/research' },
 ]
 </script>
 
@@ -24,13 +25,13 @@ const navigation = [
     <!-- Top Header: Floating Island on Home, Sticky Clean on Other Pages -->
     <header
       v-if="isHome"
-      class="absolute top-0 left-0 right-0 z-40 pt-4 sm:pt-6 px-4 sm:px-6 lg:px-8"
+      class="absolute top-0 left-0 right-0 z-40 pt-5 px-4 sm:px-6 lg:px-8"
     >
       <div class="max-w-7xl mx-auto flex items-center justify-between">
         <!-- Left: Floating Rounded Logo Card -->
         <Link
           href="/"
-          class="bg-white/95 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 shadow-md border border-white/60 hover:shadow-lg transition-all flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 shrink-0 group"
+          class="bg-white/95 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 shadow-md border border-white/70 hover:shadow-lg transition-all flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 shrink-0 group"
           aria-label="GEONUSA Home"
         >
           <img
@@ -41,34 +42,28 @@ const navigation = [
         </Link>
 
         <!-- Center: Floating Capsule Navigation Pill (Desktop) -->
-        <nav class="hidden lg:flex items-center gap-6 xl:gap-8 bg-white/95 backdrop-blur-md rounded-full shadow-lg border border-white/60 px-8 py-3 text-sm font-semibold text-slate-800">
+        <nav class="hidden lg:flex items-center gap-6 xl:gap-8 bg-white/95 backdrop-blur-md rounded-full shadow-lg border border-white/70 px-8 py-3 text-sm font-semibold text-slate-800">
           <Link
             href="/"
             class="text-slate-950 font-bold hover:text-geonusa-primary transition-colors"
           >
             Beranda
           </Link>
-          <a
-            href="#profil"
-            class="text-slate-700 hover:text-geonusa-primary transition-colors"
-          >
-            Profil
-          </a>
 
-          <!-- Kapabilitas Dropdown -->
+          <!-- Atlas & Fitur Dropdown -->
           <div
             class="relative"
-            @mouseenter="capabilitiesOpen = true"
-            @mouseleave="capabilitiesOpen = false"
+            @mouseenter="atlasDropdownOpen = true"
+            @mouseleave="atlasDropdownOpen = false"
           >
             <button
-              class="flex items-center gap-1.5 text-slate-700 hover:text-geonusa-primary transition-colors py-1 focus:outline-hidden"
               type="button"
+              class="flex items-center gap-1.5 text-slate-700 hover:text-geonusa-primary transition-colors py-1 focus:outline-hidden cursor-pointer"
             >
-              <span>Kapabilitas</span>
+              <span>Geothermal Atlas</span>
               <svg
                 class="w-3.5 h-3.5 transition-transform"
-                :class="capabilitiesOpen ? 'rotate-180 text-geonusa-accent' : 'text-slate-400'"
+                :class="atlasDropdownOpen ? 'rotate-180 text-geonusa-accent' : 'text-slate-400'"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -79,8 +74,8 @@ const navigation = [
 
             <!-- Dropdown Popover -->
             <div
-              v-show="capabilitiesOpen"
-              class="absolute top-full left-1/2 -translate-x-1/2 pt-2 w-64 z-50"
+              v-show="atlasDropdownOpen"
+              class="absolute top-full left-1/2 -translate-x-1/2 pt-2 w-72 z-50"
             >
               <div class="bg-white/98 backdrop-blur-md rounded-2xl shadow-xl border border-geonusa-border p-2 space-y-1">
                 <Link
@@ -93,8 +88,8 @@ const navigation = [
                     </svg>
                   </div>
                   <div>
-                    <div class="text-geonusa-primary font-bold">Geothermal Atlas</div>
-                    <div class="text-[10px] text-geonusa-muted font-normal">Peta WebGIS &amp; Lapisan Spasial</div>
+                    <div class="text-geonusa-primary font-bold">Buka Geothermal Atlas Penuh</div>
+                    <div class="text-[10px] text-geonusa-muted font-normal">Peta WebGIS Interaktif &amp; Lapisan Spasial</div>
                   </div>
                 </Link>
 
@@ -108,8 +103,8 @@ const navigation = [
                     </svg>
                   </div>
                   <div>
-                    <div class="text-geonusa-primary font-bold">Direktori WKP</div>
-                    <div class="text-[10px] text-geonusa-muted font-normal">Database Wilayah Kerja RI</div>
+                    <div class="text-geonusa-primary font-bold">Direktori WKP Nasional</div>
+                    <div class="text-[10px] text-geonusa-muted font-normal">Database Wilayah Kerja Panas Bumi RI</div>
                   </div>
                 </Link>
 
@@ -124,7 +119,7 @@ const navigation = [
                   </div>
                   <div>
                     <div class="text-geonusa-primary font-bold">14 PLTP Komersial</div>
-                    <div class="text-[10px] text-geonusa-muted font-normal">2.215 MW Terpasang</div>
+                    <div class="text-[10px] text-geonusa-muted font-normal">2.215 MW Kapasitas Terpasang</div>
                   </div>
                 </a>
               </div>
@@ -132,14 +127,28 @@ const navigation = [
           </div>
 
           <Link
-            href="/news"
+            href="/wkp"
             class="text-slate-700 hover:text-geonusa-primary transition-colors"
           >
-            Berita &amp; Blog
+            Direktori WKP
           </Link>
+
+          <Link
+            href="/research"
+            class="text-slate-700 hover:text-geonusa-primary transition-colors"
+          >
+            Riset &amp; Publikasi
+          </Link>
+
+          <a
+            href="#profil"
+            class="text-slate-700 hover:text-geonusa-primary transition-colors"
+          >
+            Profil GEONUSA
+          </a>
         </nav>
 
-        <!-- Right: Language Pill & Login CTA -->
+        <!-- Right: Language Pill & Atlas CTA -->
         <div class="flex items-center gap-3 shrink-0">
           <!-- Language Selector Pill (Desktop) -->
           <div
@@ -149,7 +158,7 @@ const navigation = [
           >
             <button
               type="button"
-              class="bg-white/95 backdrop-blur-md rounded-full px-4 py-2.5 text-xs font-bold text-slate-800 shadow-md border border-white/60 flex items-center gap-1.5 hover:bg-white transition-all cursor-pointer"
+              class="bg-white/95 backdrop-blur-md rounded-full px-4 py-2.5 text-xs font-bold text-slate-800 shadow-md border border-white/70 flex items-center gap-1.5 hover:bg-white transition-all cursor-pointer"
             >
               <span class="text-sm">🇮🇩</span>
               <span>ID</span>
@@ -165,43 +174,29 @@ const navigation = [
                   <span>🇮🇩 Indonesia</span>
                   <span>✓</span>
                 </div>
-                <div class="px-3 py-1.5 rounded-lg text-slate-500 font-medium flex items-center justify-between opacity-60 cursor-not-allowed">
+                <div class="px-3 py-1.5 rounded-lg text-slate-400 font-medium flex items-center justify-between opacity-70 cursor-not-allowed">
                   <span>🇬🇧 English</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Login CTA Button (Lime #82B82E) -->
+          <!-- Explore Atlas / Login CTA Button -->
           <Link
-            v-if="!page.props.auth.user"
-            href="/login"
-            class="bg-[#82B82E] hover:bg-[#74a627] text-slate-900 font-bold px-6 py-2.5 rounded-full text-xs sm:text-sm shadow-md transition-all active:scale-95"
+            href="/atlas"
+            class="bg-[#82B82E] hover:bg-[#74a627] text-slate-900 font-bold px-6 py-2.5 rounded-full text-xs sm:text-sm shadow-md transition-all active:scale-95 inline-flex items-center gap-2"
           >
-            Login
-          </Link>
-          <Link
-            v-else-if="page.props.auth.user.role === 'admin'"
-            href="/admin"
-            class="bg-[#82B82E] hover:bg-[#74a627] text-slate-900 font-bold px-5 py-2.5 rounded-full text-xs shadow-md transition-all active:scale-95"
-          >
-            Dashboard
-          </Link>
-          <Link
-            v-else
-            href="/logout"
-            method="post"
-            as="button"
-            class="bg-white/95 text-slate-900 font-bold px-5 py-2.5 rounded-full text-xs shadow-md border border-white/60"
-          >
-            Keluar
+            <svg class="w-4 h-4 text-slate-900" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+            </svg>
+            <span>Explore Atlas</span>
           </Link>
 
           <!-- Mobile Hamburger Pill -->
           <div class="flex lg:hidden items-center">
             <button
               @click="mobileMenuOpen = !mobileMenuOpen"
-              class="p-2.5 bg-white/95 backdrop-blur-md rounded-2xl shadow-md border border-white/60 text-slate-800 hover:text-geonusa-primary"
+              class="p-2.5 bg-white/95 backdrop-blur-md rounded-2xl shadow-md border border-white/70 text-slate-800 hover:text-geonusa-primary"
               aria-label="Toggle menu"
             >
               <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -223,17 +218,10 @@ const navigation = [
           >
             Beranda
           </Link>
-          <a
-            href="#profil"
-            @click="mobileMenuOpen = false"
-            class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-geonusa-bg"
-          >
-            Profil
-          </a>
           <Link
             href="/atlas"
             @click="mobileMenuOpen = false"
-            class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-geonusa-bg flex items-center justify-between"
+            class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-800 hover:bg-geonusa-bg flex items-center justify-between"
           >
             <span>Geothermal Atlas (WebGIS)</span>
             <span class="text-2xs bg-geonusa-accent/20 text-geonusa-teal px-2 py-0.5 rounded font-bold">Interactive</span>
@@ -241,36 +229,42 @@ const navigation = [
           <Link
             href="/wkp"
             @click="mobileMenuOpen = false"
-            class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-geonusa-bg"
+            class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-800 hover:bg-geonusa-bg"
           >
-            Direktori WKP
+            Direktori WKP Nasional
           </Link>
           <a
             href="#peta-persebaran"
             @click="mobileMenuOpen = false"
-            class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-geonusa-bg"
+            class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-800 hover:bg-geonusa-bg"
           >
             14 PLTP Komersial (2.215 MW)
           </a>
           <Link
-            href="/news"
+            href="/research"
             @click="mobileMenuOpen = false"
-            class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-geonusa-bg"
+            class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-800 hover:bg-geonusa-bg"
           >
-            Berita &amp; Blog
+            Riset &amp; Publikasi
           </Link>
+          <a
+            href="#profil"
+            @click="mobileMenuOpen = false"
+            class="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-800 hover:bg-geonusa-bg"
+          >
+            Profil GEONUSA
+          </a>
           <div class="pt-3 border-t border-geonusa-border flex items-center justify-between">
             <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700 px-2 py-1">
               <span>🇮🇩 ID</span>
               <span class="text-slate-400 font-normal">| EN</span>
             </div>
             <Link
-              v-if="!page.props.auth.user"
-              href="/login"
+              href="/atlas"
               @click="mobileMenuOpen = false"
               class="px-5 py-2 rounded-full font-bold text-slate-900 bg-[#82B82E] text-xs shadow-md"
             >
-              Login
+              Explore Atlas →
             </Link>
           </div>
         </div>
