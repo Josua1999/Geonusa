@@ -14,7 +14,6 @@ use App\Models\PowerPlant;
 use App\Models\PowerPlantUnit;
 use App\Models\Wkp;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class WkpSeeder extends Seeder
 {

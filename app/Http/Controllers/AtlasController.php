@@ -67,7 +67,7 @@ class AtlasController extends Controller
             if ($geometry) {
                 $features[] = [
                     'type' => 'Feature',
-                    'id' => 'wkp-poly-' . $wkp->id,
+                    'id' => 'wkp-poly-'.$wkp->id,
                     'geometry' => $geometry,
                     'properties' => [
                         'feature_type' => 'wkp_polygon',
@@ -97,7 +97,7 @@ class AtlasController extends Controller
             if ($wkp->latitude && $wkp->longitude) {
                 $features[] = [
                     'type' => 'Feature',
-                    'id' => 'wkp-point-' . $wkp->id,
+                    'id' => 'wkp-point-'.$wkp->id,
                     'geometry' => [
                         'type' => 'Point',
                         'coordinates' => [(float) $wkp->longitude, (float) $wkp->latitude],
@@ -126,7 +126,7 @@ class AtlasController extends Controller
             if ($pltp->latitude && $pltp->longitude) {
                 $features[] = [
                     'type' => 'Feature',
-                    'id' => 'pltp-' . $pltp->id,
+                    'id' => 'pltp-'.$pltp->id,
                     'geometry' => [
                         'type' => 'Point',
                         'coordinates' => [(float) $pltp->longitude, (float) $pltp->latitude],
@@ -156,4 +156,3 @@ class AtlasController extends Controller
         ]);
     }
 }
-

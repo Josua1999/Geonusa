@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\AcademyModule;
 use App\Models\Dataset;
 use App\Models\Expedition;
-use App\Models\GeothermalField;
-use App\Models\GeothermalWell;
 use App\Models\NewsArticle;
 use App\Models\PowerPlant;
 use App\Models\ResearchPublication;
@@ -53,4 +51,3 @@ class HomeController extends Controller
         ]);
     }
 }
-

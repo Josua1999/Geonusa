@@ -47,4 +47,3 @@ enum DevelopmentStatus: string
         };
     }
 }
-

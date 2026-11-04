@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\PowerPlant;
-use App\Models\Wkp;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -83,4 +82,3 @@ class PowerPlantController extends Controller
         ]);
     }
 }
-

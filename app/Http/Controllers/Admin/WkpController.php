@@ -92,7 +92,7 @@ class WkpController extends Controller
             'geometry' => ['nullable', 'string', function ($attribute, $value, $fail) {
                 if ($value) {
                     $decoded = json_decode($value, true);
-                    if (!is_array($decoded) || !isset($decoded['type']) || !isset($decoded['coordinates'])) {
+                    if (! is_array($decoded) || ! isset($decoded['type']) || ! isset($decoded['coordinates'])) {
                         $fail('The geometry must be a valid GeoJSON object (Polygon or MultiPolygon).');
                     }
                 }
@@ -148,7 +148,7 @@ class WkpController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'code' => ['nullable', 'string', 'max:50', 'unique:wkp,code,' . $wkp->id],
+            'code' => ['nullable', 'string', 'max:50', 'unique:wkp,code,'.$wkp->id],
             'province' => ['required', 'string', 'max:100'],
             'regency' => ['nullable', 'string', 'max:100'],
             'island' => ['nullable', 'string', 'max:50'],
@@ -172,7 +172,7 @@ class WkpController extends Controller
             'published' => ['boolean'],
         ]);
 
-        if (($validated['published'] ?? false) && !$wkp->published) {
+        if (($validated['published'] ?? false) && ! $wkp->published) {
             $validated['published_at'] = now();
         }
 
@@ -191,13 +191,14 @@ class WkpController extends Controller
     {
         $oldPublished = $wkp->published;
         $wkp->update([
-            'published' => !$oldPublished,
-            'published_at' => !$oldPublished ? now() : null,
+            'published' => ! $oldPublished,
+            'published_at' => ! $oldPublished ? now() : null,
         ]);
 
         AuditLog::record($wkp->published ? 'published' : 'unpublished', $wkp);
 
         $statusText = $wkp->published ? 'dipublikasikan ke Atlas publik' : 'ditarik dari publikasi (draft)';
+
         return back()->with('success', "WKP {$wkp->name} {$statusText}.");
     }
 
@@ -214,4 +215,3 @@ class WkpController extends Controller
         return redirect()->route('admin.wkp.index')->with('success', "WKP {$wkp->name} berhasil dihapus.");
     }
 }
-

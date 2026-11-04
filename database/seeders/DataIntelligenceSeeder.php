@@ -4,11 +4,10 @@ namespace Database\Seeders;
 
 use App\Enums\AccessLevel;
 use App\Enums\WellType;
-use App\Models\DataSource;
 use App\Models\Dataset;
+use App\Models\DataSource;
 use App\Models\Developer;
 use App\Models\GeothermalField;
-use App\Models\GeothermalManifestation;
 use App\Models\GeothermalWell;
 use App\Models\Infrastructure;
 use App\Models\Operator;
@@ -17,7 +16,6 @@ use App\Models\PowerPlantUnit;
 use App\Models\ResearchPublication;
 use App\Models\Wkp;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class DataIntelligenceSeeder extends Seeder
 {
@@ -138,7 +136,9 @@ class DataIntelligenceSeeder extends Seeder
         $fields = [];
         foreach ($fieldsData as $fd) {
             $wkp = $wkps->get($fd['wkp_slug']);
-            if (!$wkp) continue;
+            if (! $wkp) {
+                continue;
+            }
 
             $fields[$fd['slug']] = GeothermalField::firstOrCreate(
                 ['slug' => $fd['slug']],
@@ -316,7 +316,9 @@ class DataIntelligenceSeeder extends Seeder
 
         foreach ($pltpData as $pd) {
             $wkp = $wkps->get($pd['wkp_slug']);
-            if (!$wkp) continue;
+            if (! $wkp) {
+                continue;
+            }
 
             $dev = $pd['developer_slug'] ? $developers->get($pd['developer_slug']) : null;
             $op = $pd['operator_slug'] ? $operators->get($pd['operator_slug']) : null;
@@ -493,7 +495,9 @@ class DataIntelligenceSeeder extends Seeder
 
         foreach ($wellsData as $wd) {
             $wkp = $wkps->get($wd['wkp_slug']);
-            if (!$wkp) continue;
+            if (! $wkp) {
+                continue;
+            }
 
             $field = $fields[$wd['field_slug']] ?? null;
 
@@ -552,7 +556,9 @@ class DataIntelligenceSeeder extends Seeder
 
         foreach ($infraData as $ind) {
             $wkp = $wkps->get($ind['wkp_slug']);
-            if (!$wkp) continue;
+            if (! $wkp) {
+                continue;
+            }
 
             Infrastructure::firstOrCreate(
                 ['name' => $ind['name']],
@@ -749,4 +755,3 @@ class DataIntelligenceSeeder extends Seeder
         }
     }
 }
-

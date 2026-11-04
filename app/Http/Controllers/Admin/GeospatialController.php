@@ -3,11 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
 use App\Models\Dataset;
 use App\Models\Wkp;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -52,7 +50,7 @@ class GeospatialController extends Controller
             $rawJson = file_get_contents($request->file('file')->getRealPath());
         }
 
-        if (!$rawJson) {
+        if (! $rawJson) {
             return response()->json([
                 'valid' => false,
                 'message' => 'Tidak ada data GeoJSON yang diunggah atau diinputkan.',
@@ -60,7 +58,7 @@ class GeospatialController extends Controller
         }
 
         $decoded = json_decode($rawJson, true);
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             return response()->json([
                 'valid' => false,
                 'message' => 'Format JSON tidak valid (sintaks error).',
@@ -69,7 +67,7 @@ class GeospatialController extends Controller
 
         // Validate GeoJSON Structure
         $type = $decoded['type'] ?? null;
-        if (!in_array($type, ['FeatureCollection', 'Feature', 'Polygon', 'MultiPolygon', 'Point', 'MultiPoint'])) {
+        if (! in_array($type, ['FeatureCollection', 'Feature', 'Polygon', 'MultiPolygon', 'Point', 'MultiPoint'])) {
             return response()->json([
                 'valid' => false,
                 'message' => "Tipe GeoJSON '{$type}' tidak didukung. Harus berupa FeatureCollection, Feature, Polygon, atau MultiPolygon.",
@@ -87,15 +85,25 @@ class GeospatialController extends Controller
             if (is_array($coords) && count($coords) >= 2 && is_numeric($coords[0]) && is_numeric($coords[1])) {
                 $lng = (float) $coords[0];
                 $lat = (float) $coords[1];
-                if ($lng < $minLng) $minLng = $lng;
-                if ($lng > $maxLng) $maxLng = $lng;
-                if ($lat < $minLat) $minLat = $lat;
-                if ($lat > $maxLat) $maxLat = $lat;
+                if ($lng < $minLng) {
+                    $minLng = $lng;
+                }
+                if ($lng > $maxLng) {
+                    $maxLng = $lng;
+                }
+                if ($lat < $minLat) {
+                    $minLat = $lat;
+                }
+                if ($lat > $maxLat) {
+                    $maxLat = $lat;
+                }
             }
         };
 
         $scanArray = function ($arr) use (&$scanArray, $checkCoords) {
-            if (!is_array($arr)) return;
+            if (! is_array($arr)) {
+                return;
+            }
             if (count($arr) >= 2 && is_numeric($arr[0]) && is_numeric($arr[1])) {
                 $checkCoords($arr);
             } else {
@@ -145,4 +153,3 @@ class GeospatialController extends Controller
         ]);
     }
 }
-

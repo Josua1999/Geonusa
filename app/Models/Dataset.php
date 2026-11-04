@@ -46,7 +46,7 @@ class Dataset extends Model
      */
     public function getFormattedFileSize(): string
     {
-        if (!$this->file_size_bytes) {
+        if (! $this->file_size_bytes) {
             return '—';
         }
 
@@ -59,7 +59,6 @@ class Dataset extends Model
             $unit++;
         }
 
-        return round($size, 2) . ' ' . $units[$unit];
+        return round($size, 2).' '.$units[$unit];
     }
 }
-

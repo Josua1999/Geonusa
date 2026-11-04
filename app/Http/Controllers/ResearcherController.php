@@ -57,4 +57,3 @@ class ResearcherController extends Controller
         ]);
     }
 }
-

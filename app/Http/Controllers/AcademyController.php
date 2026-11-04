@@ -82,4 +82,3 @@ class AcademyController extends Controller
         ]);
     }
 }
-

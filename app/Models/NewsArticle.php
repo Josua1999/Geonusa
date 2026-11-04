@@ -42,4 +42,3 @@ class NewsArticle extends Model
         return $this->belongsTo(DataSource::class);
     }
 }
-

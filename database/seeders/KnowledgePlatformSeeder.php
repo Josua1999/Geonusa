@@ -3,15 +3,15 @@
 namespace Database\Seeders;
 
 use App\Models\AcademyModule;
-use App\Models\DataSource;
 use App\Models\Dataset;
+use App\Models\DataSource;
 use App\Models\Expedition;
 use App\Models\ExpeditionStop;
 use App\Models\GeothermalProject;
 use App\Models\NewsArticle;
 use App\Models\Organization;
-use App\Models\ResearchPublication;
 use App\Models\ResearcherProfile;
+use App\Models\ResearchPublication;
 use App\Models\Wkp;
 use Illuminate\Database\Seeder;
 
@@ -125,7 +125,7 @@ class KnowledgePlatformSeeder extends Seeder
                 'estimated_minutes' => 25,
                 'order_num' => 1,
                 'wkp_slug' => 'wkp-kamojang-darajat',
-                'content' => "# Modul 1: Dasar Sistem Panas Bumi Indonesia
+                'content' => '# Modul 1: Dasar Sistem Panas Bumi Indonesia
 
 ## 1. Konsep Dasar Panas Bumi
 Panas bumi (*geothermal energy*) adalah energi panas alami yang tersimpan di dalam batuan dan fluida di bawah kerak bumi. Di Indonesia, keberadaan energi ini sangat berlimpah karena letak geografisnya yang berada tepat di pertemuan tiga lempeng tektonik aktif dunia:
@@ -144,7 +144,7 @@ Sebuah sistem panas bumi yang dapat dieksploitasi secara komersial membutuhkan 5
 5. **Mekanisme Pengisian Ulang (Recharge System):** Daerah resapan air hujan di dataran tinggi yang menjaga kelangsungan sirkulasi hidrotermal alami secara berkelanjutan.
 
 ## 3. Studi Kasus Nyata: WKP Kamojang
-Sebagai contoh lapangan uap kering (*vapour-dominated*) tertua di Indonesia, Kamojang memiliki batuan penudung lempung montmorillonit-illit yang sangat kedap di kedalaman 200–500 meter, mempertahankan uap bersuhu 245°C di bawahnya tanpa hilang ke udara bebas.",
+Sebagai contoh lapangan uap kering (*vapour-dominated*) tertua di Indonesia, Kamojang memiliki batuan penudung lempung montmorillonit-illit yang sangat kedap di kedalaman 200–500 meter, mempertahankan uap bersuhu 245°C di bawahnya tanpa hilang ke udara bebas.',
             ],
             [
                 'title' => 'Geologi Reservoir & Mineral Alterasi Hidrotermal',
@@ -156,7 +156,7 @@ Sebagai contoh lapangan uap kering (*vapour-dominated*) tertua di Indonesia, Kam
                 'order_num' => 2,
                 'wkp_slug' => 'wkp-dieng',
                 'research_slug' => 'hydrothermal-alteration-deep-reservoir-dieng',
-                'content' => "# Modul 2: Geologi Reservoir & Mineral Alterasi
+                'content' => '# Modul 2: Geologi Reservoir & Mineral Alterasi
 
 ## 1. Peran Mineral Alterasi sebagai Termometer Alami
 Ketika fluida hidrotermal panas berinteraksi dengan batuan samping (*host rocks*), terjadi reaksi pertukaran ion dan pembentukan mineral sekunder yang spesifik terhadap temperatur dan kimia fluida:
@@ -166,7 +166,7 @@ Ketika fluida hidrotermal panas berinteraksi dengan batuan samping (*host rocks*
 - **Zona Actinolite:** Suhu > 290°C (Zona dalam suhu ultra-tinggi)
 
 ## 2. Studi Kasus: Sumur HCE-9A Lapangan Sileri Dieng
-Di Dataran Tinggi Dieng, kehadiran mineral wairakite dan epidote euhedral pada serbuk bor (*cutting*) sumur HCE-9A pada kedalaman 1.800–2.500 m mengonfirmasi bahwa fluida yang terperangkap berada pada suhu di atas 300°C dengan reservoir bertekanan 78 bar.",
+Di Dataran Tinggi Dieng, kehadiran mineral wairakite dan epidote euhedral pada serbuk bor (*cutting*) sumur HCE-9A pada kedalaman 1.800–2.500 m mengonfirmasi bahwa fluida yang terperangkap berada pada suhu di atas 300°C dengan reservoir bertekanan 78 bar.',
             ],
             [
                 'title' => 'Eksplorasi Geofisika: Magnetotellurik (MT) & Resistivitas',
@@ -178,7 +178,7 @@ Di Dataran Tinggi Dieng, kehadiran mineral wairakite dan epidote euhedral pada s
                 'order_num' => 3,
                 'wkp_slug' => 'wkp-sarulla',
                 'dataset_slug' => 'model-mt-sarulla-geopackage',
-                'content' => "# Modul 3: Eksplorasi Geofisika Magnetotellurik (MT)
+                'content' => '# Modul 3: Eksplorasi Geofisika Magnetotellurik (MT)
 
 ## 1. Mengapa Metode Resistivitas Efektif untuk Geotermal?
 Zona penudung panas bumi yang kaya mineral lempung hidrotermal (khususnya smektit) memiliki tahanan jenis listrik yang sangat rendah (< 10 Ohm.m). Sebaliknya, batuan reservoar bertemperatur tinggi (>240°C) yang terisi mineral illit dan epidot memiliki tahanan jenis yang lebih tinggi (20–100 Ohm.m).
@@ -186,7 +186,7 @@ Zona penudung panas bumi yang kaya mineral lempung hidrotermal (khususnya smekti
 ## 2. Pola Khas Kontras Resistivitas:
 1. **Lapisan Atas:** Resistivitas sedang (batuan vulkanik permukaan segar)
 2. **Conductive Cap (Tudung Konduktif):** Tahanan jenis sangat rendah < 10 Ohm.m berbentuk kubah pelindung (*clay cap dome*)
-3. **Resistive Core (Reservoar):** Peningkatan tahanan jenis di bawah tudung konduktif menandakan zona permeabel bertemperatur tinggi tempat sumur harus ditargetkan.",
+3. **Resistive Core (Reservoar):** Peningkatan tahanan jenis di bawah tudung konduktif menandakan zona permeabel bertemperatur tinggi tempat sumur harus ditargetkan.',
             ],
             [
                 'title' => 'Pembangkit Listrik Tenaga Panas Bumi: Single Flash vs Combined Cycle',
@@ -197,7 +197,7 @@ Zona penudung panas bumi yang kaya mineral lempung hidrotermal (khususnya smekti
                 'estimated_minutes' => 40,
                 'order_num' => 4,
                 'wkp_slug' => 'wkp-sarulla',
-                'content' => "# Modul 4: Teknologi Pembangkitan Listrik Geotermal
+                'content' => '# Modul 4: Teknologi Pembangkitan Listrik Geotermal
 
 ## 1. Pembangkitan Single Flash Steam
 Pada sistem dua fasa (*two-phase*), fluida campuran air panas dan uap dialirkan ke **Separator Siklonik**. Uap bertekanan tinggi dipisahkan untuk memutar bilah turbin yang memutar poros generator listrik. Uap keluar turbin dikondensasikan di kondensor dan diinjeksikan kembali.
@@ -206,7 +206,7 @@ Pada sistem dua fasa (*two-phase*), fluida campuran air panas dan uap dialirkan 
 Pada fluida bersuhu sedang atau air garam (*brine*) hasil pemisahan separator yang masih bersuhu 130–170°C, panasnya dialirkan melalui penukar panas (*heat exchanger*) untuk memanaskan fluida kerja organik (seperti isopentana atau isobutana) yang memiliki titik didih jauh lebih rendah dari air. Uap organik memutar turbin biner tanpa mengeluarkan emisi gas ke atmosfer.
 
 ## 3. Kombinasi Sarulla:
-PLTP Sarulla 330 MW di Sumatera Utara memadukan turbin flash steam dengan unit biner Ormat OEC di bagian bawah (*bottoming unit*), memanfaatkan 100% energi termal brine sebelum reinjeksi total.",
+PLTP Sarulla 330 MW di Sumatera Utara memadukan turbin flash steam dengan unit biner Ormat OEC di bagian bawah (*bottoming unit*), memanfaatkan 100% energi termal brine sebelum reinjeksi total.',
             ],
         ];
 

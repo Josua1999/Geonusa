@@ -1,14 +1,10 @@
 <?php
 
 use App\Enums\AccessLevel;
-use App\Enums\WellType;
 use App\Models\Dataset;
 use App\Models\GeothermalField;
 use App\Models\GeothermalWell;
-use App\Models\PowerPlant;
-use App\Models\ResearchPublication;
 use App\Models\User;
-use App\Models\Wkp;
 use Database\Seeders\DatabaseSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -205,4 +201,3 @@ test('admin geospatial endpoint validates geojson geometry and bounds', function
         'crs' => 'EPSG:4326 (WGS 84)',
     ]);
 });
-

@@ -57,4 +57,3 @@ class GeothermalField extends Model
         return $this->hasMany(Infrastructure::class, 'field_id');
     }
 }
-

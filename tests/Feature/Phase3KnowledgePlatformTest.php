@@ -8,7 +8,6 @@ use App\Models\GeothermalProject;
 use App\Models\NewsArticle;
 use App\Models\Organization;
 use App\Models\ResearcherProfile;
-use App\Models\Wkp;
 use Database\Seeders\DataIntelligenceSeeder;
 use Database\Seeders\KnowledgePlatformSeeder;
 use Database\Seeders\WkpSeeder;

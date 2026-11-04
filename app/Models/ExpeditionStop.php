@@ -40,4 +40,3 @@ class ExpeditionStop extends Model
         return $this->belongsTo(Expedition::class);
     }
 }
-

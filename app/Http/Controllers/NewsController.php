@@ -67,4 +67,3 @@ class NewsController extends Controller
         ]);
     }
 }
-

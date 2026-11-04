@@ -60,4 +60,3 @@ class Organization extends Model
         return $this->hasMany(Wkp::class, 'operator_id');
     }
 }
-

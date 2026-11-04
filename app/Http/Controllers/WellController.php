@@ -103,4 +103,3 @@ class WellController extends Controller
         ]);
     }
 }
-

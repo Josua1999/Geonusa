@@ -39,4 +39,3 @@ class Document extends Model
         return $this->belongsTo(DataSource::class);
     }
 }
-

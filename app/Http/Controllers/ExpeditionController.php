@@ -63,4 +63,3 @@ class ExpeditionController extends Controller
         ]);
     }
 }
-

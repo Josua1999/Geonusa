@@ -44,4 +44,3 @@ class ResearchPublication extends Model
         return $this->belongsTo(DataSource::class);
     }
 }
-

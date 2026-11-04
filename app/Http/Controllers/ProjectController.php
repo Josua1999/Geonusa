@@ -60,4 +60,3 @@ class ProjectController extends Controller
         ]);
     }
 }
-

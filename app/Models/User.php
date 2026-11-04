@@ -22,8 +22,11 @@ class User extends Authenticatable implements MustVerifyEmail
      * User roles for access control.
      */
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_RESEARCHER = 'researcher';
+
     public const ROLE_PARTNER = 'partner';
+
     public const ROLE_USER = 'user';
 
     public const ROLES = [

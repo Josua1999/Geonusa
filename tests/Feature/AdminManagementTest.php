@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
 use App\Models\User;
 use Database\Seeders\DataIntelligenceSeeder;
 use Database\Seeders\KnowledgePlatformSeeder;
@@ -15,6 +14,7 @@ class AdminManagementTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected User $regularUser;
 
     protected function setUp(): void

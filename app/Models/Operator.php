@@ -42,4 +42,3 @@ class Operator extends Model
         return $this->hasMany(PowerPlant::class);
     }
 }
-

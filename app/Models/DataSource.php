@@ -19,4 +19,3 @@ class DataSource extends Model
         'license',
     ];
 }
-

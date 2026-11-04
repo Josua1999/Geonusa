@@ -48,4 +48,3 @@ class ResearcherProfile extends Model
         return $this->belongsTo(Organization::class);
     }
 }
-

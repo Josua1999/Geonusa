@@ -1,10 +1,6 @@
 <?php
 
-use App\Enums\DevelopmentStatus;
-use App\Enums\VerificationStatus;
-use App\Models\AuditLog;
 use App\Models\DataSource;
-use App\Models\Developer;
 use App\Models\User;
 use App\Models\Wkp;
 use Database\Seeders\DatabaseSeeder;
@@ -190,11 +186,10 @@ test('admin can toggle wkp publication status', function () {
     $response->assertStatus(302);
     $wkp->refresh();
 
-    expect($wkp->published)->toBe(!$initialStatus);
+    expect($wkp->published)->toBe(! $initialStatus);
 
     $this->assertDatabaseHas('audit_logs', [
         'action' => $wkp->published ? 'published' : 'unpublished',
         'auditable_id' => $wkp->id,
     ]);
 });
-

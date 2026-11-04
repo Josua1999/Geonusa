@@ -1,9 +1,6 @@
 <?php
 
-use App\Models\DataSource;
-use App\Models\Organization;
 use App\Models\User;
-use App\Models\Wkp;
 use Database\Seeders\DatabaseSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -101,4 +98,3 @@ test('user can login and logout', function () {
     $logoutResponse->assertRedirect('/');
     $this->assertGuest();
 });
-

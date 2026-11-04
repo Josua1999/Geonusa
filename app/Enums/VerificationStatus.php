@@ -41,4 +41,3 @@ enum VerificationStatus: string
         };
     }
 }
-

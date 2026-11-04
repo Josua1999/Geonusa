@@ -18,7 +18,7 @@ class DatasetPolicy
             return true;
         }
 
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -50,7 +50,7 @@ class DatasetPolicy
             return true;
         }
 
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
@@ -73,4 +73,3 @@ class DatasetPolicy
         return false;
     }
 }
-

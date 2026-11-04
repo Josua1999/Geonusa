@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\DevelopmentStatus;
-use App\Enums\VerificationStatus;
 use App\Models\Developer;
 use App\Models\Wkp;
 use Illuminate\Http\Request;
@@ -142,4 +141,3 @@ class WkpController extends Controller
         ]);
     }
 }
-

@@ -55,4 +55,3 @@ class AcademyModule extends Model
         return $this->belongsTo(ResearchPublication::class);
     }
 }
-

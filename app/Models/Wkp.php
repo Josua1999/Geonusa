@@ -195,11 +195,12 @@ class Wkp extends Model
      */
     public function getDecodedGeometry(): ?array
     {
-        if (!$this->geometry) {
+        if (! $this->geometry) {
             return null;
         }
 
         $decoded = json_decode($this->geometry, true);
+
         return is_array($decoded) ? $decoded : null;
     }
 
@@ -222,9 +223,8 @@ class Wkp extends Model
             'estimated_potential_mwe', 'data_source_id',
         ];
 
-        $filled = collect($fields)->filter(fn ($field) => !empty($this->$field))->count();
+        $filled = collect($fields)->filter(fn ($field) => ! empty($this->$field))->count();
 
         return (int) round(($filled / count($fields)) * 100);
     }
 }
-

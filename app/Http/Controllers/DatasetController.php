@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AccessLevel;
 use App\Models\AuditLog;
 use App\Models\Dataset;
 use App\Models\Wkp;
@@ -10,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class DatasetController extends Controller
 {
@@ -127,4 +125,3 @@ class DatasetController extends Controller
         ]);
     }
 }
-

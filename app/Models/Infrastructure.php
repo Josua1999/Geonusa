@@ -41,4 +41,3 @@ class Infrastructure extends Model
         return $this->belongsTo(DataSource::class);
     }
 }
-

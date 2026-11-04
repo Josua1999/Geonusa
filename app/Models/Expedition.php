@@ -57,4 +57,3 @@ class Expedition extends Model
         return $this->hasMany(ExpeditionStop::class)->orderBy('order_num');
     }
 }
-

@@ -28,4 +28,3 @@ class PowerPlantUnit extends Model
         return $this->belongsTo(PowerPlant::class);
     }
 }
-

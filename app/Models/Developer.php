@@ -38,4 +38,3 @@ class Developer extends Model
         return $this->hasMany(PowerPlant::class);
     }
 }
-
