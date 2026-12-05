@@ -13,20 +13,20 @@ withDefaults(
 </script>
 
 <template>
-  <div class="p-5 bg-white border border-gn-border rounded-xl shadow-xs">
-    <div class="flex items-center justify-between mb-2">
-      <span class="text-xs font-medium text-gn-text-secondary uppercase tracking-wider">{{ label }}</span>
-      <span v-if="provenance" class="text-2xs px-1.5 py-0.5 rounded bg-gn-bg text-gn-text-secondary border border-gn-border font-mono">
+  <div class="p-6 bg-white rounded-[24px] shadow-[0_6px_28px_rgba(20,38,8,0.04),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_14px_36px_rgba(130,184,46,0.12)] hover:-translate-y-0.5 transition-all duration-300">
+    <div class="flex items-center justify-between mb-2.5">
+      <span class="text-xs font-medium text-[#5A6B58] uppercase tracking-wider font-mono">{{ label }}</span>
+      <span v-if="provenance" class="text-2xs px-2.5 py-0.5 rounded-full bg-[#F4FCE3] text-[#4D7C0F] font-mono font-semibold">
         {{ provenance }}
       </span>
     </div>
 
     <div class="flex items-baseline gap-1.5">
-      <span class="text-2xl font-bold tracking-tight text-gn-text">{{ value }}</span>
-      <span v-if="unit" class="text-sm font-medium text-gn-text-secondary">{{ unit }}</span>
+      <span class="font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-[#111C10]">{{ value }}</span>
+      <span v-if="unit" class="text-sm font-semibold text-geonusa-muted">{{ unit }}</span>
     </div>
 
-    <p v-if="subtext" class="text-xs text-gn-text-secondary mt-1.5">
+    <p v-if="subtext" class="text-xs text-geonusa-muted mt-2 leading-relaxed">
       {{ subtext }}
     </p>
   </div>

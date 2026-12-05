@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\DevelopmentStatus;
 use App\Models\Developer;
+use App\Models\PowerPlant;
 use App\Models\Wkp;
 use App\Services\GeothermalMediaService;
 use Illuminate\Http\Request;
@@ -54,10 +55,14 @@ class WkpController extends Controller
         }
 
         // Sorting
-        $sort = $request->get('sort', 'name_asc');
+        $sort = $request->get('sort', 'priority');
         switch ($sort) {
+            case 'name_asc':
+                $query->orderBy('name');
+                break;
             case 'potential_desc':
-                $query->orderByDesc('proven_potential_mwe');
+                $query->orderByDesc('proven_potential_mwe')
+                    ->orderByDesc('estimated_potential_mwe');
                 break;
             case 'area_desc':
                 $query->orderByDesc('area_km2');
@@ -65,9 +70,19 @@ class WkpController extends Controller
             case 'newest':
                 $query->latest();
                 break;
-            case 'name_asc':
+            case 'priority':
             default:
-                $query->orderBy('name');
+                $query->orderByRaw("CASE development_status
+                    WHEN 'operation' THEN 1
+                    WHEN 'development' THEN 2
+                    WHEN 'construction' THEN 3
+                    WHEN 'feasibility_study' THEN 4
+                    WHEN 'exploration' THEN 5
+                    WHEN 'preliminary_survey' THEN 6
+                    ELSE 7 END ASC")
+                    ->orderByDesc('proven_potential_mwe')
+                    ->orderByDesc('estimated_potential_mwe')
+                    ->orderBy('name');
                 break;
         }
 
@@ -77,6 +92,7 @@ class WkpController extends Controller
             $wkp->image_url = $media['image_url'] ?? null;
             $wkp->image_caption = $media['caption'] ?? null;
             $wkp->image_source = $media['source'] ?? null;
+
             return $wkp;
         });
 
@@ -180,6 +196,13 @@ class WkpController extends Controller
             }
         }
 
+        $islandCounts = $allWkps
+            ->groupBy(fn ($w) => $w->island ?: 'Lainnya')
+            ->map->count()
+            ->toArray();
+
+        $installedMw = (float) PowerPlant::where('status', 'operational')->sum('installed_capacity_mw');
+
         return Inertia::render('Public/WkpDirectory', [
             'wkps' => $wkps,
             'allGeojson' => [
@@ -200,7 +223,12 @@ class WkpController extends Controller
                 'developers' => $developers,
                 'statuses' => $statuses,
             ],
-            'totalCount' => Wkp::where('published', true)->count(),
+            'totalCount' => $allWkps->count(),
+            'summaryStats' => [
+                'operationalCount' => $allWkps->where('development_status', DevelopmentStatus::Operation)->count(),
+                'installedMw' => round($installedMw, 1),
+                'islandCounts' => $islandCounts,
+            ],
         ]);
     }
 
@@ -224,6 +252,10 @@ class WkpController extends Controller
                 'research',
                 'datasets',
                 'documents',
+                'csrPrograms',
+                'communityProfile',
+                'environmentalRecords',
+                'learningModules',
             ])
             ->firstOrFail();
 
@@ -232,15 +264,43 @@ class WkpController extends Controller
         $wkp->image_caption = $media['caption'] ?? null;
         $wkp->image_source = $media['source'] ?? null;
 
-        // Related WKPs in the same island or province
-        $relatedWkps = Wkp::where('published', true)
+        // Related WKPs sorted by true geographic proximity (Haversine distance in km)
+        $lat1 = deg2rad((float) $wkp->latitude);
+        $lng1 = deg2rad((float) $wkp->longitude);
+
+        $candidates = Wkp::where('published', true)
             ->where('id', '!=', $wkp->id)
-            ->where(function ($q) use ($wkp) {
-                $q->where('island', $wkp->island)
-                    ->orWhere('province', $wkp->province);
+            ->get([
+                'id', 'name', 'slug', 'code', 'province', 'regency', 'island',
+                'latitude', 'longitude', 'development_status',
+                'proven_potential_mwe', 'estimated_potential_mwe', 'area_km2',
+            ]);
+
+        $relatedWkps = $candidates
+            ->map(function ($rel) use ($lat1, $lng1, $wkp) {
+                $lat2 = deg2rad((float) $rel->latitude);
+                $lng2 = deg2rad((float) $rel->longitude);
+                $dLat = $lat2 - $lat1;
+                $dLng = $lng2 - $lng1;
+                $a = sin($dLat / 2) ** 2 + cos($lat1) * cos($lat2) * sin($dLng / 2) ** 2;
+                $distKm = round(6371 * 2 * asin(min(1, sqrt($a))));
+
+                $media = GeothermalMediaService::getMediaForSlug($rel->slug);
+                $rel->distance_km = $distKm;
+                $rel->image_url = $media['image_url'] ?? null;
+                $rel->development_status_label = $rel->development_status instanceof DevelopmentStatus
+                    ? $rel->development_status->label()
+                    : (string) $rel->development_status;
+                // Prioritize same-island proximity with verified authentic photography
+                $rel->_sort_score = $distKm
+                    + ($rel->island === $wkp->island ? 0 : 250)
+                    + (! empty($rel->image_url) ? 0 : 120);
+
+                return $rel;
             })
+            ->sortBy('_sort_score')
             ->take(3)
-            ->get(['id', 'name', 'slug', 'province', 'development_status', 'proven_potential_mwe']);
+            ->values();
 
         return Inertia::render('Public/WkpDetail', [
             'wkp' => $wkp,

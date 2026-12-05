@@ -8,9 +8,15 @@
 
         <meta name="description" content="GEONUSA — Geothermal Intelligence Platform. Explore Indonesia's geothermal landscape, data, and research.">
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700" rel="stylesheet" />
+        <!-- Preload Google Sans Typography (Display & Text) -->
+        <link rel="preload" href="/fonts/google-sans/GoogleSansDisplay-Medium.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="/fonts/google-sans/GoogleSansText-Regular.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="/fonts/google-sans/GoogleSansText-Medium.woff2" as="font" type="font/woff2" crossorigin>
+
+        <!-- Google Fonts CDN Fallback (Inter + Plus Jakarta Sans + DM Mono) -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 
         <!-- Favicon -->
         <link rel="icon" type="image/png" href="/favicon.png">
@@ -24,7 +30,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.ts'])
         @inertiaHead
     </head>
-    <body class="antialiased bg-gn-bg text-gn-text">
+    <body class="antialiased bg-geonusa-bg text-geonusa-text font-sans selection:bg-geonusa-accent/20 selection:text-geonusa-primary">
         @inertia
     </body>
 </html>

@@ -80,21 +80,22 @@ const toggleWkp = (slug: string) => {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <!-- Header -->
       <div class="mb-8">
-        <span class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider block mb-1">
-          Komparasi Teknis & Tolok Ukur Wilayah Kerja
+        <span class="inline-flex items-center gap-2 text-xs font-semibold text-[#5C9A11] uppercase tracking-wider mb-1">
+          <span class="w-2 h-2 rounded-full bg-[#82B82E]"></span>
+          <span>Komparasi Teknis &amp; Tolok Ukur Wilayah Kerja</span>
         </span>
-        <h1 class="text-3xl font-extrabold tracking-tight text-gn-text">
-          WKP Technical Benchmarking & Comparison
+        <h1 class="font-display text-3xl font-semibold tracking-tight text-[#111C10]">
+          WKP Technical Benchmarking &amp; Comparison
         </h1>
-        <p class="text-sm text-gn-text-secondary mt-1 max-w-2xl">
+        <p class="text-sm text-[#5A6B58] mt-1 max-w-2xl">
           Bandingkan spesifikasi reservoir, rasio utilisasi, kepadatan daya (*power density*), parameter termal sumur,
           dan jarak spasial antar Wilayah Kerja Panas Bumi secara berdampingan.
         </p>
       </div>
 
       <!-- WKP Selector Pills -->
-      <div class="p-4 bg-white border border-gn-border rounded-xl shadow-xs mb-8">
-        <div class="text-xs font-bold text-gn-text uppercase tracking-wider mb-2">
+      <div class="p-5 bg-white rounded-[24px] shadow-[0_6px_24px_rgba(20,38,8,0.04)] mb-8">
+        <div class="text-xs font-bold text-[#111C10] uppercase tracking-wider mb-3">
           Pilih WKP untuk Dibandingkan (Maksimal 4 Wilayah Kerja):
         </div>
         <div class="flex flex-wrap gap-2">
@@ -103,10 +104,10 @@ const toggleWkp = (slug: string) => {
             :key="w.slug"
             @click="toggleWkp(w.slug)"
             :class="[
-              'text-xs px-3 py-1.5 rounded-lg border font-medium transition-all',
+              'text-xs px-3.5 py-1.5 rounded-full font-medium transition-all cursor-pointer',
               activeSlugs.includes(w.slug)
-                ? 'bg-gn-deep-forest text-white border-gn-deep-forest shadow-xs'
-                : 'bg-gn-bg text-gn-text-secondary border-gn-border hover:bg-white hover:text-gn-text'
+                ? 'bg-[#C9F330] text-[#142608] font-bold shadow-[0_2px_8px_rgba(163,217,34,0.26)]'
+                : 'bg-[#F4F7F0] text-[#5A6B58] hover:bg-[#F4FCE3] hover:text-[#4D7C0F]'
             ]"
           >
             <span v-if="activeSlugs.includes(w.slug)" class="mr-1">✓</span>
@@ -116,152 +117,152 @@ const toggleWkp = (slug: string) => {
       </div>
 
       <!-- Comparison Matrix Table -->
-      <div v-if="benchmarks.length > 0" class="overflow-x-auto bg-white border border-gn-border rounded-xl shadow-xs mb-10">
+      <div v-if="benchmarks.length > 0" class="overflow-x-auto bg-white rounded-[26px] shadow-[0_6px_26px_rgba(20,38,8,0.04)] mb-10">
         <table class="w-full text-xs text-left">
-          <thead class="bg-gn-bg border-b border-gn-border">
+          <thead class="bg-[#FAFDF7] border-b border-[#EFF3EA]">
             <tr>
-              <th class="py-3 px-4 font-bold text-gn-text uppercase tracking-wider w-1/4">Parameter / Metrik</th>
+              <th class="py-3.5 px-4 font-bold text-[#111C10] uppercase tracking-wider w-1/4">Parameter / Metrik</th>
               <th
                 v-for="b in benchmarks"
                 :key="b.id"
-                class="py-3 px-4 font-bold text-gn-text text-center border-l border-gn-border"
+                class="py-3.5 px-4 font-bold text-[#111C10] text-center border-l border-[#EFF3EA]"
               >
-                <div class="font-bold text-sm text-gn-deep-forest">{{ b.name }}</div>
-                <div class="text-2xs font-normal text-gn-text-secondary mt-0.5">{{ b.province }} · {{ b.island }}</div>
-                <Link :href="'/wkp/' + b.slug" class="text-2xs font-semibold text-gn-deep-forest hover:underline mt-1 inline-block">
+                <div class="font-bold text-sm text-[#111C10]">{{ b.name }}</div>
+                <div class="text-2xs font-normal text-[#5A6B58] mt-0.5">{{ b.province }} · {{ b.island }}</div>
+                <Link :href="'/wkp/' + b.slug" class="text-2xs font-semibold text-[#5C9A11] hover:underline mt-1 inline-block">
                   Buka Detail →
                 </Link>
               </th>
             </tr>
           </thead>
 
-          <tbody class="divide-y divide-gn-border">
+          <tbody class="divide-y divide-[#F2F6EE]">
             <!-- Classification -->
-            <tr class="bg-gn-soft/40 font-semibold text-2xs uppercase tracking-wider text-gn-deep-forest">
-              <td colspan="5" class="py-2 px-4">1. Identifikasi & Wilayah</td>
+            <tr class="bg-[#F4FCE3]/65 font-semibold text-2xs uppercase tracking-wider text-[#4D7C0F]">
+              <td colspan="5" class="py-2 px-4">1. Identifikasi &amp; Wilayah</td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Kode WKP</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Kode WKP</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono border-l border-[#EFF3EA]">
                 {{ b.code }}
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Status Operasional</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center capitalize border-l border-gn-border font-semibold">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Status Operasional</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center capitalize border-l border-[#EFF3EA] font-semibold">
                 {{ b.status }}
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Pengembang (Developer)</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Pengembang (Developer)</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center border-l border-[#EFF3EA]">
                 {{ b.developer }}
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Operator</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Operator</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center border-l border-[#EFF3EA]">
                 {{ b.operator }}
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Luas Konsesi (km²)</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Luas Konsesi (km²)</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono border-l border-[#EFF3EA]">
                 {{ b.area_km2.toLocaleString('id-ID') }} km²
               </td>
             </tr>
 
             <!-- Capacity & Power -->
-            <tr class="bg-gn-soft/40 font-semibold text-2xs uppercase tracking-wider text-gn-deep-forest">
-              <td colspan="5" class="py-2 px-4">2. Kapasitas Daya & Efisiensi</td>
+            <tr class="bg-[#F4FCE3]/65 font-semibold text-2xs uppercase tracking-wider text-[#4D7C0F]">
+              <td colspan="5" class="py-2 px-4">2. Kapasitas Daya &amp; Efisiensi</td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Estimasi Potensi (MWe)</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono font-bold text-gn-deep-forest border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Estimasi Potensi (MWe)</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono font-bold text-[#4D7C0F] border-l border-[#EFF3EA]">
                 {{ b.potential_mwe }} MWe
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Kapasitas Terpasang (MW)</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono font-bold border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Kapasitas Terpasang (MW)</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono font-bold border-l border-[#EFF3EA]">
                 {{ b.installed_mw }} MW
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Rasio Utilisasi Potensi</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono font-semibold border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Rasio Utilisasi Potensi</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono font-semibold border-l border-[#EFF3EA]">
                 {{ b.utilization_rate }}%
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Kepadatan Daya (Power Density)</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Kepadatan Daya (Power Density)</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono border-l border-[#EFF3EA]">
                 {{ b.power_density_mw_km2 }} MW/km²
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Tahun Pertama Operasi (First COD)</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Tahun Pertama Operasi (First COD)</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono border-l border-[#EFF3EA]">
                 {{ b.first_cod_year || '-' }}
               </td>
             </tr>
 
             <!-- Wells & Subsurface -->
-            <tr class="bg-gn-soft/40 font-semibold text-2xs uppercase tracking-wider text-gn-deep-forest">
-              <td colspan="5" class="py-2 px-4">3. Sumur Dalam & Termodinamika Reservoir</td>
+            <tr class="bg-[#F4FCE3]/65 font-semibold text-2xs uppercase tracking-wider text-[#4D7C0F]">
+              <td colspan="5" class="py-2 px-4">3. Sumur Dalam &amp; Termodinamika Reservoir</td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Total Sumur Terdata</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono font-bold border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Total Sumur Terdata</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono font-bold border-l border-[#EFF3EA]">
                 {{ b.total_wells }} sumur
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Rincian Sumur (Produksi / Injeksi / Eksplorasi)</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center text-2xs border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Rincian Sumur (Produksi / Injeksi / Eksplorasi)</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center text-2xs border-l border-[#EFF3EA]">
                 Prod: {{ b.prod_wells }} · Inj: {{ b.inj_wells }} · Eks: {{ b.exploration_wells }}
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Temperatur Maksimum Reservoir (°C)</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono font-bold text-rose-600 border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Temperatur Maksimum Reservoir (°C)</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono font-bold text-rose-600 border-l border-[#EFF3EA]">
                 {{ b.max_temperature_c ? `${b.max_temperature_c}°C` : 'N/A' }}
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Tekanan Maksimum (bar)</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Tekanan Maksimum (bar)</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono border-l border-[#EFF3EA]">
                 {{ b.max_pressure_bar ? `${b.max_pressure_bar} bar` : 'N/A' }}
               </td>
             </tr>
 
             <!-- Surface & Science -->
-            <tr class="bg-gn-soft/40 font-semibold text-2xs uppercase tracking-wider text-gn-deep-forest">
-              <td colspan="5" class="py-2 px-4">4. Fasilitas Permukaan & Riset Ilmiah</td>
+            <tr class="bg-[#F4FCE3]/65 font-semibold text-2xs uppercase tracking-wider text-[#4D7C0F]">
+              <td colspan="5" class="py-2 px-4">4. Fasilitas Permukaan &amp; Riset Ilmiah</td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Jumlah Kompleks PLTP</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Jumlah Kompleks PLTP</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono border-l border-[#EFF3EA]">
                 {{ b.plants_count }} PLTP
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Manifestasi Permukaan Terpetakan</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Manifestasi Permukaan Terpetakan</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono border-l border-[#EFF3EA]">
                 {{ b.manifestations_count }} titik
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Publikasi Riset Terindeks DOI</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center font-mono border-l border-gn-border">
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Publikasi Riset Terindeks DOI</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center font-mono border-l border-[#EFF3EA]">
                 {{ b.publications_count }} paper
               </td>
             </tr>
             <tr>
-              <td class="py-2 px-4 font-medium text-gn-text-secondary">Status Verifikasi Data (Provenance)</td>
-              <td v-for="b in benchmarks" :key="b.id" class="py-2 px-4 text-center border-l border-gn-border">
-                <span :class="['px-2 py-0.5 rounded text-2xs font-semibold', b.provenance_verified ? 'bg-gn-soft text-gn-deep-forest' : 'bg-gray-100 text-gray-600']">
-                  {{ b.provenance_verified ? 'Terverifikasi Resmi' : 'Tinjauan Internal' }}
+              <td class="py-2.5 px-4 font-medium text-[#5A6B58]">Status Verifikasi Data (Provenance)</td>
+              <td v-for="b in benchmarks" :key="b.id" class="py-2.5 px-4 text-center border-l border-[#EFF3EA]">
+                <span :class="['px-2.5 py-0.5 rounded-full text-2xs font-semibold', b.provenance_verified ? 'bg-[#EFFAD2] text-[#2F4F09]' : 'bg-[#F4F6F1] text-[#5A6B58]']">
+                  {{ b.provenance_verified ? 'Tervalidasi' : 'Tinjauan Internal' }}
                 </span>
               </td>
             </tr>
@@ -272,11 +273,11 @@ const toggleWkp = (slug: string) => {
       <!-- Pairwise Spatial Distance Analysis -->
       <div v-if="distances.length > 0" class="mb-10">
         <GNCard>
-          <div class="mb-4 pb-2 border-b border-gn-border">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-gn-text">
+          <div class="mb-4 pb-2 border-b border-[#EFF3EA]">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#111C10]">
               Analisis Jarak Spasial Antar Wilayah Kerja (Haversine Distance)
             </h3>
-            <p class="text-2xs text-gn-text-secondary mt-0.5">
+            <p class="text-2xs text-[#5A6B58] mt-0.5">
               Jarak garis lurus geografis antar titik pusat koordinat Wilayah Kerja Panas Bumi yang dibandingkan.
             </p>
           </div>
@@ -285,14 +286,14 @@ const toggleWkp = (slug: string) => {
             <div
               v-for="(d, idx) in distances"
               :key="idx"
-              class="p-3 rounded-lg bg-gn-bg/50 border border-gn-border/60 flex items-center justify-between"
+              class="p-3.5 rounded-2xl bg-[#FAFDF7] flex items-center justify-between"
             >
               <div class="text-xs space-y-0.5">
-                <p class="font-bold text-gn-text">{{ d.from }}</p>
-                <p class="text-2xs text-gn-text-secondary">↔ {{ d.to }}</p>
+                <p class="font-bold text-[#111C10]">{{ d.from }}</p>
+                <p class="text-2xs text-[#5A6B58]">↔ {{ d.to }}</p>
               </div>
               <div class="text-right">
-                <span class="text-sm font-bold text-gn-deep-forest font-mono">{{ d.distance_km }} km</span>
+                <span class="text-sm font-bold text-[#4D7C0F] font-mono">{{ d.distance_km }} km</span>
               </div>
             </div>
           </div>

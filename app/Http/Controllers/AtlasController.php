@@ -24,6 +24,7 @@ class AtlasController extends Controller
     {
         $stats = [
             'total_wkp' => Wkp::where('published', true)->count(),
+            'operating_wkp_count' => Wkp::where('published', true)->where('development_status', 'operation')->count(),
             'total_mwe' => (float) Wkp::where('published', true)->sum('proven_potential_mwe'),
             'provinces_count' => Wkp::where('published', true)->distinct('province')->count('province'),
             'total_fields' => GeothermalField::count(),
@@ -67,7 +68,8 @@ class AtlasController extends Controller
                 'developer:id,name',
                 'operator:id,name',
                 'dataSource:id,name,type',
-                'powerPlants:id,wkp_id,name,installed_capacity_mw',
+                'powerPlants:id,wkp_id,name,slug,installed_capacity_mw,latitude,longitude,status',
+                'powerPlants.units',
             ])
             ->withCount([
                 'fields',
@@ -77,6 +79,9 @@ class AtlasController extends Controller
                 'infrastructure',
                 'researchPublications',
                 'datasets',
+                'csrPrograms',
+                'environmentalRecords',
+                'learningModules',
             ]);
 
         // Filter by island
@@ -101,14 +106,16 @@ class AtlasController extends Controller
 
         $wkps = $query->get();
         $features = [];
+        $pltpGridIndex = $this->loadPltpGridIndex();
 
-        // ─── 1. WKP Boundaries & Center Points ─────────────────────────────
+        // ─── 1. WKP Boundaries & Exact PLTP / WKP Map Points ─────────────
         foreach ($wkps as $wkp) {
             $geometry = $wkp->getDecodedGeometry();
             $media = GeothermalMediaService::getMediaForSlug($wkp->slug);
             $activePlant = $wkp->powerPlants->first();
             $installedCap = $wkp->powerPlants->sum('installed_capacity_mw');
             $plantName = $media['plant_name'] ?? ($activePlant?->name ?? null);
+            $plantsPayload = $wkp->powerPlants->map(fn ($pl) => $this->plantPayload($pl))->values()->all();
 
             // Calculate polygon bounding box
             $bbox = null;
@@ -163,6 +170,7 @@ class AtlasController extends Controller
                         'image_caption' => $media['caption'] ?? null,
                         'image_source' => $media['source'] ?? null,
                         'power_plant_name' => $plantName,
+                        'plants' => $plantsPayload,
                         'installed_capacity_mw' => $installedCap > 0 ? (float) $installedCap : null,
                         'fields_count' => $wkp->fields_count,
                         'wells_count' => $wkp->wells_count,
@@ -171,20 +179,43 @@ class AtlasController extends Controller
                         'infrastructure_count' => $wkp->infrastructure_count,
                         'research_count' => $wkp->research_publications_count,
                         'datasets_count' => $wkp->datasets_count,
+                        'csr_count' => $wkp->csr_programs_count,
+                        'env_count' => $wkp->environmental_records_count,
+                        'learning_count' => $wkp->learning_modules_count,
                     ],
                 ];
             }
 
-            // Centroid Point Feature
-            if ($wkp->latitude && $wkp->longitude) {
+            // PLTP & WKP Point Features: tempatkan unit-unit PLTP langsung di peta pada koordinat RUPTL & IPM
+            $pointTargets = $this->resolveWkpMapPoints($wkp, $installedCap, $plantName);
+
+            foreach ($pointTargets as $idx => $pt) {
+                $ptLat = (float) ($pt['lat'] ?? 0);
+                $ptLon = (float) ($pt['lon'] ?? 0);
+                if (! $ptLat || ! $ptLon) {
+                    continue;
+                }
+
+                $isPltp = (bool) ($pt['is_pltp'] ?? false);
+                $ptName = $pt['name'] ?? $plantName;
+                $ptCap = (float) ($pt['mw'] ?? 0);
+                $featureId = $idx > 0
+                    ? 'wkp-point-'.$wkp->id.'-unit-'.($idx + 1)
+                    : 'wkp-point-'.$wkp->id;
+                $pltpLabel = $isPltp
+                    ? ($ptCap > 0 ? $ptName."\n".rtrim(rtrim(number_format($ptCap, 1, '.', ''), '0'), '.').' MW' : $ptName)
+                    : $wkp->name;
+
+                $gridMeta = $this->matchPltpGridIntegration($pt['gen_id'] ?? null, $ptLat, $ptLon, $pltpGridIndex);
+
                 $features[] = [
                     'type' => 'Feature',
-                    'id' => 'wkp-point-'.$wkp->id,
+                    'id' => $featureId,
                     'geometry' => [
                         'type' => 'Point',
-                        'coordinates' => [(float) $wkp->longitude, (float) $wkp->latitude],
+                        'coordinates' => [$ptLon, $ptLat],
                     ],
-                    'properties' => [
+                    'properties' => array_merge([
                         'feature_type' => 'wkp_point',
                         'id' => $wkp->id,
                         'wkp_id' => $wkp->id,
@@ -206,15 +237,21 @@ class AtlasController extends Controller
                         'operator_name' => $wkp->operator?->name,
                         'reservoir_type' => $wkp->reservoir_type,
                         'data_source' => $wkp->dataSource?->name,
-                        'latitude' => (float) $wkp->latitude,
-                        'longitude' => (float) $wkp->longitude,
+                        'latitude' => $ptLat,
+                        'longitude' => $ptLon,
                         'has_polygon' => (bool) $geometry,
                         'bbox' => $bbox,
                         'image_url' => $media['image_url'] ?? null,
                         'image_caption' => $media['caption'] ?? null,
                         'image_source' => $media['source'] ?? null,
-                        'power_plant_name' => $plantName,
-                        'installed_capacity_mw' => $installedCap > 0 ? (float) $installedCap : null,
+                        'power_plant_name' => $ptName,
+                        'is_pltp' => $isPltp,
+                        'pltp_label' => $pltpLabel,
+                        'is_primary_wkp_point' => ($idx === 0),
+                        'unit_capacity_mw' => $ptCap > 0 ? $ptCap : null,
+                        'wkp_installed_capacity_mw' => $installedCap > 0 ? (float) $installedCap : null,
+                        'installed_capacity_mw' => $ptCap > 0 ? $ptCap : null,
+                        'full_callout' => ($ptName ?: $wkp->name).($ptCap > 0 ? ' ('.round($ptCap).' MW)' : '')."\n".($wkp->regency ?: $wkp->province),
                         'fields_count' => $wkp->fields_count,
                         'wells_count' => $wkp->wells_count,
                         'power_plants_count' => $wkp->power_plants_count,
@@ -222,158 +259,16 @@ class AtlasController extends Controller
                         'infrastructure_count' => $wkp->infrastructure_count,
                         'research_count' => $wkp->research_publications_count,
                         'datasets_count' => $wkp->datasets_count,
-                    ],
+                        'csr_count' => $wkp->csr_programs_count,
+                        'env_count' => $wkp->environmental_records_count,
+                        'learning_count' => $wkp->learning_modules_count,
+                    ], $gridMeta),
                 ];
             }
         }
 
-        // ─── 2. Geothermal Fields ─────────────────────────────────────────
-        $fields = GeothermalField::with('wkp:id,name,slug')->whereNotNull('latitude')->whereNotNull('longitude')->get();
-        foreach ($fields as $field) {
-            $features[] = [
-                'type' => 'Feature',
-                'id' => 'field-'.$field->id,
-                'geometry' => [
-                    'type' => 'Point',
-                    'coordinates' => [(float) $field->longitude, (float) $field->latitude],
-                ],
-                'properties' => [
-                    'feature_type' => 'geothermal_field',
-                    'id' => $field->id,
-                    'name' => $field->name,
-                    'slug' => $field->slug,
-                    'code' => $field->code,
-                    'field_type' => $field->field_type,
-                    'status' => $field->status,
-                    'area_km2' => (float) $field->area_km2,
-                    'wkp_id' => $field->wkp_id,
-                    'wkp_name' => $field->wkp?->name,
-                    'wkp_slug' => $field->wkp?->slug,
-                ],
-            ];
-        }
-
-        // ─── 3. Geothermal Deep Wells (Downhole PTS) ──────────────────────
-        $wells = GeothermalWell::with('wkp:id,name,slug')->whereNotNull('latitude')->whereNotNull('longitude')->get();
-        foreach ($wells as $well) {
-            $features[] = [
-                'type' => 'Feature',
-                'id' => 'well-'.$well->id,
-                'geometry' => [
-                    'type' => 'Point',
-                    'coordinates' => [(float) $well->longitude, (float) $well->latitude],
-                ],
-                'properties' => [
-                    'feature_type' => 'geothermal_well',
-                    'id' => $well->id,
-                    'name' => $well->name,
-                    'slug' => $well->code ? Str::slug($well->code) : Str::slug($well->name),
-                    'code' => $well->code,
-                    'well_type' => $well->well_type->value ?? $well->well_type,
-                    'well_type_label' => is_object($well->well_type) && method_exists($well->well_type, 'label') ? $well->well_type->label() : ucfirst($well->well_type),
-                    'depth_m' => (float) $well->depth_m,
-                    'temperature_c' => (float) $well->temperature_c,
-                    'pressure_bar' => (float) $well->pressure_bar,
-                    'flow_rate_tph' => (float) $well->flow_rate_tph,
-                    'status' => $well->status,
-                    'wkp_id' => $well->wkp_id,
-                    'wkp_name' => $well->wkp?->name,
-                    'wkp_slug' => $well->wkp?->slug,
-                ],
-            ];
-        }
-
-        // ─── 4. Geothermal Manifestations ─────────────────────────────────
-        $manifestations = GeothermalManifestation::with('wkp:id,name,slug')->whereNotNull('latitude')->whereNotNull('longitude')->get();
-        foreach ($manifestations as $m) {
-            $features[] = [
-                'type' => 'Feature',
-                'id' => 'manifestation-'.$m->id,
-                'geometry' => [
-                    'type' => 'Point',
-                    'coordinates' => [(float) $m->longitude, (float) $m->latitude],
-                ],
-                'properties' => [
-                    'feature_type' => 'geothermal_manifestation',
-                    'id' => $m->id,
-                    'name' => $m->name,
-                    'slug' => Str::slug($m->name),
-                    'type' => $m->type,
-                    'type_label' => ucfirst(str_replace('_', ' ', $m->type)),
-                    'temperature_c' => (float) $m->temperature_c,
-                    'ph' => (float) $m->ph,
-                    'flow_rate_lps' => (float) $m->flow_rate_lps,
-                    'description' => $m->description,
-                    'wkp_id' => $m->wkp_id,
-                    'wkp_name' => $m->wkp?->name,
-                    'wkp_slug' => $m->wkp?->slug,
-                ],
-            ];
-        }
-
-        // ─── 5. Power Plants (PLTP) ───────────────────────────────────────
-        $powerPlants = PowerPlant::with('wkp:id,name,slug,regency,province')->where('status', 'operational')->get();
-        foreach ($powerPlants as $pltp) {
-            if ($pltp->latitude && $pltp->longitude) {
-                $location = $pltp->wkp?->regency ?: ($pltp->wkp?->province ?: 'Indonesia');
-                $media = GeothermalMediaService::getMediaForSlug($pltp->slug)
-                    ?? ($pltp->wkp ? GeothermalMediaService::getMediaForSlug($pltp->wkp->slug) : null);
-
-                $features[] = [
-                    'type' => 'Feature',
-                    'id' => 'pltp-'.$pltp->id,
-                    'geometry' => [
-                        'type' => 'Point',
-                        'coordinates' => [(float) $pltp->longitude, (float) $pltp->latitude],
-                    ],
-                    'properties' => [
-                        'feature_type' => 'power_plant',
-                        'id' => $pltp->id,
-                        'name' => $pltp->name,
-                        'slug' => $pltp->slug,
-                        'code' => $pltp->code,
-                        'installed_capacity_mw' => (float) $pltp->installed_capacity_mw,
-                        'capacity_label' => $pltp->name.' ('.round($pltp->installed_capacity_mw).' MW)',
-                        'location_label' => $location,
-                        'full_callout' => $pltp->name.' ('.round($pltp->installed_capacity_mw).' MW)'."\n".$location,
-                        'type' => $pltp->type,
-                        'status' => $pltp->status,
-                        'wkp_id' => $pltp->wkp_id,
-                        'wkp_name' => $pltp->wkp?->name,
-                        'wkp_slug' => $pltp->wkp?->slug,
-                        'image_url' => $media['image_url'] ?? null,
-                        'image_caption' => $media['caption'] ?? null,
-                        'image_source' => $media['source'] ?? null,
-                        'power_plant_name' => $pltp->name,
-                    ],
-                ];
-            }
-        }
-
-        // ─── 6. Infrastructure ────────────────────────────────────────────
-        $infrastructures = Infrastructure::with('wkp:id,name,slug')->whereNotNull('latitude')->whereNotNull('longitude')->get();
-        foreach ($infrastructures as $infra) {
-            $features[] = [
-                'type' => 'Feature',
-                'id' => 'infra-'.$infra->id,
-                'geometry' => [
-                    'type' => 'Point',
-                    'coordinates' => [(float) $infra->longitude, (float) $infra->latitude],
-                ],
-                'properties' => [
-                    'feature_type' => 'infrastructure',
-                    'id' => $infra->id,
-                    'name' => $infra->name,
-                    'slug' => Str::slug($infra->name),
-                    'type' => $infra->type,
-                    'status' => $infra->status,
-                    'description' => $infra->description,
-                    'wkp_id' => $infra->wkp_id,
-                    'wkp_name' => $infra->wkp?->name,
-                    'wkp_slug' => $infra->wkp?->slug,
-                ],
-            ];
-        }
+        // Sub-point layers (geothermal fields, wells, manifestations, PLTP points, infrastructure)
+        // are consolidated into a single point per WKP (wkp_point) for clean single-dot map representation.
 
         // ─── 7. Geological Information (Tectonic & Volcanic Arcs) ─────────
         $geologicalStructures = [
@@ -484,7 +379,7 @@ class AtlasController extends Controller
                 'method' => 'Microearthquake (MEQ)',
                 'station_code' => 'DNG-SEIS-04',
                 'target' => 'Pemantauan mikroseismik rekahan alami dan migrasi fluida bawah permukaan Sileri',
-                'institution' => 'Badan Geologi ESDM & Geo Dipa Energi',
+                'institution' => 'Badan Geologi & Geo Dipa Energi',
                 'latitude' => -7.2135000,
                 'longitude' => 109.8970000,
                 'wkp_id' => 3,
@@ -540,6 +435,10 @@ class AtlasController extends Controller
             ],
         ];
 
+        // ─── 8. Research Locations (Temporarily Hidden per user request) ────
+        // Research stations (Audio-Magnetotelluric sounding, MEQ seismic arrays)
+        // are temporarily disabled to maintain clean geospatial visualization.
+        /*
         foreach ($researchLocations as $res) {
             $features[] = [
                 'type' => 'Feature',
@@ -562,6 +461,7 @@ class AtlasController extends Controller
                 ],
             ];
         }
+        */
 
         return [
             'type' => 'FeatureCollection',
@@ -572,6 +472,263 @@ class AtlasController extends Controller
                 ],
             ],
             'features' => $features,
+        ];
+    }
+
+    /**
+     * Resolve exact PLTP unit map points using RUPTL & indonesiapowermap.com coordinates.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function resolveWkpMapPoints(Wkp $wkp, float $installedCap, ?string $plantName): array
+    {
+        $catalog = [
+            'wkp-lahendong-tompaso' => [
+                ['name' => 'PLTP Lahendong I & II', 'mw' => 40.0, 'lat' => 1.2545538, 'lon' => 124.8221456, 'is_pltp' => true, 'gen_id' => 'GEN-SLW-0004'],
+                ['name' => 'PLTP Lahendong III & IV', 'mw' => 40.0, 'lat' => 1.2719574, 'lon' => 124.8360590, 'is_pltp' => true, 'gen_id' => 'GEN-SLW-0021'],
+                ['name' => 'PLTP Lahendong V & VI (Tompaso)', 'mw' => 40.0, 'lat' => 1.1740035, 'lon' => 124.7958047, 'is_pltp' => true, 'gen_id' => 'GEN-SLW-0032'],
+            ],
+            'wkp-sarulla' => [
+                ['name' => 'PLTP Sarulla I (SIL)', 'mw' => 110.0, 'lat' => 1.8207820, 'lon' => 99.0886277, 'is_pltp' => true, 'gen_id' => 'GEN-SMT-0049'],
+                ['name' => 'PLTP Sarulla II (NIL)', 'mw' => 220.0, 'lat' => 1.8879656, 'lon' => 99.0263576, 'is_pltp' => true, 'gen_id' => 'GEN-SMT-0048'],
+            ],
+            'wkp-gunung-salak' => [
+                ['name' => 'PLTP Gunung Salak (Unit 1–3)', 'mw' => 180.0, 'lat' => -6.7416735, 'lon' => 106.6466609, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0096'],
+                ['name' => 'PLTP Star Energy Salak (Unit 4–6)', 'mw' => 197.0, 'lat' => -6.7405243, 'lon' => 106.6728159, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0018'],
+            ],
+            'wkp-kamojang-darajat' => [
+                ['name' => 'PLTP Kamojang (Unit 1–5)', 'mw' => 235.0, 'lat' => -7.1397629, 'lon' => 107.7857855, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0001'],
+                ['name' => 'PLTP Darajat Unit I', 'mw' => 55.0, 'lat' => -7.2155509, 'lon' => 107.7379485, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0095'],
+                ['name' => 'PLTP Star Energy Darajat (Unit II & III)', 'mw' => 216.0, 'lat' => -7.2177854, 'lon' => 107.7275125, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0038'],
+            ],
+            'wkp-blawan-ijen' => [
+                ['name' => 'PLTP Blawan Ijen Unit 1', 'mw' => 34.5, 'lat' => -8.0566242, 'lon' => 114.1675281, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0130'],
+                ['name' => 'PLTP Medco Geothermal Ijen (RUPTL)', 'mw' => 50.0, 'lat' => -8.0625280, 'lon' => 114.1565068, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0126'],
+            ],
+            'wkp-wayang-windu' => [
+                ['name' => 'PLTP Wayang Windu', 'mw' => 227.0, 'lat' => -7.1979719, 'lon' => 107.6259776, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0025'],
+            ],
+            'wkp-patuha' => [
+                ['name' => 'PLTP Patuha Unit 1', 'mw' => 55.0, 'lat' => -7.1840027, 'lon' => 107.4225616, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0094'],
+            ],
+            'wkp-karaha-bodas' => [
+                ['name' => 'PLTP Karaha Unit 1', 'mw' => 30.0, 'lat' => -7.1478282, 'lon' => 108.0843677, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0122'],
+            ],
+            'wkp-dieng' => [
+                ['name' => 'PLTP Dieng Unit 1', 'mw' => 60.0, 'lat' => -7.2262861, 'lon' => 109.8972909, 'is_pltp' => true, 'gen_id' => 'GEN-JMB-0119'],
+            ],
+            'wkp-ulubelu' => [
+                ['name' => 'PLTP Ulubelu', 'mw' => 220.0, 'lat' => -5.3076656, 'lon' => 104.5748938, 'is_pltp' => true, 'gen_id' => 'GEN-SMT-0024'],
+            ],
+            'wkp-lumut-balai' => [
+                ['name' => 'PLTP Lumut Balai Unit 1', 'mw' => 55.0, 'lat' => -4.1979192, 'lon' => 103.6485919, 'is_pltp' => true, 'gen_id' => 'GEN-SMT-0067'],
+            ],
+            'wkp-rantau-dedap' => [
+                ['name' => 'PLTP Rantau Dedap Phase 1', 'mw' => 91.2, 'lat' => -4.2225041, 'lon' => 103.3825072, 'is_pltp' => true, 'gen_id' => 'GEN-SMT-0004'],
+            ],
+            'wkp-muara-laboh' => [
+                ['name' => 'PLTP Muara Laboh Unit 1', 'mw' => 85.0, 'lat' => -1.6013056, 'lon' => 101.1469790, 'is_pltp' => true, 'gen_id' => 'GEN-SMT-0115'],
+            ],
+            'wkp-sorik-marapi' => [
+                ['name' => 'PLTP Sorik Marapi', 'mw' => 140.0, 'lat' => 0.7150503, 'lon' => 99.5707052, 'is_pltp' => true, 'gen_id' => 'GEN-SMT-0072'],
+            ],
+            'wkp-gunung-sibayak-gunung-sinabung' => [
+                ['name' => 'PLTP Sibayak', 'mw' => 12.0, 'lat' => 3.2262088, 'lon' => 98.5137747, 'is_pltp' => true, 'gen_id' => 'GEN-SMT-0013'],
+            ],
+            'wkp-ulumbu' => [
+                ['name' => 'PLTP Ulumbu', 'mw' => 10.0, 'lat' => -8.7260519, 'lon' => 120.4355139, 'is_pltp' => true, 'gen_id' => 'GEN-NTT-0016'],
+            ],
+            'wkp-sokoria' => [
+                ['name' => 'PLTP Sokoria Unit 1', 'mw' => 5.0, 'lat' => -8.7929784, 'lon' => 121.7660800, 'is_pltp' => true, 'gen_id' => 'GEN-NTT-0018'],
+            ],
+            'wkp-mataloko' => [
+                ['name' => 'PLTP Mataloko', 'mw' => 2.5, 'lat' => -8.8350000, 'lon' => 121.1050000, 'is_pltp' => true],
+            ],
+        ];
+
+        if (isset($catalog[$wkp->slug])) {
+            return $catalog[$wkp->slug];
+        }
+
+        if ($wkp->powerPlants->isNotEmpty()) {
+            return $wkp->powerPlants->values()->map(fn (PowerPlant $pl) => [
+                'name' => $pl->name,
+                'mw' => (float) $pl->installed_capacity_mw,
+                'lat' => $pl->latitude ? (float) $pl->latitude : (float) $wkp->latitude,
+                'lon' => $pl->longitude ? (float) $pl->longitude : (float) $wkp->longitude,
+                'is_pltp' => true,
+            ])->all();
+        }
+
+        if ($wkp->latitude && $wkp->longitude) {
+            return [[
+                'name' => $plantName ?: $wkp->name,
+                'mw' => $installedCap,
+                'lat' => (float) $wkp->latitude,
+                'lon' => (float) $wkp->longitude,
+                'is_pltp' => false,
+            ]];
+        }
+
+        return [];
+    }
+
+    /**
+     * Compact PLTP payload (plant + generating units) for map popups and the intelligence drawer.
+     *
+     * @return array<string, mixed>
+     */
+    private function plantPayload(PowerPlant $plant): array
+    {
+        $typeLabels = [
+            'dry_steam' => 'Dry Steam',
+            'single_flash' => 'Single Flash',
+            'double_flash' => 'Double Flash',
+            'triple_flash' => 'Triple Flash',
+            'binary' => 'Binary',
+            'binary_cycle' => 'Binary Cycle',
+            'combined_cycle' => 'Combined Cycle',
+            'hybrid' => 'Hybrid',
+        ];
+
+        return [
+            'id' => $plant->id,
+            'name' => $plant->name,
+            'mw' => (float) $plant->installed_capacity_mw,
+            'lat' => $plant->latitude ? (float) $plant->latitude : null,
+            'lon' => $plant->longitude ? (float) $plant->longitude : null,
+            'units' => $plant->units
+                ->sortBy('unit_number')
+                ->map(fn ($u) => [
+                    'name' => $u->name,
+                    'no' => $u->unit_number,
+                    'mw' => (float) $u->capacity_mw,
+                    'type' => $u->type,
+                    'type_label' => $typeLabels[$u->type] ?? null,
+                    'status' => $u->status,
+                ])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * Load precomputed PLTP electrical-grid integration index from power-generators.geojson.
+     *
+     * @return array{by_id: array<string, array<string, mixed>>, list: array<int, array<string, mixed>>}
+     */
+    private function loadPltpGridIndex(): array
+    {
+        $path = public_path('data/power-generators.geojson');
+        if (! is_file($path)) {
+            return ['by_id' => [], 'list' => []];
+        }
+        $raw = json_decode((string) file_get_contents($path), true);
+        if (! is_array($raw) || empty($raw['features'])) {
+            return ['by_id' => [], 'list' => []];
+        }
+
+        $byId = [];
+        $list = [];
+        foreach ($raw['features'] as $feat) {
+            $p = $feat['properties'] ?? [];
+            if (($p['fuel'] ?? null) !== 'geothermal') {
+                continue;
+            }
+            $coords = $feat['geometry']['coordinates'] ?? [null, null];
+            $entry = [
+                'id' => $p['id'] ?? null,
+                'name' => $p['name'] ?? null,
+                'lon' => $coords[0] ?? null,
+                'lat' => $coords[1] ?? null,
+                'system' => $p['system'] ?? null,
+                'role' => $p['role'] ?? 'Utility',
+                'operator' => $p['operator'] ?? null,
+                'source' => $p['source'] ?? null,
+                'match_tier' => $p['match_tier'] ?? null,
+                'ruptl_id' => $p['ruptl_id'] ?? null,
+                'status_ruptl' => $p['status_ruptl'] ?? null,
+                'target_cod_year' => $p['target_cod_year'] ?? null,
+                'capacity_mw_ruptl' => $p['capacity_mw_ruptl'] ?? null,
+                'source_page' => $p['source_page'] ?? null,
+                'source_table' => $p['source_table'] ?? null,
+                'nearest_substation' => ! empty($p['nearest_substation_json']) ? json_decode((string) $p['nearest_substation_json'], true) : null,
+                'connected_lines' => ! empty($p['connected_lines_json']) ? json_decode((string) $p['connected_lines_json'], true) : [],
+                'ruptl_expansions' => ! empty($p['ruptl_expansions_json']) ? json_decode((string) $p['ruptl_expansions_json'], true) : [],
+            ];
+            if (! empty($entry['id'])) {
+                $byId[$entry['id']] = $entry;
+            }
+            $list[] = $entry;
+        }
+
+        return ['by_id' => $byId, 'list' => $list];
+    }
+
+    /**
+     * Match a WKP / PLTP map point to its electrical grid integration metadata.
+     *
+     * @param  array{by_id: array<string, array<string, mixed>>, list: array<int, array<string, mixed>>}  $index
+     * @return array<string, mixed>
+     */
+    private function matchPltpGridIntegration(?string $genId, float $lat, float $lon, array $index): array
+    {
+        $match = $genId && isset($index['by_id'][$genId]) ? $index['by_id'][$genId] : null;
+        if (! $match && ! empty($index['list'])) {
+            $bestSq = 0.0025; // ~5 km radius threshold
+            foreach ($index['list'] as $cand) {
+                if (! is_numeric($cand['lat']) || ! is_numeric($cand['lon'])) {
+                    continue;
+                }
+                $dSq = (($cand['lat'] - $lat) ** 2) + (($cand['lon'] - $lon) ** 2);
+                if ($dSq < $bestSq) {
+                    $bestSq = $dSq;
+                    $match = $cand;
+                }
+            }
+        }
+
+        if (! $match) {
+            return [
+                'grid_gen_id' => null,
+                'grid_system' => null,
+                'grid_role' => null,
+                'grid_operator' => null,
+                'grid_source' => null,
+                'grid_match_tier' => null,
+                'grid_ruptl_id' => null,
+                'grid_status_ruptl' => null,
+                'grid_target_cod_year' => null,
+                'grid_capacity_mw_ruptl' => null,
+                'grid_source_page' => null,
+                'grid_source_table' => null,
+                'nearest_substation' => null,
+                'connected_lines' => [],
+                'connected_line_ids' => [],
+                'ruptl_expansions' => [],
+            ];
+        }
+
+        $connectedLines = is_array($match['connected_lines'] ?? null) ? $match['connected_lines'] : [];
+        $lineIds = array_values(array_filter(array_map(fn ($l) => $l['id'] ?? null, $connectedLines)));
+
+        return [
+            'grid_gen_id' => $match['id'],
+            'grid_system' => $match['system'],
+            'grid_role' => $match['role'],
+            'grid_operator' => $match['operator'],
+            'grid_source' => $match['source'],
+            'grid_match_tier' => $match['match_tier'],
+            'grid_ruptl_id' => $match['ruptl_id'],
+            'grid_status_ruptl' => $match['status_ruptl'],
+            'grid_target_cod_year' => $match['target_cod_year'],
+            'grid_capacity_mw_ruptl' => $match['capacity_mw_ruptl'],
+            'grid_source_page' => $match['source_page'],
+            'grid_source_table' => $match['source_table'],
+            'nearest_substation' => $match['nearest_substation'],
+            'connected_lines' => $connectedLines,
+            'connected_line_ids' => $lineIds,
+            'ruptl_expansions' => is_array($match['ruptl_expansions'] ?? null) ? $match['ruptl_expansions'] : [],
         ];
     }
 }

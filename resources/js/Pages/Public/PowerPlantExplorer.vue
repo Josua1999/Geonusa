@@ -64,7 +64,7 @@ watch([type, status, sort], applyFilters)
         <span class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider block mb-1">
           Infrastruktur Pembangkitan Listrik Geotermal
         </span>
-        <h1 class="text-3xl font-extrabold tracking-tight text-gn-text">
+        <h1 class="text-3xl font-semibold tracking-tight text-gn-text">
           Power Plant (PLTP) Explorer
         </h1>
         <p class="text-sm text-gn-text-secondary mt-1">
@@ -78,7 +78,7 @@ watch([type, status, sort], applyFilters)
           label="Total Kapasitas Terpasang Nasional"
           :value="stats.total_installed_mw"
           unit="MW"
-          provenance="Ditjen EBTKE ESDM"
+          provenance="Inventaris Pembangkit Nasional"
         />
         <GNStatCard
           label="Fasilitas PLTP Aktif"
@@ -93,20 +93,20 @@ watch([type, status, sort], applyFilters)
       </div>
 
       <!-- Filter Bar -->
-      <div class="p-4 bg-white border border-gn-border rounded-xl shadow-xs mb-8 flex flex-wrap items-center gap-3 text-xs">
+      <div class="p-4 bg-white rounded-[24px] shadow-[0_6px_28px_rgba(20,38,8,0.04)] mb-8 flex flex-wrap items-center gap-3 text-xs">
         <div class="relative flex-1 min-w-[200px]">
           <input
             v-model="search"
             type="text"
             placeholder="Cari nama PLTP, lokasi..."
-            class="w-full rounded-lg border border-gn-border bg-gn-bg pl-8 pr-3 py-2 text-gn-text placeholder-gn-text-secondary focus:outline-none"
+            class="w-full rounded-full bg-[#F9FBF6] pl-9 pr-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330]"
           />
-          <svg class="w-4 h-4 text-gn-text-secondary absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="w-4 h-4 text-[#8A998E] absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
         </div>
 
-        <select v-model="type" class="rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text">
+        <select v-model="type" class="rounded-full bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] font-medium focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
           <option value="">Semua Teknologi Turbin</option>
           <option value="single_flash">Single Flash</option>
           <option value="dry_steam">Dry Steam</option>
@@ -114,14 +114,14 @@ watch([type, status, sort], applyFilters)
           <option value="binary">Binary Cycle (ORC)</option>
         </select>
 
-        <select v-model="status" class="rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text">
+        <select v-model="status" class="rounded-full bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] font-medium focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
           <option value="">Semua Status Operasi</option>
           <option value="operational">Operational</option>
           <option value="construction">Construction</option>
           <option value="planning">Planning</option>
         </select>
 
-        <select v-model="sort" class="rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text">
+        <select v-model="sort" class="rounded-full bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] font-medium focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
           <option value="capacity_desc">Kapasitas MW (Tertinggi)</option>
           <option value="name_asc">Nama PLTP (A - Z)</option>
           <option value="newest_cod">Tahun COD Terbaru</option>
@@ -133,43 +133,43 @@ watch([type, status, sort], applyFilters)
         <GNCard v-for="pltp in powerPlants.data" :key="pltp.id" hoverable class="flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <span class="text-xs font-bold px-3 py-0.5 rounded-full bg-[#C9F330] text-[#142608]">
                 {{ pltp.installed_capacity_mw }} MW
               </span>
-              <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-gn-bg text-gn-text-secondary border border-gn-border">
+              <span class="text-2xs font-mono uppercase px-2.5 py-0.5 rounded-full bg-[#FAFDF7] text-[#5A6B58]">
                 {{ pltp.type?.replace(/_/g, ' ') || 'Flash' }}
               </span>
             </div>
 
-            <h3 class="text-lg font-bold text-gn-text mb-1">{{ pltp.name }}</h3>
-            <p class="text-xs text-gn-text-secondary mb-4 flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-gn-deep-forest shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <h3 class="text-lg font-bold text-[#111C10] mb-1">{{ pltp.name }}</h3>
+            <p class="text-xs text-[#5A6B58] mb-4 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-[#5C9A11] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
               </svg>
               {{ pltp.wkp?.name }} ({{ pltp.wkp?.province }})
             </p>
 
-            <div class="p-3 rounded-lg bg-gn-bg border border-gn-border text-xs mb-4 space-y-1.5">
+            <div class="p-3.5 rounded-2xl bg-[#F9FBF6] text-xs mb-4 space-y-1.5">
               <div class="flex justify-between">
-                <span class="text-gn-text-secondary">Jumlah Generator:</span>
-                <span class="font-bold text-gn-text">{{ pltp.units_count || 0 }} Unit</span>
+                <span class="text-[#5A6B58]">Jumlah Generator:</span>
+                <span class="font-bold text-[#111C10]">{{ pltp.units_count || 0 }} Unit</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gn-text-secondary">Mulai Operasi (COD):</span>
-                <span class="font-mono font-semibold text-gn-text">{{ pltp.commercial_operation_date || '—' }}</span>
+                <span class="text-[#5A6B58]">Mulai Operasi (COD):</span>
+                <span class="font-mono font-semibold text-[#111C10]">{{ pltp.commercial_operation_date || '—' }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gn-text-secondary">Pengembang:</span>
-                <span class="font-medium text-gn-text truncate max-w-[150px]">{{ pltp.developer?.name || '—' }}</span>
+                <span class="text-[#5A6B58]">Pengembang:</span>
+                <span class="font-medium text-[#111C10] truncate max-w-[150px]">{{ pltp.developer?.name || '—' }}</span>
               </div>
             </div>
           </div>
 
-          <div class="flex items-center justify-between pt-3 border-t border-gn-border">
-            <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">
+          <div class="flex items-center justify-between pt-3 border-t border-[#EFF3EA]">
+            <span class="text-2xs font-mono uppercase px-2.5 py-0.5 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-semibold">
               {{ pltp.status }}
             </span>
-            <Link :href="'/power-plants/' + pltp.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline">
+            <Link :href="'/power-plants/' + pltp.slug" class="text-xs font-semibold text-[#5C9A11] hover:text-[#3F6B0B] hover:underline">
               Rincian Unit →
             </Link>
           </div>

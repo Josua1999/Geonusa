@@ -46,7 +46,7 @@ const typeLabels: Record<string, string> = {
         <span class="text-2xs font-semibold uppercase px-2 py-0.5 rounded bg-gn-soft text-gn-deep-forest mb-3 inline-block">
           {{ typeLabels[organization.type] || organization.type }}
         </span>
-        <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-gn-text leading-tight">
+        <h1 class="text-2xl md:text-3xl font-semibold tracking-tight text-gn-text leading-tight">
           {{ organization.name }}
         </h1>
         <p class="text-sm text-gn-text-secondary mt-2 leading-relaxed max-w-3xl">
@@ -81,20 +81,20 @@ const typeLabels: Record<string, string> = {
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <GNCard v-for="researcher in organization.researchers" :key="researcher.id" hoverable>
             <div class="flex items-start gap-3">
-              <div class="w-10 h-10 rounded-full bg-gn-deep-forest text-white flex items-center justify-center text-sm font-bold shrink-0">
+              <div class="w-10 h-10 rounded-full bg-[#C9F330] text-[#142608] flex items-center justify-center text-sm font-bold shrink-0">
                 {{ researcher.name.charAt(0) }}
               </div>
               <div class="space-y-1">
-                <Link :href="'/researchers/' + researcher.slug" class="text-sm font-bold text-gn-text hover:text-gn-deep-forest">
+                <Link :href="'/researchers/' + researcher.slug" class="text-sm font-bold text-[#111C10] hover:text-[#5C9A11] transition-colors">
                   {{ researcher.name }}
                 </Link>
-                <p class="text-2xs text-gn-text-secondary">{{ researcher.title }}</p>
-                <p class="text-2xs text-gn-text-secondary">{{ researcher.institution }}</p>
-                <div v-if="researcher.expertise_areas" class="flex flex-wrap gap-1 mt-1">
+                <p class="text-2xs text-[#5A6B58]">{{ researcher.title }}</p>
+                <p class="text-2xs text-[#8A998E]">{{ researcher.institution }}</p>
+                <div v-if="researcher.expertise_areas" class="flex flex-wrap gap-1.5 mt-1.5">
                   <span
                     v-for="area in (researcher.expertise_areas || []).slice(0, 3)"
                     :key="area"
-                    class="text-2xs px-1.5 py-0.5 rounded bg-gn-bg text-gn-text-secondary border border-gn-border"
+                    class="text-2xs px-2 py-0.5 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-medium"
                   >
                     {{ area }}
                   </span>
@@ -112,14 +112,14 @@ const typeLabels: Record<string, string> = {
           <GNCard v-for="wkp in [...(organization.wkps_developed || []), ...(organization.wkps_operated || [])]" :key="wkp.id" hoverable>
             <div class="flex items-center justify-between">
               <div>
-                <Link :href="'/wkp/' + wkp.slug" class="text-sm font-bold text-gn-text hover:text-gn-deep-forest">
+                <Link :href="'/wkp/' + wkp.slug" class="text-sm font-bold text-[#111C10] hover:text-[#5C9A11] transition-colors">
                   {{ wkp.name }}
                 </Link>
-                <p class="text-2xs text-gn-text-secondary mt-0.5">
+                <p class="text-2xs text-[#5A6B58] mt-0.5">
                   {{ wkp.province }} · {{ wkp.development_status }}
                 </p>
               </div>
-              <Link :href="'/wkp/' + wkp.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline">
+              <Link :href="'/wkp/' + wkp.slug" class="text-xs font-semibold text-[#5C9A11] hover:text-[#3F6B0B] transition-colors">
                 Lihat →
               </Link>
             </div>
@@ -134,8 +134,8 @@ const typeLabels: Record<string, string> = {
       />
 
       <!-- Back Link -->
-      <div class="pt-4 border-t border-gn-border">
-        <Link href="/organizations" class="text-sm font-semibold text-gn-deep-forest hover:underline">
+      <div class="pt-4 border-t border-[#EFF3EA]">
+        <Link href="/organizations" class="text-sm font-semibold text-[#5C9A11] hover:text-[#3F6B0B] transition-colors">
           ← Kembali ke Direktori Organisasi
         </Link>
       </div>

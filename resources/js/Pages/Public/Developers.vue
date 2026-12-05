@@ -12,7 +12,7 @@ const endpoints = [
     method: 'GET',
     path: '/api/v1/atlas/wkp',
     title: 'GeoJSON FeatureCollection — WKP Boundaries',
-    description: 'Mengembalikan seluruh batas polygon konsesi Wilayah Kerja Panas Bumi terverifikasi dalam format GeoJSON standar RFC 7946 lengkap dengan properti kapasitas dan status pengembang.',
+    description: 'Mengembalikan seluruh batas polygon konsesi Wilayah Kerja Panas Bumi resmi dalam format GeoJSON standar RFC 7946 lengkap dengan properti kapasitas dan status pengembang.',
     curl: 'curl -X GET "https://geonusa.org/api/v1/atlas/wkp" \\\n  -H "Accept: application/json"',
     js: 'const res = await fetch("/api/v1/atlas/wkp");\nconst geojson = await res.json();\nconsole.log(geojson.features);',
     response: '{\n  "type": "FeatureCollection",\n  "features": [\n    {\n      "type": "Feature",\n      "geometry": { "type": "Polygon", "coordinates": [...] },\n      "properties": {\n        "id": 1,\n        "name": "WKP Kamojang - Darajat",\n        "slug": "wkp-kamojang-darajat",\n        "island": "Jawa",\n        "development_status": "operation",\n        "estimated_capacity_mwe": 300,\n        "installed_capacity_mw": 235\n      }\n    }\n  ]\n}',
@@ -70,7 +70,7 @@ const endpoints = [
         <span class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider block mb-1">
           Open Geospatial Data API
         </span>
-        <h1 class="text-3xl font-extrabold tracking-tight text-gn-text">
+        <h1 class="text-3xl font-semibold tracking-tight text-gn-text">
           GEONUSA Developer API Ecosystem
         </h1>
         <p class="text-sm text-gn-text-secondary mt-1 max-w-2xl leading-relaxed">
@@ -96,27 +96,27 @@ const endpoints = [
         <GNCard>
           <div class="font-bold text-gn-text uppercase tracking-wider mb-1">Lisensi Data</div>
           <code class="text-gn-deep-forest font-mono text-sm block">CC BY 4.0 / Public Record</code>
-          <p class="text-2xs text-gn-text-secondary mt-1">Wajib mencantumkan atribusi GEONUSA & sumber resmi ESDM.</p>
+          <p class="text-2xs text-gn-text-secondary mt-1">Wajib mencantumkan atribusi GEONUSA & sumber resmi pengembang/konsesi.</p>
         </GNCard>
       </div>
 
       <!-- Endpoints Directory -->
       <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
         <!-- Sidebar Navigation -->
-        <div class="space-y-1">
+        <div class="space-y-1.5">
           <button
             v-for="ep in endpoints"
             :key="ep.id"
             @click="activeTab = ep.id"
             :class="[
-              'w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-between',
+              'w-full text-left px-4 py-3 rounded-2xl text-xs font-semibold transition-all flex items-center justify-between',
               activeTab === ep.id
-                ? 'bg-gn-deep-forest text-white shadow-xs'
-                : 'bg-white text-gn-text-secondary hover:bg-gn-soft hover:text-gn-text border border-gn-border'
+                ? 'bg-[#C9F330] text-[#142608] shadow-[0_6px_20px_rgba(130,184,46,0.18)]'
+                : 'bg-white text-[#5A6B58] hover:bg-[#F4FCE3] hover:text-[#111C10] shadow-[0_4px_18px_rgba(20,38,8,0.03)]'
             ]"
           >
             <span class="truncate">{{ ep.title }}</span>
-            <span class="text-2xs font-mono uppercase opacity-75 shrink-0 ml-2">{{ ep.method }}</span>
+            <span class="text-2xs font-mono uppercase opacity-80 shrink-0 ml-2">{{ ep.method }}</span>
           </button>
         </div>
 
@@ -124,35 +124,35 @@ const endpoints = [
         <div class="lg:col-span-3">
           <div v-for="ep in endpoints" :key="ep.id">
             <GNCard v-if="activeTab === ep.id">
-              <div class="space-y-4">
+              <div class="space-y-5">
                 <!-- Endpoint Header -->
-                <div class="border-b border-gn-border pb-4">
-                  <div class="flex items-center gap-2 mb-2">
-                    <span class="px-2 py-0.5 rounded text-2xs font-bold font-mono uppercase bg-gn-soft text-gn-deep-forest border border-gn-emerald/30">
+                <div class="border-b border-[#EFF3EA] pb-4">
+                  <div class="flex items-center gap-2.5 mb-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-2xs font-bold font-mono uppercase bg-[#F4FCE3] text-[#3F6B0B]">
                       {{ ep.method }}
                     </span>
-                    <span class="font-mono text-sm font-bold text-gn-text">{{ ep.path }}</span>
+                    <span class="font-mono text-sm font-bold text-[#111C10]">{{ ep.path }}</span>
                   </div>
-                  <h2 class="text-lg font-bold text-gn-text">{{ ep.title }}</h2>
-                  <p class="text-xs text-gn-text-secondary mt-1 leading-relaxed">{{ ep.description }}</p>
+                  <h2 class="text-lg font-bold text-[#111C10]">{{ ep.title }}</h2>
+                  <p class="text-xs text-[#5A6B58] mt-1 leading-relaxed">{{ ep.description }}</p>
                 </div>
 
                 <!-- Code Example: cURL -->
                 <div>
-                  <h3 class="text-2xs font-bold text-gn-text uppercase tracking-wider mb-2">Contoh Request (cURL)</h3>
-                  <pre class="p-3 rounded-lg bg-gn-forest text-zinc-100 text-xs font-mono overflow-x-auto leading-relaxed">{{ ep.curl }}</pre>
+                  <h3 class="text-2xs font-bold text-[#111C10] uppercase tracking-wider mb-2">Contoh Request (cURL)</h3>
+                  <pre class="p-4 rounded-2xl bg-[#142211] text-[#EDF5E3] text-xs font-mono overflow-x-auto leading-relaxed">{{ ep.curl }}</pre>
                 </div>
 
                 <!-- Code Example: JavaScript -->
                 <div>
-                  <h3 class="text-2xs font-bold text-gn-text uppercase tracking-wider mb-2">Contoh Request (JavaScript)</h3>
-                  <pre class="p-3 rounded-lg bg-gn-forest text-zinc-100 text-xs font-mono overflow-x-auto leading-relaxed">{{ ep.js }}</pre>
+                  <h3 class="text-2xs font-bold text-[#111C10] uppercase tracking-wider mb-2">Contoh Request (JavaScript)</h3>
+                  <pre class="p-4 rounded-2xl bg-[#142211] text-[#EDF5E3] text-xs font-mono overflow-x-auto leading-relaxed">{{ ep.js }}</pre>
                 </div>
 
                 <!-- Example Response -->
                 <div>
-                  <h3 class="text-2xs font-bold text-gn-text uppercase tracking-wider mb-2">Contoh Respon (200 OK)</h3>
-                  <pre class="p-3 rounded-lg bg-zinc-900 text-emerald-400 text-xs font-mono overflow-x-auto max-h-60 leading-relaxed">{{ ep.response }}</pre>
+                  <h3 class="text-2xs font-bold text-[#111C10] uppercase tracking-wider mb-2">Contoh Respon (200 OK)</h3>
+                  <pre class="p-4 rounded-2xl bg-[#0D160B] text-[#C9F330] text-xs font-mono overflow-x-auto max-h-60 leading-relaxed">{{ ep.response }}</pre>
                 </div>
               </div>
             </GNCard>

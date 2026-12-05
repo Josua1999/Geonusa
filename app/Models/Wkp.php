@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -144,6 +145,26 @@ class Wkp extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class, 'wkp_id');
+    }
+
+    public function csrPrograms(): HasMany
+    {
+        return $this->hasMany(CsrProgram::class, 'wkp_id');
+    }
+
+    public function communityProfile(): HasOne
+    {
+        return $this->hasOne(CommunityProfile::class, 'wkp_id');
+    }
+
+    public function environmentalRecords(): HasMany
+    {
+        return $this->hasMany(EnvironmentalRecord::class, 'wkp_id');
+    }
+
+    public function learningModules(): HasMany
+    {
+        return $this->hasMany(WkpLearningModule::class, 'wkp_id')->orderBy('level');
     }
 
     // ─── Scopes ─────────────────────────────────────────────

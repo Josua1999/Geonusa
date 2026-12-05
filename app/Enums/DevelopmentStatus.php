@@ -35,7 +35,7 @@ enum DevelopmentStatus: string
     public function color(): string
     {
         return match ($this) {
-            self::Identification => '#8b5cf6',
+            self::Identification => '#0284c7',
             self::PreliminarySurvey => '#3b82f6',
             self::Exploration => '#f59e0b',
             self::FeasibilityStudy => '#f97316',

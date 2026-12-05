@@ -59,13 +59,13 @@
             "properties": {
               "name": "INDONESIA",
               "kind": "country",
-              "min_zoom": 4
+              "min_zoom": 3
             },
             "geometry": {
               "type": "Point",
               "coordinates": [
-                118,
-                -2.4
+                117.8,
+                4.8
               ]
             }
           },
@@ -3011,9 +3011,12 @@
         ],
         "wkp_polygon"
       ],
+      "layout": {
+        "visibility": "none"
+      },
       "paint": {
-        "fill-color": "#10b981",
-        "fill-opacity": 0.32
+        "fill-color": "#82B82E",
+        "fill-opacity": 0.28
       }
     },
     {
@@ -3028,8 +3031,11 @@
         ],
         "wkp_polygon"
       ],
+      "layout": {
+        "visibility": "none"
+      },
       "paint": {
-        "line-color": "#047857",
+        "line-color": "#5C9A11",
         "line-width": 2.2
       }
     },
@@ -3056,8 +3062,11 @@
           -999
         ]
       ],
+      "layout": {
+        "visibility": "none"
+      },
       "paint": {
-        "line-color": "#11D876",
+        "line-color": "#C9F330",
         "line-width": 4,
         "line-opacity": 1
       }
@@ -3099,7 +3108,8 @@
           14
         ],
         "text-anchor": "center",
-        "text-allow-overlap": false
+        "text-allow-overlap": false,
+        "visibility": "none"
       },
       "paint": {
         "text-color": "#0B1712",
@@ -3108,234 +3118,22 @@
       }
     },
     {
-      "id": "field-points-circle",
-      "type": "circle",
-      "source": "wkp-data",
-      "filter": [
-        "==",
-        [
-          "get",
-          "feature_type"
-        ],
-        "geothermal_field"
-      ],
-      "paint": {
-        "circle-color": "#0284c7",
-        "circle-radius": 5,
-        "circle-stroke-width": 1.8,
-        "circle-stroke-color": "#ffffff"
-      }
-    },
-    {
-      "id": "pltp-callout-label",
-      "type": "symbol",
-      "source": "wkp-data",
-      "minzoom": 6.2,
-      "filter": [
-        "==",
-        [
-          "get",
-          "feature_type"
-        ],
-        "power_plant"
-      ],
-      "layout": {
-        "text-field": [
-          "get",
-          "full_callout"
-        ],
-        "text-font": [
-          "Noto Sans Bold"
-        ],
-        "text-size": 10.5,
-        "text-line-height": 1.25,
-        "text-variable-anchor": [
-          "top",
-          "bottom",
-          "left",
-          "right",
-          "top-left",
-          "top-right"
-        ],
-        "text-radial-offset": 1.2,
-        "text-justify": "auto",
-        "text-allow-overlap": false
-      },
-      "paint": {
-        "text-color": "#0B1712",
-        "text-halo-color": "#ffffff",
-        "text-halo-width": 2.5,
-        "text-halo-blur": 0.5
-      }
-    },
-    {
-      "id": "well-points-circle",
-      "type": "circle",
-      "source": "wkp-data",
-      "filter": [
-        "==",
-        [
-          "get",
-          "feature_type"
-        ],
-        "geothermal_well"
-      ],
-      "paint": {
-        "circle-color": [
-          "case",
-          [
-            "==",
-            [
-              "get",
-              "well_type"
-            ],
-            "production"
-          ],
-          "#16a34a",
-          [
-            "==",
-            [
-              "get",
-              "well_type"
-            ],
-            "injection"
-          ],
-          "#2563eb",
-          "#d97706"
-        ],
-        "circle-radius": 4.5,
-        "circle-stroke-width": 1.5,
-        "circle-stroke-color": "#0B1712"
-      }
-    },
-    {
-      "id": "manifestation-points-circle",
-      "type": "circle",
-      "source": "wkp-data",
-      "filter": [
-        "==",
-        [
-          "get",
-          "feature_type"
-        ],
-        "geothermal_manifestation"
-      ],
-      "paint": {
-        "circle-color": [
-          "case",
-          [
-            "==",
-            [
-              "get",
-              "manifestation_type"
-            ],
-            "fumarole"
-          ],
-          "#ea580c",
-          [
-            "==",
-            [
-              "get",
-              "manifestation_type"
-            ],
-            "hot_spring"
-          ],
-          "#f97316",
-          "#fbbf24"
-        ],
-        "circle-radius": 5,
-        "circle-stroke-width": 1.8,
-        "circle-stroke-color": "#ffffff"
-      }
-    },
-    {
-      "id": "pltp-glow-circle",
-      "type": "circle",
-      "source": "wkp-data",
-      "filter": [
-        "==",
-        [
-          "get",
-          "feature_type"
-        ],
-        "power_plant"
-      ],
-      "paint": {
-        "circle-color": "#11D876",
-        "circle-radius": 11,
-        "circle-opacity": 0.35,
-        "circle-stroke-width": 1.5,
-        "circle-stroke-color": "#11D876"
-      }
-    },
-    {
-      "id": "pltp-points-circle",
-      "type": "circle",
-      "source": "wkp-data",
-      "filter": [
-        "==",
-        [
-          "get",
-          "feature_type"
-        ],
-        "power_plant"
-      ],
-      "paint": {
-        "circle-color": "#059669",
-        "circle-radius": 6,
-        "circle-stroke-width": 2,
-        "circle-stroke-color": "#ffffff"
-      }
-    },
-    {
-      "id": "infra-points-circle",
-      "type": "circle",
-      "source": "wkp-data",
-      "filter": [
-        "==",
-        [
-          "get",
-          "feature_type"
-        ],
-        "infrastructure"
-      ],
-      "paint": {
-        "circle-color": "#475569",
-        "circle-radius": 4.5,
-        "circle-stroke-width": 1.5,
-        "circle-stroke-color": "#ffffff"
-      }
-    },
-    {
-      "id": "research-points-circle",
-      "type": "circle",
-      "source": "wkp-data",
-      "filter": [
-        "==",
-        [
-          "get",
-          "feature_type"
-        ],
-        "research_location"
-      ],
-      "paint": {
-        "circle-color": "#7c3aed",
-        "circle-radius": 4.5,
-        "circle-stroke-width": 1.5,
-        "circle-stroke-color": "#ffffff"
-      }
-    },
-    {
       "id": "wkp-points-circle",
       "type": "circle",
       "source": "wkp-data",
       "filter": [
-        "==",
+        "in",
         [
           "get",
           "feature_type"
         ],
-        "wkp_point"
+        [
+          "literal",
+          [
+            "wkp_point",
+            "power_plant"
+          ]
+        ]
       ],
       "paint": {
         "circle-color": [
@@ -3348,7 +3146,20 @@
             ],
             "operation"
           ],
-          "#004D31",
+          "#C9F330",
+          [
+            ">",
+            [
+              "coalesce",
+              [
+                "get",
+                "installed_capacity_mw"
+              ],
+              0
+            ],
+            0
+          ],
+          "#C9F330",
           [
             "==",
             [
@@ -3357,7 +3168,7 @@
             ],
             "construction"
           ],
-          "#11D876",
+          "#82B82E",
           [
             "==",
             [
@@ -3366,27 +3177,84 @@
             ],
             "development"
           ],
-          "#21C284",
+          "#82B82E",
+          "#5C9A11"
+        ],
+        "circle-radius": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          3.5,
+          5,
+          5.5,
+          6.5,
+          8,
+          8
+        ],
+        "circle-stroke-width": [
+          "case",
           [
             "==",
             [
               "get",
               "development_status"
             ],
-            "exploration"
+            "operation"
           ],
-          "#F59E0B",
-          "#3B82F6"
+          2.2,
+          [
+            ">",
+            [
+              "coalesce",
+              [
+                "get",
+                "installed_capacity_mw"
+              ],
+              0
+            ],
+            0
+          ],
+          2.2,
+          1.8
         ],
-        "circle-radius": 5.5,
-        "circle-stroke-width": 2,
-        "circle-stroke-color": "#ffffff"
+        "circle-stroke-color": [
+          "case",
+          [
+            "==",
+            [
+              "get",
+              "development_status"
+            ],
+            "operation"
+          ],
+          "#142608",
+          [
+            ">",
+            [
+              "coalesce",
+              [
+                "get",
+                "installed_capacity_mw"
+              ],
+              0
+            ],
+            0
+          ],
+          "#142608",
+          "#ffffff"
+        ],
+        "circle-opacity": 0.98
       }
     },
     {
       "id": "label-indo-country",
       "type": "symbol",
       "source": "indo-curated-labels",
+      "maxzoom": 6.5,
       "filter": [
         "==",
         [
@@ -3403,13 +3271,15 @@
         "text-font": [
           "Noto Sans Bold"
         ],
-        "text-size": 18,
-        "text-letter-spacing": 0.35,
+        "text-size": 16,
+        "text-letter-spacing": 0.42,
         "text-anchor": "center"
       },
       "paint": {
-        "text-color": "#5a6d7c",
-        "text-opacity": 0.85
+        "text-color": "#475569",
+        "text-halo-color": "rgba(255, 255, 255, 0.75)",
+        "text-halo-width": 1.5,
+        "text-opacity": 0.82
       }
     },
     {

@@ -9,19 +9,26 @@ module.exports = {
     extend: {
       colors: {
         geonusa: {
-          primary: '#0B2522', // Deep forest/teal - Header, dark mode background, teks utama, elemen serius/pemerintahan yang elegan
-          accent: '#82B82E',  // Logo bright green - Tombol utama (CTA), ikon aktif, badge, penanda polygon WKP di peta, highlights
-          teal: '#114B43',    // Secondary dark teal - Card background, pembatas section, hover state, elemen geospasial sekunder
-          green: '#4B9B1C',   // Solid green - Indikator sukses, grafik data statistik, tombol interactive
-          bg: '#F8F9F8',      // Clean off-white background - Background halaman utama (bersih, off-white segar, tidak silau di mata)
-          card: '#FFFFFF',    // Pure white for cards/panels - Card, panel samping peta (sidebar), modal, kontainer form
-          text: '#16221D',    // Dark charcoal text - Teks paragraf utama, judul, label data penting
-          muted: '#6A7B73',   // Muted secondary text - Subteks, keterangan waktu, metadata, placeholder pencarian
-          border: '#D9E2DC',  // Soft clean border - Garis pembatas tipis, outline input, pemisah section minimalis
+          primary: '#142211',
+          accent: '#82B82E',
+          lime: '#C9F330',
+          'lime-ink': '#142608',
+          teal: '#2B4721',
+          green: '#65A30D',
+          gold: '#C5A059',
+          'gold-light': '#DFBE7A',
+          bg: '#F9FBF6',
+          card: '#FFFFFF',
+          text: '#111C10',
+          muted: '#5A6B58',
+          border: '#EDF2E6',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'Geist', 'Manrope', 'sans-serif'],
+        sans: ['"Google Sans Text"', '"Google Sans"', '"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        display: ['"Google Sans Display"', '"Google Sans"', '"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['"DM Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        hero: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
     },
   },

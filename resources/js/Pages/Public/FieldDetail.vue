@@ -24,18 +24,18 @@ defineProps<{
 
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
         <div>
-          <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-gn-soft text-gn-deep-forest font-semibold">
+          <span class="text-2xs font-mono uppercase px-3 py-1 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-semibold">
             {{ field.field_type }}
           </span>
-          <h1 class="text-3xl font-extrabold text-gn-text mt-2">{{ field.name }}</h1>
-          <p class="text-xs text-gn-text-secondary mt-1">
-            Bagian dari <Link :href="'/wkp/' + field.wkp?.slug" class="text-gn-deep-forest font-bold hover:underline">{{ field.wkp?.name }}</Link> ({{ field.wkp?.province }})
+          <h1 class="text-3xl font-semibold text-[#111C10] mt-2.5">{{ field.name }}</h1>
+          <p class="text-xs text-[#5A6B58] mt-1">
+            Bagian dari <Link :href="'/wkp/' + field.wkp?.slug" class="text-[#5C9A11] font-bold hover:text-[#3F6B0B] transition-colors">{{ field.wkp?.name }}</Link> ({{ field.wkp?.province }})
           </p>
         </div>
 
         <div class="flex items-center gap-3">
           <Link :href="'/wkp/' + field.wkp?.slug">
-            <button class="px-4 py-2 text-xs font-semibold rounded-lg bg-gn-deep-forest text-white hover:bg-gn-forest">
+            <button class="px-5 py-2.5 text-xs font-semibold rounded-full bg-[#C9F330] text-[#142608] hover:bg-[#BAE622] transition-colors">
               Lihat WKP Induk →
             </button>
           </Link>
@@ -53,44 +53,44 @@ defineProps<{
           </GNCard>
 
           <!-- Wells in this Field -->
-          <div class="bg-white border border-gn-border rounded-xl p-5 shadow-xs">
-            <h3 class="text-sm font-bold text-gn-text mb-4 pb-2 border-b border-gn-border">
+          <div class="bg-white rounded-[24px] p-6 shadow-[0_6px_28px_rgba(20,38,8,0.04)]">
+            <h3 class="text-sm font-bold text-[#111C10] mb-4 pb-2 border-b border-[#EFF3EA]">
               Sumur Panas Bumi Terkait ({{ field.wells?.length || 0 }})
             </h3>
-            <div v-if="field.wells && field.wells.length > 0" class="divide-y divide-gn-border text-xs">
+            <div v-if="field.wells && field.wells.length > 0" class="divide-y divide-[#EFF3EA] text-xs">
               <div v-for="well in field.wells" :key="well.id" class="py-3 flex items-center justify-between">
                 <div>
-                  <p class="font-bold text-gn-text">{{ well.name }}</p>
-                  <p class="text-2xs text-gn-text-secondary">Tipe: {{ well.well_type }} · Kedalaman: {{ well.depth_m || '—' }} m</p>
+                  <p class="font-bold text-[#111C10]">{{ well.name }}</p>
+                  <p class="text-2xs text-[#5A6B58]">Tipe: {{ well.well_type }} · Kedalaman: {{ well.depth_m || '—' }} m</p>
                 </div>
-                <span class="text-xs font-bold text-gn-deep-forest">{{ well.temperature_c ? well.temperature_c + '°C' : '—' }}</span>
+                <span class="text-xs font-bold text-[#5C9A11]">{{ well.temperature_c ? well.temperature_c + '°C' : '—' }}</span>
               </div>
             </div>
-            <p v-else class="text-xs text-gn-text-secondary italic">Belum ada sumur yang terasosiasi.</p>
+            <p v-else class="text-xs text-[#8A998E] italic">Belum ada sumur yang terasosiasi.</p>
           </div>
         </div>
 
         <div class="space-y-6">
           <GNCard compact>
             <template #header>
-              <h4 class="text-xs font-bold text-gn-text uppercase tracking-wider">Spesifikasi Lokasi</h4>
+              <h4 class="text-xs font-bold text-[#111C10] uppercase tracking-wider">Spesifikasi Lokasi</h4>
             </template>
             <div class="space-y-2 text-2xs font-mono">
               <div class="flex justify-between">
-                <span class="text-gn-text-secondary">Latitude:</span>
-                <span class="font-semibold text-gn-text">{{ field.latitude || '—' }}</span>
+                <span class="text-[#5A6B58]">Latitude:</span>
+                <span class="font-semibold text-[#111C10]">{{ field.latitude || '—' }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gn-text-secondary">Longitude:</span>
-                <span class="font-semibold text-gn-text">{{ field.longitude || '—' }}</span>
+                <span class="text-[#5A6B58]">Longitude:</span>
+                <span class="font-semibold text-[#111C10]">{{ field.longitude || '—' }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gn-text-secondary">Luas Wilayah:</span>
-                <span class="font-semibold text-gn-text">{{ field.area_km2 ? field.area_km2 + ' km²' : '—' }}</span>
+                <span class="text-[#5A6B58]">Luas Wilayah:</span>
+                <span class="font-semibold text-[#111C10]">{{ field.area_km2 ? field.area_km2 + ' km²' : '—' }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gn-text-secondary">Status Operasional:</span>
-                <span class="font-semibold text-emerald-800">{{ field.status }}</span>
+                <span class="text-[#5A6B58]">Status Operasional:</span>
+                <span class="font-semibold text-[#3F6B0B]">{{ field.status }}</span>
               </div>
             </div>
           </GNCard>

@@ -24,18 +24,18 @@ defineProps<{
 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
-          <span class="text-2xs font-mono uppercase px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+          <span class="text-2xs font-mono uppercase px-3 py-0.5 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-semibold">
             {{ powerPlant.type?.replace(/_/g, ' ') || 'Geothermal Power Plant' }}
           </span>
-          <h1 class="text-3xl font-extrabold text-gn-text mt-2">{{ powerPlant.name }}</h1>
-          <p class="text-xs text-gn-text-secondary mt-1">
-            Wilayah Kerja <Link :href="'/wkp/' + powerPlant.wkp?.slug" class="text-gn-deep-forest font-bold hover:underline">{{ powerPlant.wkp?.name }}</Link> ({{ powerPlant.wkp?.province }})
+          <h1 class="text-3xl font-semibold text-[#111C10] mt-2">{{ powerPlant.name }}</h1>
+          <p class="text-xs text-[#5A6B58] mt-1">
+            Wilayah Kerja <Link :href="'/wkp/' + powerPlant.wkp?.slug" class="text-[#5C9A11] font-bold hover:underline">{{ powerPlant.wkp?.name }}</Link> ({{ powerPlant.wkp?.province }})
           </p>
         </div>
 
         <div class="text-right">
-          <span class="text-3xl font-extrabold text-gn-deep-forest block leading-none">{{ powerPlant.installed_capacity_mw }} MW</span>
-          <span class="text-2xs text-gn-text-secondary uppercase tracking-wider font-semibold">Total Kapasitas Terpasang</span>
+          <span class="font-display text-3xl font-semibold tabular-nums text-[#5C9A11] block leading-none">{{ powerPlant.installed_capacity_mw }} MW</span>
+          <span class="text-2xs text-[#8A998E] uppercase tracking-wider font-semibold">Total Kapasitas Terpasang</span>
         </div>
       </div>
 
@@ -43,12 +43,12 @@ defineProps<{
       <div class="space-y-6">
         <GNCard>
           <template #header>
-            <h3 class="text-sm font-bold text-gn-text">Unit Turbin & Generator Terpasang ({{ powerPlant.units?.length || 0 }} Unit)</h3>
+            <h3 class="text-sm font-bold text-[#111C10]">Unit Turbin & Generator Terpasang ({{ powerPlant.units?.length || 0 }} Unit)</h3>
           </template>
 
-          <div v-if="powerPlant.units && powerPlant.units.length > 0" class="border border-gn-border rounded-xl overflow-hidden text-xs">
-            <table class="min-w-full divide-y divide-gn-border text-left">
-              <thead class="bg-gn-bg text-gn-text-secondary uppercase text-2xs font-semibold">
+          <div v-if="powerPlant.units && powerPlant.units.length > 0" class="rounded-2xl overflow-hidden text-xs">
+            <table class="min-w-full divide-y divide-[#EFF3EA] text-left">
+              <thead class="bg-[#F9FBF6] text-[#8A998E] uppercase text-2xs font-semibold">
                 <tr>
                   <th class="px-6 py-3.5">Nama Unit Generator</th>
                   <th class="px-6 py-3.5">Nomor Unit</th>
@@ -58,15 +58,15 @@ defineProps<{
                   <th class="px-6 py-3.5">Status</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-gn-border">
-                <tr v-for="unit in powerPlant.units" :key="unit.id" class="hover:bg-gn-bg/50">
-                  <td class="px-6 py-4 font-bold text-gn-text">{{ unit.name }}</td>
-                  <td class="px-6 py-4 font-mono">Unit #{{ unit.unit_number }}</td>
-                  <td class="px-6 py-4 text-right font-bold text-gn-deep-forest">{{ unit.capacity_mw }} MW</td>
-                  <td class="px-6 py-4 capitalize">{{ unit.type?.replace(/_/g, ' ') || 'Flash' }}</td>
-                  <td class="px-6 py-4 font-mono text-gn-text-secondary">{{ unit.commercial_operation_date || '—' }}</td>
+              <tbody class="divide-y divide-[#EFF3EA]">
+                <tr v-for="unit in powerPlant.units" :key="unit.id" class="hover:bg-[#FAFDF7]">
+                  <td class="px-6 py-4 font-bold text-[#111C10]">{{ unit.name }}</td>
+                  <td class="px-6 py-4 font-mono text-[#5A6B58]">Unit #{{ unit.unit_number }}</td>
+                  <td class="px-6 py-4 text-right font-bold text-[#5C9A11]">{{ unit.capacity_mw }} MW</td>
+                  <td class="px-6 py-4 capitalize text-[#5A6B58]">{{ unit.type?.replace(/_/g, ' ') || 'Flash' }}</td>
+                  <td class="px-6 py-4 font-mono text-[#8A998E]">{{ unit.commercial_operation_date || '—' }}</td>
                   <td class="px-6 py-4">
-                    <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-emerald-50 text-emerald-800">
+                    <span class="text-2xs font-mono uppercase px-2.5 py-0.5 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-semibold">
                       {{ unit.status || 'Operational' }}
                     </span>
                   </td>

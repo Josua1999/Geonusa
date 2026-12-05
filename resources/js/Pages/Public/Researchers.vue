@@ -51,7 +51,7 @@ watch(search, () => {
         <span class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider block mb-1">
           Direktori Pakar & Ilmuwan
         </span>
-        <h1 class="text-3xl font-extrabold tracking-tight text-gn-text">
+        <h1 class="text-3xl font-semibold tracking-tight text-gn-text">
           Peneliti Panas Bumi Indonesia
         </h1>
         <p class="text-sm text-gn-text-secondary mt-1 max-w-2xl">
@@ -67,15 +67,15 @@ watch(search, () => {
       </div>
 
       <!-- Search -->
-      <div class="p-4 bg-white border border-gn-border rounded-xl shadow-xs mb-8 text-xs">
+      <div class="p-4 bg-white rounded-[24px] shadow-[0_6px_28px_rgba(20,38,8,0.04)] mb-8 text-xs">
         <div class="relative">
           <input
             v-model="search"
             type="text"
             placeholder="Cari nama peneliti, institusi, keahlian..."
-            class="w-full rounded-lg border border-gn-border bg-gn-bg pl-8 pr-3 py-2 text-gn-text placeholder-gn-text-secondary focus:outline-none focus:ring-1 focus:ring-gn-deep-forest"
+            class="w-full rounded-2xl bg-[#F9FBF6] pl-9 pr-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330] transition-shadow"
           />
-          <svg class="w-4 h-4 text-gn-text-secondary absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="w-4 h-4 text-[#8A998E] absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
         </div>
@@ -87,21 +87,21 @@ watch(search, () => {
           <div class="flex flex-col h-full justify-between">
             <div>
               <div class="flex items-start gap-3 mb-3">
-                <div class="w-12 h-12 rounded-full bg-gn-deep-forest text-white flex items-center justify-center text-lg font-bold shrink-0">
+                <div class="w-12 h-12 rounded-full bg-[#C9F330] text-[#142608] flex items-center justify-center text-lg font-bold shrink-0">
                   {{ r.name.charAt(0) }}
                 </div>
                 <div>
-                  <h3 class="text-sm font-bold text-gn-text leading-snug">
-                    <Link :href="'/researchers/' + r.slug" class="hover:text-gn-deep-forest transition-colors">
+                  <h3 class="text-sm font-bold text-[#111C10] leading-snug">
+                    <Link :href="'/researchers/' + r.slug" class="hover:text-[#5C9A11] transition-colors">
                       {{ r.name }}
                     </Link>
                   </h3>
-                  <p class="text-2xs text-gn-deep-forest font-medium mt-0.5">{{ r.title }}</p>
-                  <p class="text-2xs text-gn-text-secondary">{{ r.institution }}</p>
+                  <p class="text-2xs text-[#5C9A11] font-semibold mt-0.5">{{ r.title }}</p>
+                  <p class="text-2xs text-[#8A998E]">{{ r.institution }}</p>
                 </div>
               </div>
 
-              <p class="text-xs text-gn-text-secondary leading-relaxed line-clamp-3 mb-3">
+              <p class="text-xs text-[#5A6B58] leading-relaxed line-clamp-3 mb-3">
                 {{ r.bio }}
               </p>
 
@@ -110,14 +110,14 @@ watch(search, () => {
                 <span
                   v-for="area in (r.expertise_areas || []).slice(0, 4)"
                   :key="area"
-                  class="text-2xs px-2 py-0.5 rounded bg-gn-bg text-gn-text-secondary border border-gn-border"
+                  class="text-2xs px-2.5 py-0.5 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-medium"
                 >
                   {{ area }}
                 </span>
               </div>
             </div>
 
-            <div class="flex items-center justify-between mt-4 pt-3 border-t border-gn-border">
+            <div class="flex items-center justify-between mt-4 pt-3 border-t border-[#EFF3EA]">
               <div class="flex items-center gap-2">
                 <a
                   v-if="r.orcid_id"

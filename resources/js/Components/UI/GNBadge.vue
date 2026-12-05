@@ -44,44 +44,44 @@ const colorConfig = computed(() => {
 
   if (s === 'operation' || s === 'official') {
     return {
-      bg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-      dot: 'bg-emerald-600',
+      bg: 'bg-[#EFFAD2] text-[#2F4F09]',
+      dot: 'bg-[#7AB818]',
     }
   }
   if (s === 'construction' || s === 'verified' || s === 'development') {
     return {
-      bg: 'bg-teal-50 text-teal-800 border-teal-200',
-      dot: 'bg-teal-600',
+      bg: 'bg-[#F4FCE3] text-[#4D7C0F]',
+      dot: 'bg-[#9BD334]',
     }
   }
   if (s === 'exploration' || s === 'feasibility_study' || s === 'reviewed') {
     return {
-      bg: 'bg-blue-50 text-blue-800 border-blue-200',
-      dot: 'bg-blue-600',
+      bg: 'bg-[#F4F6F1] text-[#3E4C3B]',
+      dot: 'bg-[#8FA38A]',
     }
   }
   if (s === 'preliminary_survey' || s === 'identification') {
     return {
-      bg: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-      dot: 'bg-indigo-600',
+      bg: 'bg-[#F7F8F5] text-[#566353]',
+      dot: 'bg-[#B3C2AF]',
     }
   }
   if (s === 'estimated' || s === 'unverified') {
     return {
-      bg: 'bg-amber-50 text-amber-800 border-amber-200',
-      dot: 'bg-amber-500',
+      bg: 'bg-amber-50 text-amber-800',
+      dot: 'bg-amber-400',
     }
   }
   if (s === 'restricted' || s === 'inactive') {
     return {
-      bg: 'bg-zinc-100 text-zinc-700 border-zinc-200',
-      dot: 'bg-zinc-500',
+      bg: 'bg-[#F2F4F0] text-[#667363]',
+      dot: 'bg-[#9CA899]',
     }
   }
 
   return {
-    bg: 'bg-gray-100 text-gray-700 border-gray-200',
-    dot: 'bg-gray-400',
+    bg: 'bg-[#F4F6F1] text-[#566353]',
+    dot: 'bg-[#9CA899]',
   }
 })
 
@@ -93,10 +93,10 @@ const displayLabel = computed(() => {
 
 <template>
   <span
-    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border"
+    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium tracking-tight"
     :class="colorConfig.bg"
   >
-    <span class="w-1.5 h-1.5 rounded-full" :class="colorConfig.dot"></span>
+    <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="colorConfig.dot"></span>
     <slot>{{ displayLabel }}</slot>
   </span>
 </template>

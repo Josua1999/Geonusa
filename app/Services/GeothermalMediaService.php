@@ -7,14 +7,16 @@ namespace App\Services;
  *
  * Provides verified authentic photographic documentation and provenance
  * metadata for Indonesian Geothermal Working Areas (WKP) and Power Plants (PLTP).
- * Strict adherence to GEONUSA guidelines: genuine official photography only.
+ * Strict adherence to GEONUSA guidelines: 100% genuine real-world photography only.
+ * No synthetic, placeholder, or mismatched fallback photographs.
  */
 class GeothermalMediaService
 {
     /**
-     * Verified photography catalog for Indonesian Geothermal Areas.
+     * Verified authentic photography catalog for Indonesian Geothermal Areas.
      */
     protected static array $mediaMap = [
+        // ─── 1. PLTP Komersial Operasional ─────────────────────────────────
         'wkp-dieng' => [
             'image_url' => '/images/pltp/pltp-dieng.jpg',
             'caption' => 'Pembangkit Listrik Tenaga Panas Bumi (PLTP) Dieng 60 MW',
@@ -90,7 +92,7 @@ class GeothermalMediaService
         'wkp-sarulla' => [
             'image_url' => '/images/pltp/pltp-sarulla.jpg',
             'caption' => 'Kompleks PLTP Sarulla 330 MW Silangkitang & Namora-I-Langit',
-            'source' => 'Kementerian ESDM & Sarulla Operations Ltd',
+            'source' => 'Sarulla Operations Ltd',
             'location' => 'Pahae Jae, Tapanuli Utara, Sumatera Utara',
             'plant_name' => 'PLTP Sarulla (SIL & NIL)',
             'capacity_mw' => 330.0,
@@ -98,7 +100,7 @@ class GeothermalMediaService
         'pltp-sarulla' => [
             'image_url' => '/images/pltp/pltp-sarulla.jpg',
             'caption' => 'Fasilitas PLTP Sarulla 330 MW Berteknologi Combined Cycle',
-            'source' => 'Kementerian ESDM & Sarulla Operations Ltd',
+            'source' => 'Sarulla Operations Ltd',
             'location' => 'Tapanuli Utara, Sumatera Utara',
             'plant_name' => 'PLTP Sarulla',
             'capacity_mw' => 330.0,
@@ -138,7 +140,7 @@ class GeothermalMediaService
         'wkp-muara-laboh' => [
             'image_url' => '/images/pltp/pltp-muara-laboh.jpg',
             'caption' => 'Pembangkit Listrik Tenaga Panas Bumi Muara Laboh Tahap 1 (85 MW)',
-            'source' => 'Ditjen EBTKE Kementerian ESDM',
+            'source' => 'PT Supreme Energy Muara Laboh',
             'location' => 'Solok Selatan, Sumatera Barat',
             'plant_name' => 'PLTP Muara Laboh Unit 1',
             'capacity_mw' => 85.0,
@@ -146,7 +148,7 @@ class GeothermalMediaService
         'pltp-muara-laboh' => [
             'image_url' => '/images/pltp/pltp-muara-laboh.jpg',
             'caption' => 'PLTP Muara Laboh Unit 1 (85 MW) Solok Selatan',
-            'source' => 'Ditjen EBTKE Kementerian ESDM',
+            'source' => 'PT Supreme Energy Muara Laboh',
             'location' => 'Solok Selatan, Sumatera Barat',
             'plant_name' => 'PLTP Muara Laboh Unit 1',
             'capacity_mw' => 85.0,
@@ -154,7 +156,7 @@ class GeothermalMediaService
         'wkp-sorik-marapi' => [
             'image_url' => '/images/pltp/pltp-sorik-marapi.jpg',
             'caption' => 'Fasilitas Pembangkit Panas Bumi Sorik Marapi 140 MW',
-            'source' => 'Ditjen EBTKE Kementerian ESDM & SMGP',
+            'source' => 'PT Sorik Marapi Geothermal Power (SMGP)',
             'location' => 'Mandailing Natal, Sumatera Utara',
             'plant_name' => 'PLTP Sorik Marapi',
             'capacity_mw' => 140.0,
@@ -162,7 +164,7 @@ class GeothermalMediaService
         'pltp-sorik-marapi' => [
             'image_url' => '/images/pltp/pltp-sorik-marapi.jpg',
             'caption' => 'Instalasi PLTP Sorik Marapi Modular Flash-Binary 140 MW',
-            'source' => 'Ditjen EBTKE Kementerian ESDM & SMGP',
+            'source' => 'PT Sorik Marapi Geothermal Power (SMGP)',
             'location' => 'Mandailing Natal, Sumatera Utara',
             'plant_name' => 'PLTP Sorik Marapi',
             'capacity_mw' => 140.0,
@@ -201,24 +203,220 @@ class GeothermalMediaService
         ],
         'wkp-ulumbu' => [
             'image_url' => '/images/pltp/pltp-ulumbu.jpg',
-            'caption' => 'Pembangkit Listrik Tenaga Panas Bumi NTT (Ulumbu & Sokoria)',
-            'source' => 'PLN IP & Selisik (CC BY-SA 4.0)',
-            'location' => 'Kabupaten Manggarai & Ende, Flores, NTT',
+            'caption' => 'Pembangkit Listrik Tenaga Panas Bumi Ulumbu (10 MW)',
+            'source' => 'PT PLN Indonesia Power (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Manggarai, Pulau Flores, NTT',
             'plant_name' => 'PLTP Ulumbu',
             'capacity_mw' => 10.0,
         ],
         'pltp-ulumbu' => [
             'image_url' => '/images/pltp/pltp-ulumbu.jpg',
-            'caption' => 'Fasilitas Pembangkit Panas Bumi Kepulauan NTT (10 MW)',
-            'source' => 'PLN IP & Selisik (CC BY-SA 4.0)',
+            'caption' => 'Fasilitas Pembangkit Panas Bumi Ulumbu (10 MW)',
+            'source' => 'PT PLN Indonesia Power (CC BY-SA 4.0)',
             'location' => 'Manggarai, Flores, NTT',
             'plant_name' => 'PLTP Ulumbu',
             'capacity_mw' => 10.0,
+        ],
+
+        // ─── 2. Dokumentasi Otentik WKP & Area Panas Bumi Terverifikasi ───
+        'wkp-patuha' => [
+            'image_url' => '/images/wkp/wkp-patuha.jpg',
+            'caption' => 'Kawasan Panas Bumi Kawah Putih Gunung Patuha (55 MW)',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Ciwidey, Kabupaten Bandung, Jawa Barat',
+            'plant_name' => 'PLTP Patuha Unit 1',
+            'capacity_mw' => 55.0,
+        ],
+        'pltp-patuha' => [
+            'image_url' => '/images/wkp/wkp-patuha.jpg',
+            'caption' => 'Kawasan Panas Bumi Kawah Putih Gunung Patuha (55 MW)',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Bandung, Jawa Barat',
+            'plant_name' => 'PLTP Patuha Unit 1',
+            'capacity_mw' => 55.0,
+        ],
+        'wkp-blawan-ijen' => [
+            'image_url' => '/images/wkp/wkp-blawan-ijen-hero.jpg',
+            'caption' => 'Danau kawah Ijen dengan semburan uap fumarol — manifestasi panas bumi di Kaldera Ijen',
+            'source' => 'Cccefalon / Wikimedia Commons (CC BY-SA 3.0)',
+            'location' => 'Bondowoso & Banyuwangi, Jawa Timur',
+            'plant_name' => 'PLTP Ijen',
+            'capacity_mw' => 34.0,
+        ],
+        'pltp-ijen' => [
+            'image_url' => '/images/wkp/wkp-blawan-ijen-hero.jpg',
+            'caption' => 'Danau kawah Ijen dengan semburan uap fumarol — manifestasi panas bumi di Kaldera Ijen',
+            'source' => 'Cccefalon / Wikimedia Commons (CC BY-SA 3.0)',
+            'location' => 'Jawa Timur',
+            'plant_name' => 'PLTP Ijen',
+            'capacity_mw' => 34.0,
+        ],
+        'wkp-gunung-sibayak-gunung-sinabung' => [
+            'image_url' => '/images/wkp/wkp-sibayak.jpg',
+            'caption' => 'Kawah Solfatara & Fumarol Panas Bumi Gunung Sibayak (13,3 MW)',
+            'source' => 'Wikimedia Commons (CC BY-SA 3.0)',
+            'location' => 'Kabupaten Karo, Sumatera Utara',
+            'plant_name' => 'PLTP Sibayak',
+            'capacity_mw' => 13.3,
+        ],
+        'wkp-gunung-galunggung' => [
+            'image_url' => '/images/wkp/wkp-galunggung.jpg',
+            'caption' => 'Kaldera Kawah Gunung Galunggung — Prospek Panas Bumi Jawa Barat',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Tasikmalaya, Jawa Barat',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-gunung-ungaran' => [
+            'image_url' => '/images/wkp/wkp-ungaran.jpg',
+            'caption' => 'Manifestasi Fumarol Kompleks Gedong Songo, Gunung Ungaran',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Semarang & Kendal, Jawa Tengah',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-gunung-wilis' => [
+            'image_url' => '/images/wkp/wkp-wilis.jpg',
+            'caption' => 'Kawasan Pegunungan Vulkanik Gunung Wilis — Prospek Panas Bumi Jawa Timur',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Nganjuk, Kediri & Madiun, Jawa Timur',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-tabanan-bedugul' => [
+            'image_url' => '/images/wkp/wkp-tabanan.jpg',
+            'caption' => 'Kawasan Vulkanik Kaldera Bedugul — Danau Beratan Tabanan',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Tabanan & Buleleng, Bali',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-tabanan' => [
+            'image_url' => '/images/wkp/wkp-tabanan.jpg',
+            'caption' => 'Kawasan Vulkanik Kaldera Bedugul — Danau Beratan Tabanan',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Tabanan & Buleleng, Bali',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-gunung-tangkuban-perahu' => [
+            'image_url' => '/images/wkp/wkp-tangkuban-perahu.jpg',
+            'caption' => 'Kawah Ratu & Solfatara Gunung Tangkuban Parahu',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Bandung Barat & Subang, Jawa Barat',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-gunung-ciremai' => [
+            'image_url' => '/images/wkp/wkp-ciremai.jpg',
+            'caption' => 'Panorama Kawasan Vulkanik Gunung Ciremai — Prospek Panas Bumi',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Kuningan & Majalengka, Jawa Barat',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-gunung-rajabasa' => [
+            'image_url' => '/images/wkp/wkp-rajabasa.jpg',
+            'caption' => 'Kawasan Geotermal Gunung Rajabasa & Pesisir Kalianda',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Lampung Selatan, Lampung',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-baturaden' => [
+            'image_url' => '/images/wkp/wkp-baturaden.jpg',
+            'caption' => 'Pancuran Pitu & Manifestasi Panas Bumi Baturraden Gunung Slamet',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Banyumas & Brebes, Jawa Tengah',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-sokoria' => [
+            'image_url' => '/images/wkp/wkp-sokoria.jpg',
+            'caption' => 'Kompleks Vulkanik Danau Kelimutu — Area WKP Sokoria Flores (5 MW)',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Ende, Pulau Flores, NTT',
+            'plant_name' => 'PLTP Sokoria Unit 1 & 2',
+            'capacity_mw' => 5.0,
+        ],
+        'wkp-sembalun' => [
+            'image_url' => '/images/wkp/wkp-sembalun.jpg',
+            'caption' => 'Kaldera Sembalun Kompleks Gunung Rinjani — Prospek Panas Bumi NTB',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Lombok Timur, Nusa Tenggara Barat',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-cisolok-cisukarame' => [
+            'image_url' => '/images/wkp/wkp-cisolok.jpg',
+            'caption' => 'Geyser Air Panas Alami Cisolok, Geopark Ciletuh-Palabuhanratu',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Sukabumi, Jawa Barat',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-seulawah-agam' => [
+            'image_url' => '/images/wkp/wkp-seulawah-agam.jpg',
+            'caption' => 'Gunung Seulawah Agam — Potensi Panas Bumi Utama Provinsi Aceh',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Aceh Besar & Pidie, Aceh',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-telaga-ngebel' => [
+            'image_url' => '/images/wkp/wkp-telaga-ngebel.jpg',
+            'caption' => 'Danau Vulkanik Hidrotermal Telaga Ngebel di Lereng Wilis',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Ponorogo, Jawa Timur',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-gunung-arjuno-welirang' => [
+            'image_url' => '/images/wkp/wkp-arjuno-welirang.jpg',
+            'caption' => 'Lapangan Solfatara & Fumarol Aktif Gunung Welirang Arjuno',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Pasuruan, Malang & Mojokerto, Jawa Timur',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-gunung-talang-bukit-kili' => [
+            'image_url' => '/images/wkp/wkp-talang.jpg',
+            'caption' => 'Kawasan Panas Bumi Gunung Talang & Bukit Kili',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Solok, Sumatera Barat',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-sungai-penuh' => [
+            'image_url' => '/images/wkp/wkp-sungai-penuh.jpg',
+            'caption' => 'Kawasan Geotermal Lembah Kerinci & Sungai Penuh',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kota Sungai Penuh & Kerinci, Jambi',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-gunung-tampomas' => [
+            'image_url' => '/images/wkp/wkp-tampomas.jpg',
+            'caption' => 'Gunung Tampomas & Manifestasi Mata Air Panas Conggeang',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'Kabupaten Sumedang, Jawa Barat',
+            'plant_name' => null,
+            'capacity_mw' => null,
+        ],
+        'wkp-danau-ranau' => [
+            'image_url' => '/images/wkp/wkp-danau-ranau.jpg',
+            'caption' => 'Danau Ranau & Gunung Seminung — Prospek Panas Bumi Vulkanik-Tektonik',
+            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'location' => 'OKU Selatan (Sumsel) & Lampung Barat (Lampung)',
+            'plant_name' => null,
+            'capacity_mw' => null,
         ],
     ];
 
     /**
      * Get verified media details by WKP or Power Plant slug.
+     * Returns null if no verified authentic photograph exists.
+     * Strictly avoids fake fallback photos for unphotographed prospects.
      */
     public static function getMediaForSlug(?string $slug): ?array
     {
@@ -226,7 +424,11 @@ class GeothermalMediaService
             return null;
         }
 
-        return static::$mediaMap[$slug] ?? null;
+        if (isset(static::$mediaMap[$slug])) {
+            return static::$mediaMap[$slug];
+        }
+
+        return null;
     }
 
     /**
@@ -237,4 +439,3 @@ class GeothermalMediaService
         return static::$mediaMap;
     }
 }
-

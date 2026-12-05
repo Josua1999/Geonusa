@@ -74,7 +74,7 @@ watch([wkp, well_type, status, min_temp, sort], applyFilters)
         <span class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider block mb-1">
           Database Sumur Geothermal Nasional
         </span>
-        <h1 class="text-3xl font-extrabold tracking-tight text-gn-text">
+        <h1 class="text-3xl font-semibold tracking-tight text-gn-text">
           Geothermal Well Explorer
         </h1>
         <p class="text-sm text-gn-text-secondary mt-1">
@@ -109,21 +109,21 @@ watch([wkp, well_type, status, min_temp, sort], applyFilters)
       </div>
 
       <!-- Filter Controls -->
-      <div class="p-4 bg-white border border-gn-border rounded-xl shadow-xs mb-8 space-y-3 text-xs">
+      <div class="p-4 sm:p-5 bg-white rounded-[24px] shadow-[0_6px_28px_rgba(20,38,8,0.04)] mb-8 space-y-3.5 text-xs">
         <div class="flex flex-col sm:flex-row gap-3">
           <div class="relative flex-1">
             <input
               v-model="search"
               type="text"
               placeholder="Cari kode sumur (misal: KMJ-11, DNG-01)..."
-              class="w-full rounded-lg border border-gn-border bg-gn-bg pl-8 pr-3 py-2 text-gn-text placeholder-gn-text-secondary focus:outline-none"
+              class="w-full rounded-full bg-[#F9FBF6] pl-9 pr-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330]"
             />
-            <svg class="w-4 h-4 text-gn-text-secondary absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg class="w-4 h-4 text-[#8A998E] absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
 
-          <select v-model="sort" class="rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text">
+          <select v-model="sort" class="rounded-full bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] font-medium focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
             <option value="code_asc">Kode Sumur (A - Z)</option>
             <option value="temp_desc">Temperatur Tertinggi</option>
             <option value="depth_desc">Paling Dalam (m)</option>
@@ -132,26 +132,26 @@ watch([wkp, well_type, status, min_temp, sort], applyFilters)
           </select>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-gn-border">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#EFF3EA]">
           <div>
-            <label class="block text-2xs font-semibold text-gn-text-secondary mb-1">WILAYAH KERJA (WKP)</label>
-            <select v-model="wkp" class="w-full rounded-lg border border-gn-border bg-white px-2.5 py-1.5 text-gn-text">
+            <label class="block text-2xs font-semibold text-[#8A998E] mb-1">WILAYAH KERJA (WKP)</label>
+            <select v-model="wkp" class="w-full rounded-xl bg-[#F9FBF6] px-3 py-2 text-[#111C10] focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
               <option value="">Semua WKP</option>
               <option v-for="w in wkps" :key="w.id" :value="w.id">{{ w.name }}</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-2xs font-semibold text-gn-text-secondary mb-1">TIPE SUMUR</label>
-            <select v-model="well_type" class="w-full rounded-lg border border-gn-border bg-white px-2.5 py-1.5 text-gn-text">
+            <label class="block text-2xs font-semibold text-[#8A998E] mb-1">TIPE SUMUR</label>
+            <select v-model="well_type" class="w-full rounded-xl bg-[#F9FBF6] px-3 py-2 text-[#111C10] focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
               <option value="">Semua Tipe</option>
               <option v-for="wt in wellTypes" :key="wt.value" :value="wt.value">{{ wt.label }}</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-2xs font-semibold text-gn-text-secondary mb-1">STATUS</label>
-            <select v-model="status" class="w-full rounded-lg border border-gn-border bg-white px-2.5 py-1.5 text-gn-text">
+            <label class="block text-2xs font-semibold text-[#8A998E] mb-1">STATUS</label>
+            <select v-model="status" class="w-full rounded-xl bg-[#F9FBF6] px-3 py-2 text-[#111C10] focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
               <option value="">Semua Status</option>
               <option value="active">Active (Beroperasi)</option>
               <option value="inactive">Inactive</option>
@@ -160,8 +160,8 @@ watch([wkp, well_type, status, min_temp, sort], applyFilters)
           </div>
 
           <div>
-            <label class="block text-2xs font-semibold text-gn-text-secondary mb-1">MINIMAL TEMPERATUR</label>
-            <select v-model="min_temp" class="w-full rounded-lg border border-gn-border bg-white px-2.5 py-1.5 text-gn-text">
+            <label class="block text-2xs font-semibold text-[#8A998E] mb-1">MINIMAL TEMPERATUR</label>
+            <select v-model="min_temp" class="w-full rounded-xl bg-[#F9FBF6] px-3 py-2 text-[#111C10] focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
               <option value="">Semua Temperatur</option>
               <option value="200">> 200°C (Entalpi Sedang-Tinggi)</option>
               <option value="250">> 250°C (Entalpi Tinggi)</option>
@@ -172,9 +172,9 @@ watch([wkp, well_type, status, min_temp, sort], applyFilters)
       </div>
 
       <!-- Wells Table -->
-      <div v-if="wells.data.length > 0" class="bg-white border border-gn-border rounded-xl shadow-xs overflow-x-auto">
-        <table class="min-w-full divide-y divide-gn-border text-xs text-left">
-          <thead class="bg-gn-bg text-gn-text-secondary uppercase text-2xs font-semibold">
+      <div v-if="wells.data.length > 0" class="bg-white rounded-[24px] shadow-[0_6px_28px_rgba(20,38,8,0.04)] overflow-x-auto">
+        <table class="min-w-full divide-y divide-[#EFF3EA] text-xs text-left">
+          <thead class="bg-[#F9FBF6] text-[#8A998E] uppercase text-2xs font-semibold">
             <tr>
               <th class="px-6 py-3.5">Kode & Nama Sumur</th>
               <th class="px-6 py-3.5">Wilayah Kerja (WKP)</th>
@@ -186,39 +186,39 @@ watch([wkp, well_type, status, min_temp, sort], applyFilters)
               <th class="px-6 py-3.5 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gn-border">
-            <tr v-for="well in wells.data" :key="well.id" class="hover:bg-gn-bg/50 transition-colors">
+          <tbody class="divide-y divide-[#EFF3EA]">
+            <tr v-for="well in wells.data" :key="well.id" class="hover:bg-[#FAFDF7] transition-colors">
               <td class="px-6 py-4">
-                <span class="font-mono font-bold text-gn-text block">{{ well.code || 'WELL-' + well.id }}</span>
-                <span class="text-2xs text-gn-text-secondary">{{ well.name }}</span>
+                <span class="font-mono font-bold text-[#111C10] block">{{ well.code || 'WELL-' + well.id }}</span>
+                <span class="text-2xs text-[#8A998E]">{{ well.name }}</span>
               </td>
               <td class="px-6 py-4">
-                <Link :href="'/wkp/' + well.wkp?.slug" class="font-semibold text-gn-deep-forest hover:underline">
+                <Link :href="'/wkp/' + well.wkp?.slug" class="font-semibold text-[#5C9A11] hover:underline">
                   {{ well.wkp?.name }}
                 </Link>
-                <span class="text-2xs text-gn-text-secondary block">{{ well.field?.name || well.wkp?.province }}</span>
+                <span class="text-2xs text-[#8A998E] block">{{ well.field?.name || well.wkp?.province }}</span>
               </td>
               <td class="px-6 py-4">
-                <span class="text-2xs px-2.5 py-0.5 rounded-full font-medium" :class="well.well_type === 'production' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-blue-50 text-blue-800 border border-blue-200'">
+                <span class="text-2xs px-3 py-0.5 rounded-full font-medium" :class="well.well_type === 'production' ? 'bg-[#F4FCE3] text-[#3F6B0B]' : 'bg-[#EFFAD2] text-[#4D7C0F]'">
                   {{ well.well_type }}
                 </span>
               </td>
-              <td class="px-6 py-4 text-right font-medium">
+              <td class="px-6 py-4 text-right font-medium text-[#111C10]">
                 {{ well.depth_m ? well.depth_m + ' m' : '—' }}
               </td>
-              <td class="px-6 py-4 text-right font-bold text-gn-deep-forest">
+              <td class="px-6 py-4 text-right font-bold text-[#5C9A11]">
                 {{ well.temperature_c ? well.temperature_c + ' °C' : '—' }}
               </td>
-              <td class="px-6 py-4 text-right font-mono">
+              <td class="px-6 py-4 text-right font-mono text-[#5A6B58]">
                 {{ well.flow_rate_tph ? well.flow_rate_tph + ' tph' : '—' }}
               </td>
               <td class="px-6 py-4">
-                <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-zinc-100 text-zinc-700">
+                <span class="text-2xs font-mono uppercase px-2.5 py-0.5 rounded-full bg-[#FAFDF7] text-[#5A6B58]">
                   {{ well.status || 'Active' }}
                 </span>
               </td>
               <td class="px-6 py-4 text-right">
-                <Link :href="'/wells/' + well.id" class="text-xs font-semibold text-gn-deep-forest hover:underline">
+                <Link :href="'/wells/' + well.id" class="text-xs font-semibold text-[#5C9A11] hover:underline">
                   Detail →
                 </Link>
               </td>
@@ -240,13 +240,13 @@ watch([wkp, well_type, status, min_temp, sort], applyFilters)
           :key="link.label"
           :href="link.url || '#'"
           v-html="link.label"
-          class="px-3 py-2 rounded-lg border transition-colors"
+          class="px-3.5 py-2 rounded-full transition-colors shadow-[0_2px_10px_rgba(20,38,8,0.03)]"
           :class="[
             link.active
-              ? 'bg-gn-deep-forest text-white border-gn-deep-forest font-bold'
+              ? 'bg-[#C9F330] text-[#142608] font-bold'
               : link.url
-              ? 'bg-white border-gn-border text-gn-text hover:bg-gn-bg'
-              : 'bg-gray-100 border-gray-200 text-gray-400 pointer-events-none'
+              ? 'bg-white text-[#111C10] hover:bg-[#F4FCE3]'
+              : 'bg-[#FAFDF7] text-[#8A998E] pointer-events-none'
           ]"
         />
       </div>

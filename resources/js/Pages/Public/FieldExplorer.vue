@@ -57,7 +57,7 @@ watch([wkp, type], applyFilters)
         <span class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider block mb-1">
           Eksplorasi Tingkat Tapak Lapangan
         </span>
-        <h1 class="text-3xl font-extrabold tracking-tight text-gn-text">
+        <h1 class="text-3xl font-semibold tracking-tight text-gn-text">
           Geothermal Field Explorer
         </h1>
         <p class="text-sm text-gn-text-secondary mt-1">
@@ -66,25 +66,25 @@ watch([wkp, type], applyFilters)
       </div>
 
       <!-- Filters -->
-      <div class="p-4 bg-white border border-gn-border rounded-xl shadow-xs mb-8 flex flex-wrap items-center gap-3 text-xs">
+      <div class="p-4 bg-white rounded-[24px] shadow-[0_6px_28px_rgba(20,38,8,0.04)] mb-8 flex flex-wrap items-center gap-3 text-xs">
         <div class="relative flex-1 min-w-[200px]">
           <input
             v-model="search"
             type="text"
             placeholder="Cari nama lapangan, kode..."
-            class="w-full rounded-lg border border-gn-border bg-gn-bg pl-8 pr-3 py-2 text-gn-text placeholder-gn-text-secondary focus:outline-none"
+            class="w-full rounded-full bg-[#F9FBF6] pl-9 pr-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330]"
           />
-          <svg class="w-4 h-4 text-gn-text-secondary absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="w-4 h-4 text-[#8A998E] absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
         </div>
 
-        <select v-model="wkp" class="rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text">
+        <select v-model="wkp" class="rounded-full bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] font-medium focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
           <option value="">Semua WKP Induk</option>
           <option v-for="w in wkps" :key="w.id" :value="w.id">{{ w.name }}</option>
         </select>
 
-        <select v-model="type" class="rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text">
+        <select v-model="type" class="rounded-full bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] font-medium focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
           <option value="">Semua Tipe Geologi</option>
           <option value="volcanic">Volcanic System</option>
           <option value="non_volcanic">Non-Volcanic</option>
@@ -97,43 +97,43 @@ watch([wkp, type], applyFilters)
         <GNCard v-for="field in fields.data" :key="field.id" hoverable class="flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-3">
-              <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-gn-soft text-gn-deep-forest font-semibold">
+              <span class="text-2xs font-mono uppercase px-3 py-0.5 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-semibold">
                 {{ field.field_type }}
               </span>
-              <span class="text-2xs font-mono text-gn-text-secondary">{{ field.code || 'FLD-' + field.id }}</span>
+              <span class="text-2xs font-mono text-[#8A998E]">{{ field.code || 'FLD-' + field.id }}</span>
             </div>
 
-            <h3 class="text-base font-bold text-gn-text mb-1">{{ field.name }}</h3>
-            <p class="text-xs text-gn-text-secondary mb-3 flex items-center gap-1">
-              <svg class="w-3.5 h-3.5 text-gn-deep-forest shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <h3 class="text-base font-bold text-[#111C10] mb-1">{{ field.name }}</h3>
+            <p class="text-xs text-[#5A6B58] mb-3 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5 text-[#5C9A11] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
               </svg>
               {{ field.wkp?.name }} ({{ field.wkp?.province }})
             </p>
 
-            <p class="text-xs text-gn-text-secondary line-clamp-2 mb-4 leading-relaxed">
+            <p class="text-xs text-[#5A6B58] line-clamp-2 mb-4 leading-relaxed">
               {{ field.description || 'Lapangan panas bumi berentalpi tinggi.' }}
             </p>
 
-            <div class="grid grid-cols-3 gap-2 py-2.5 border-y border-gn-border text-center text-xs mb-4">
+            <div class="grid grid-cols-3 gap-2 py-3 rounded-2xl bg-[#F9FBF6] text-center text-xs mb-4">
               <div>
-                <span class="text-2xs text-gn-text-secondary block">Sumur</span>
-                <span class="font-bold text-gn-text">{{ field.wells_count || 0 }}</span>
+                <span class="text-2xs text-[#8A998E] block">Sumur</span>
+                <span class="font-bold text-[#111C10]">{{ field.wells_count || 0 }}</span>
               </div>
               <div>
-                <span class="text-2xs text-gn-text-secondary block">Manifestasi</span>
-                <span class="font-bold text-gn-text">{{ field.manifestations_count || 0 }}</span>
+                <span class="text-2xs text-[#8A998E] block">Manifestasi</span>
+                <span class="font-bold text-[#111C10]">{{ field.manifestations_count || 0 }}</span>
               </div>
               <div>
-                <span class="text-2xs text-gn-text-secondary block">Luas</span>
-                <span class="font-bold text-gn-text">{{ field.area_km2 ? field.area_km2 + ' km²' : '—' }}</span>
+                <span class="text-2xs text-[#8A998E] block">Luas</span>
+                <span class="font-bold text-[#111C10]">{{ field.area_km2 ? field.area_km2 + ' km²' : '—' }}</span>
               </div>
             </div>
           </div>
 
-          <div class="flex items-center justify-between pt-2">
-            <span class="text-2xs text-gn-text-secondary font-mono">Status: {{ field.status || 'Active' }}</span>
-            <Link :href="'/fields/' + field.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline">
+          <div class="flex items-center justify-between pt-3 border-t border-[#EFF3EA]">
+            <span class="text-2xs text-[#8A998E] font-mono">Status: {{ field.status || 'Active' }}</span>
+            <Link :href="'/fields/' + field.slug" class="text-xs font-semibold text-[#5C9A11] hover:underline">
               Buka Profil →
             </Link>
           </div>

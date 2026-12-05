@@ -125,6 +125,9 @@ export interface Wkp {
   wells_count?: number
   manifestations_count?: number
   power_plants_count?: number
+  image_url?: string | null
+  image_source?: string | null
+  image_caption?: string | null
 }
 
 export interface GeothermalField {
@@ -220,6 +223,7 @@ export interface ResearchPublication {
 }
 
 export interface SharedProps {
+  [key: string]: unknown
   auth: {
     user: User | null
   }

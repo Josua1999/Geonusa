@@ -1,26 +1,416 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import PublicLayout from '@/Layouts/PublicLayout.vue'
 
 if (typeof window !== 'undefined') {
   maplibregl.config.WORKER_URL = '/vendor/maplibre-gl/maplibre-gl-worker.mjs'
 }
-import PublicLayout from '@/Layouts/PublicLayout.vue'
-import GNBadge from '@/Components/UI/GNBadge.vue'
-import GNButton from '@/Components/UI/GNButton.vue'
-import GNCard from '@/Components/UI/GNCard.vue'
-import GNEmptyState from '@/Components/UI/GNEmptyState.vue'
 
 const props = defineProps<{
   wkp: any
   relatedWkps: any[]
 }>()
 
-const activeTab = ref<'overview' | 'geographic' | 'fields' | 'wells' | 'manifestations' | 'power_plants' | 'geoscience' | 'timeline' | 'provenance'>('overview')
+type TabGroupKey = 'overview' | 'region' | 'facilities' | 'society' | 'learning' | 'research'
+
+const mapTabParamToGroup = (param: string | null): TabGroupKey => {
+  if (!param) return 'overview'
+  const mapping: Record<string, TabGroupKey> = {
+    overview: 'overview',
+    region: 'region',
+    geographic: 'region',
+    geoscience: 'region',
+    exploration: 'region',
+    facilities: 'facilities',
+    wells: 'facilities',
+    infrastructure: 'facilities',
+    power_plants: 'facilities',
+    timeline: 'facilities',
+    society: 'society',
+    community: 'society',
+    csr: 'society',
+    environment: 'society',
+    learning: 'learning',
+    research: 'research',
+  }
+  return mapping[param] || 'overview'
+}
+
+const activeGroup = ref<TabGroupKey>(
+  typeof window !== 'undefined'
+    ? mapTabParamToGroup(new URLSearchParams(window.location.search).get('tab'))
+    : 'overview'
+)
+
+const selectedLearningLevel = ref<number>(1)
+const showAllVillages = ref<boolean>(false)
+const webglUnavailable = ref<boolean>(false)
 const miniMapContainer = ref<HTMLDivElement | null>(null)
 let miniMap: maplibregl.Map | null = null
+
+const formatNum = (val: number | string | null | undefined, maxDecimals = 1): string => {
+  if (val === null || val === undefined || val === '') return '—'
+  const num = typeof val === 'string' ? parseFloat(val) : val
+  if (isNaN(num)) return '—'
+  return new Intl.NumberFormat('id-ID', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxDecimals,
+  }).format(num)
+}
+
+const formatIdr = (val: number | string | null | undefined): string => {
+  if (!val) return '—'
+  const num = typeof val === 'string' ? parseFloat(val) : val
+  if (isNaN(num)) return '—'
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(num)
+}
+
+const formatCoordLabel = (val: number | string | null | undefined, isLat: boolean): string => {
+  if (val === null || val === undefined || val === '') return '—'
+  const num = Number(val)
+  if (isNaN(num)) return '—'
+  const dir = isLat ? (num < 0 ? 'LS' : 'LU') : (num < 0 ? 'BB' : 'BT')
+  return `${Math.abs(num).toFixed(4).replace('.', ',')}° ${dir}`
+}
+
+const safeExternalUrl = (raw: string | null | undefined): string | null => {
+  if (!raw || typeof raw !== 'string') return null
+  try {
+    const parsed = new URL(raw)
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.href
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+const fullName = computed(() => {
+  const name = props.wkp.name || ''
+  if (name.toUpperCase().startsWith('WKP ')) {
+    return name.replace(/^WKP\s+/i, 'Wilayah Kerja Panas Bumi ')
+  }
+  if (!name.toLowerCase().includes('wilayah kerja')) {
+    return `Wilayah Kerja Panas Bumi ${name}`
+  }
+  return name
+})
+
+const shortRelatedName = (name: string): string => {
+  const raw = String(name || '').trim()
+  const m = raw.match(/^(.*?)\s*\(([^)]+)\)\s*$/)
+  if (m) {
+    const base = m[1].trim()
+    const inner = m[2].trim()
+    if (base.toLowerCase().includes(inner.toLowerCase())) return base.replace(/\s*-\s*/g, ' – ')
+    return (/^wkp\b/i.test(inner) ? inner : `WKP ${inner}`).replace(/\s*-\s*/g, ' – ')
+  }
+  return raw.replace(/\s*-\s*/g, ' – ')
+}
+
+const heroDisplayTitle = computed(() => {
+  const shortened = shortRelatedName(props.wkp.name || '')
+    .replace(/^WKP\s+/i, '')
+    .trim()
+  return shortened || 'Nusantara'
+})
+
+const heroWordmarkClass = computed(() => {
+  const len = heroDisplayTitle.value.length
+  if (len <= 8) return 'text-[17vw] sm:text-[14.5vw] lg:text-[154px]'
+  if (len <= 14) return 'text-[12.5vw] sm:text-[11vw] lg:text-[122px]'
+  if (len <= 20) return 'text-[9.5vw] sm:text-[8.5vw] lg:text-[96px]'
+  return 'text-[7.8vw] sm:text-[6.8vw] lg:text-[78px]'
+})
+
+const statusLabel = computed(() => {
+  const map: Record<string, string> = {
+    operation: 'Operasi Komersial',
+    construction: 'Konstruksi Pembangkit',
+    development: 'Pengembangan Lapangan',
+    exploration: 'Eksplorasi Aktif',
+    feasibility_study: 'Studi Kelayakan',
+    preliminary_survey: 'Survei Pendahuluan',
+    identification: 'Penetapan & Penawaran',
+    inactive: 'Tidak Aktif',
+  }
+  return map[props.wkp.development_status] || props.wkp.development_status_label || 'Aktif'
+})
+
+const governanceScheme = computed(() => {
+  const phase = String(props.wkp.project_phase || '')
+  const m = phase.match(/Status:\s*([^)]+)/i)
+  return m ? m[1].trim() : 'Ketetapan WKP Nasional'
+})
+
+const isGovOpen = computed(() => {
+  const devType = props.wkp.developer?.type
+  const devName = String(props.wkp.developer?.name || '')
+  return devType === 'government' || devName.includes('Pemerintah') || !props.wkp.developer
+})
+
+const installedMw = computed(() =>
+  (props.wkp.power_plants || [])
+    .filter((p: any) => p.status === 'operational')
+    .reduce((sum: number, p: any) => sum + (Number(p.installed_capacity_mw) || 0), 0)
+)
+
+const estimatedMwe = computed(() => Number(props.wkp.estimated_potential_mwe) || 0)
+const provenMwe = computed(() => Number(props.wkp.proven_potential_mwe) || 0)
+
+const secondaryRatioPct = computed(() => {
+  const denom = Math.max(estimatedMwe.value, provenMwe.value, installedMw.value, 1)
+  const val = installedMw.value > 0 ? installedMw.value : provenMwe.value
+  if (!val) return 0
+  return Math.min(100, Math.max(10, Math.round((val / denom) * 100)))
+})
+
+const householdEquivalent = computed(() => {
+  const basis = installedMw.value > 0 ? installedMw.value : (provenMwe.value > 0 ? provenMwe.value : estimatedMwe.value)
+  if (!basis) return null
+  return formatNum(Math.round(basis * 1000), 0)
+})
+
+const villageList = computed<string[]>(() => {
+  const raw = props.wkp.community_profile?.nearby_villages
+  if (!raw) return []
+  if (Array.isArray(raw)) return raw.filter(Boolean)
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed.filter(Boolean)
+    } catch {
+      return raw.split(',').map((s) => s.trim()).filter(Boolean)
+    }
+  }
+  return []
+})
+
+const polygonVertexCount = computed<number>(() => {
+  if (!props.wkp.geometry) return 0
+  try {
+    const geom = typeof props.wkp.geometry === 'string' ? JSON.parse(props.wkp.geometry) : props.wkp.geometry
+    const ring = geom?.coordinates?.[0]
+    return Array.isArray(ring) ? Math.max(0, ring.length - 1) : 0
+  } catch {
+    return 0
+  }
+})
+
+const svgPolygonPreview = computed(() => {
+  if (!props.wkp.geometry) return null
+  try {
+    const geom = typeof props.wkp.geometry === 'string' ? JSON.parse(props.wkp.geometry) : props.wkp.geometry
+    const ring: number[][] = geom?.coordinates?.[0]
+    if (!Array.isArray(ring) || ring.length < 3) return null
+    const lngs = ring.map((p) => p[0])
+    const lats = ring.map((p) => p[1])
+    const minLng = Math.min(...lngs)
+    const maxLng = Math.max(...lngs)
+    const minLat = Math.min(...lats)
+    const maxLat = Math.max(...lats)
+    const spanLng = Math.max(maxLng - minLng, 0.01)
+    const spanLat = Math.max(maxLat - minLat, 0.01)
+    const pad = 28
+    const w = 320
+    const h = 210
+    const scale = Math.min((w - pad * 2) / spanLng, (h - pad * 2) / spanLat)
+    const offsetX = (w - spanLng * scale) / 2
+    const offsetY = (h - spanLat * scale) / 2
+    const pts = ring.map(([lng, lat]) => {
+      const x = offsetX + (lng - minLng) * scale
+      const y = h - (offsetY + (lat - minLat) * scale)
+      return `${x.toFixed(1)},${y.toFixed(1)}`
+    })
+    const cx = offsetX + (Number(props.wkp.longitude) - minLng) * scale
+    const cy = h - (offsetY + (Number(props.wkp.latitude) - minLat) * scale)
+    return {
+      points: pts.join(' '),
+      cx: Math.min(w - 16, Math.max(16, cx)),
+      cy: Math.min(h - 16, Math.max(16, cy)),
+    }
+  } catch {
+    return null
+  }
+})
+
+const lifecycleStages = computed(() => {
+  const s = props.wkp.development_status
+  let currentIdx = 0
+  if (s === 'identification' || s === 'preliminary_survey') currentIdx = 0
+  else if (s === 'exploration' || s === 'feasibility_study') currentIdx = 1
+  else if (s === 'development' || s === 'construction') currentIdx = 2
+  else if (s === 'operation') currentIdx = 3
+
+  return [
+    { step: '01', title: 'Survei & Penetapan', active: currentIdx >= 0, current: currentIdx === 0 },
+    { step: '02', title: 'Eksplorasi & Uji Cadangan', active: currentIdx >= 1, current: currentIdx === 1 },
+    { step: '03', title: 'Pengembangan Lapangan', active: currentIdx >= 2, current: currentIdx === 2 },
+    { step: '04', title: 'Operasi Komersial', active: currentIdx >= 3, current: currentIdx === 3 },
+  ]
+})
+
+const tectonicSetting = computed(() => {
+  const isl = props.wkp.island || ''
+  const prov = props.wkp.province || ''
+  if (isl === 'Sumatera') return `Busur Vulkanik Bukit Barisan & Sistem Sesar Sumatera (${prov})`
+  if (isl === 'Jawa') return `Busur Vulkanik Kuarter Sunda – Koridor ${prov}`
+  if (isl === 'Bali') return 'Busur Vulkanik Sunda Timur – Kompleks Kaldera Bali Tengah'
+  if (isl === 'Nusa Tenggara') return `Busur Kepulauan Vulkanik Sunda Kecil – Banda (${prov})`
+  if (isl === 'Sulawesi') return `Busur Magmatik Sangihe–Minahasa & Tektonik Aktif ${prov}`
+  if (isl === 'Maluku') return `Busur Vulkanik Aktif Halmahera–Banda (${prov})`
+  return `Sabuk Gunung Api Kuarter Nusantara (${prov})`
+})
+
+const manifestationTypeLabel = (t: string | null | undefined): string => {
+  const map: Record<string, string> = {
+    hot_spring: 'Mata Air Panas',
+    fumarole: 'Fumarol Uap',
+    solfatara: 'Solfatara Belerang',
+    mud_pool: 'Kawah Lumpur Panas',
+    steaming_ground: 'Tanah Beruap Termal',
+    crater_lake: 'Danau Kawah Hidrotermal',
+  }
+  return map[String(t || '').toLowerCase()] || String(t || 'Manifestasi Termal')
+}
+
+// Authentic real-world photographs anchored to every single menu tab
+const geoscienceVisual = computed(() => {
+  if (props.wkp.image_url) {
+    return {
+      src: props.wkp.image_url,
+      caption: props.wkp.image_caption || `Bentang Alam & Sistem Panas Bumi ${props.wkp.name}`,
+    }
+  }
+  const isl = props.wkp.island || ''
+  if (isl === 'Sumatera') {
+    return {
+      src: '/images/wkp/wkp-sibayak.jpg',
+      caption: 'Morfologi Gunung Api Aktif pada Koridor Busur Vulkanik Sumatera',
+    }
+  }
+  if (isl === 'Bali' || isl === 'Nusa Tenggara') {
+    return {
+      src: '/images/wkp/wkp-sembalun.jpg',
+      caption: 'Lembah Kaldera & Sistem Vulkanik Busur Sunda Kecil',
+    }
+  }
+  if (isl === 'Sulawesi' || isl === 'Maluku') {
+    return {
+      src: '/images/wkp/wkp-sokoria.jpg',
+      caption: 'Sistem Hidrotermal Busur Kepulauan Vulkanik Indonesia Timur',
+    }
+  }
+  return {
+    src: '/images/wkp/wkp-tangkuban-perahu.jpg',
+    caption: 'Manifestasi Kawah & Aktivitas Hidrotermal Busur Vulkanik Jawa',
+  }
+})
+
+const facilitiesVisual = computed(() => {
+  if (installedMw.value > 0 && props.wkp.image_url) {
+    return {
+      src: props.wkp.image_url,
+      caption: props.wkp.image_caption || `Fasilitas Pembangkitan ${props.wkp.name}`,
+    }
+  }
+  const isl = props.wkp.island || ''
+  if (isl === 'Sumatera') {
+    return {
+      src: '/images/pltp/pltp-muara-laboh.jpg',
+      caption: 'Referensi Rekayasa PLTP & Jaringan Pipa Uap Rendah-Jejak-Lahan di Sumatera',
+    }
+  }
+  if (isl === 'Sulawesi' || isl === 'Maluku' || isl === 'Nusa Tenggara') {
+    return {
+      src: '/images/pltp/pltp-lahendong.jpg',
+      caption: 'Referensi Infrastruktur Pembangkitan Panas Bumi Terintegrasi Jaringan Regional',
+    }
+  }
+  return {
+    src: '/images/pltp/pltp-wayang-windu.jpg',
+    caption: 'Referensi Tata Letak PLTP & Pipa Uap di Tengah Kawasan Hutan Pegunungan',
+  }
+})
+
+const societyVisual = computed(() => {
+  const isl = props.wkp.island || ''
+  if (isl === 'Bali' || isl === 'Nusa Tenggara' || isl === 'Sulawesi' || isl === 'Maluku') {
+    return {
+      src: '/images/wkp/wkp-sembalun.jpg',
+      caption: 'Koeksistensi Pertanian Masyarakat & Kawasan Penyangga Lereng Vulkanik',
+    }
+  }
+  return {
+    src: '/images/pltp/pltp-dieng.jpg',
+    caption: 'Harmoni Pertanian Dataran Tinggi Masyarakat Lokal & Pipa Panas Bumi Siklus Tertutup',
+  }
+})
+
+const learningVisual = computed(() => {
+  const lvl = selectedLearningLevel.value
+  if (lvl === 1) {
+    return {
+      src: props.wkp.image_url || '/images/wkp/wkp-sibayak.jpg',
+      caption: `Level 01 · Asal-Usul Panas Bumi Alami pada ${props.wkp.name}`,
+    }
+  }
+  if (lvl === 2) {
+    return {
+      src: '/images/wkp/wkp-tangkuban-perahu.jpg',
+      caption: 'Level 02 · Investigasi Geologi, Geokimia & Geofisika (3G) Bawah Permukaan',
+    }
+  }
+  if (lvl === 3) {
+    return {
+      src: '/images/pltp/pltp-kamojang.jpg',
+      caption: 'Level 03 · Konversi Uap Panas Bumi Menjadi Listrik Bersih Beban Dasar 24/7',
+    }
+  }
+  return {
+    src: '/images/wkp/wkp-arjuno-welirang.jpg',
+    caption: 'Level 04 · Pelestarian Hutan Lindung, Tata Air & Pemberdayaan Desa Penyangga',
+  }
+})
+
+const relatedFallbackPhoto = (rel: any): string => {
+  if (rel.image_url) return rel.image_url
+  const isl = rel.island || ''
+  if (isl === 'Sumatera') return '/images/wkp/wkp-sibayak.jpg'
+  if (isl === 'Bali' || isl === 'Nusa Tenggara') return '/images/wkp/wkp-sembalun.jpg'
+  if (isl === 'Sulawesi' || isl === 'Maluku') return '/images/wkp/wkp-sokoria.jpg'
+  return '/images/wkp/wkp-ciremai.jpg'
+}
+
+const researchPapers = computed(() => props.wkp.research_publications || props.wkp.research || [])
+const learningList = computed(() => props.wkp.learning_modules || [])
+const currentLearningModule = computed(
+  () => learningList.value.find((m: any) => Number(m.level) === selectedLearningLevel.value) || learningList.value[0] || null
+)
+
+const tabGroups: { id: TabGroupKey; label: string }[] = [
+  { id: 'overview', label: 'Ringkasan' },
+  { id: 'region', label: 'Wilayah & Geosains' },
+  { id: 'facilities', label: 'Fasilitas & Rekayasa' },
+  { id: 'society', label: 'Masyarakat & Lingkungan' },
+  { id: 'learning', label: 'Edukasi Panas Bumi' },
+  { id: 'research', label: 'Riset & Legalitas' },
+]
+
+const scrollToContent = () => {
+  const el = document.getElementById('wkp-intelligence-section')
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth' })
+  }
+}
 
 onMounted(() => {
   if (!miniMapContainer.value || !props.wkp.latitude || !props.wkp.longitude) return
@@ -35,7 +425,7 @@ onMounted(() => {
           'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
         ],
         tileSize: 256,
-        attribution: '&copy; Esri, DeLorme, NAVTEQ, TomTom, Intermap, USGS',
+        attribution: '&copy; Esri, USGS',
       },
     },
     layers: [
@@ -49,82 +439,89 @@ onMounted(() => {
     ],
   }
 
-  miniMap = new maplibregl.Map({
-    container: miniMapContainer.value,
-    style: style as any,
-    center: [Number(props.wkp.longitude), Number(props.wkp.latitude)],
-    zoom: 10.0,
-    minZoom: 4.5,
-    maxBounds: [[94.0, -11.5], [141.5, 6.0]],
-    interactive: true,
-  })
+  try {
+    miniMap = new maplibregl.Map({
+      container: miniMapContainer.value,
+      style: style as any,
+      center: [Number(props.wkp.longitude), Number(props.wkp.latitude)],
+      zoom: 10.2,
+      minZoom: 4.5,
+      maxBounds: [[94.0, -11.5], [141.5, 6.5]],
+      interactive: true,
+    })
 
-  miniMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+    miniMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
 
-  miniMap.on('load', () => {
-    miniMap?.resize()
-    setTimeout(() => miniMap?.resize(), 200)
+    miniMap.on('load', () => {
+      miniMap?.resize()
+      setTimeout(() => miniMap?.resize(), 200)
 
-    // Add Polygon if present (Matching professional GIS topography & concession overlay)
-    if (props.wkp.geometry) {
-      try {
-        const geojson = JSON.parse(props.wkp.geometry)
-        miniMap?.addSource('wkp-poly', {
-          type: 'geojson',
-          data: {
-            type: 'Feature',
-            geometry: geojson,
-            properties: {},
-          },
-        })
-
-        miniMap?.addLayer({
-          id: 'wkp-poly-fill',
-          type: 'fill',
-          source: 'wkp-poly',
-          paint: {
-            'fill-color': '#10b981',
-            'fill-opacity': 0.22,
-          },
-        })
-
-        miniMap?.addLayer({
-          id: 'wkp-poly-line',
-          type: 'line',
-          source: 'wkp-poly',
-          paint: {
-            'line-color': '#047857',
-            'line-width': 2.5,
-          },
-        })
-
-        // Fit bounds to polygon
-        if (geojson.coordinates && geojson.coordinates[0]) {
-          const coords = geojson.coordinates[0]
-          let minLng = coords[0][0], maxLng = coords[0][0]
-          let minLat = coords[0][1], maxLat = coords[0][1]
-          coords.forEach((pt: number[]) => {
-            minLng = Math.min(minLng, pt[0])
-            maxLng = Math.max(maxLng, pt[0])
-            minLat = Math.min(minLat, pt[1])
-            maxLat = Math.max(maxLat, pt[1])
+      if (props.wkp.geometry) {
+        try {
+          const geojson = typeof props.wkp.geometry === 'string' ? JSON.parse(props.wkp.geometry) : props.wkp.geometry
+          miniMap?.addSource('wkp-poly', {
+            type: 'geojson',
+            data: {
+              type: 'Feature',
+              geometry: geojson,
+              properties: {},
+            },
           })
-          miniMap?.fitBounds([[minLng, minLat], [maxLng, maxLat]], {
-            padding: 30,
-            maxZoom: 12.0,
+
+          miniMap?.addLayer({
+            id: 'wkp-poly-fill',
+            type: 'fill',
+            source: 'wkp-poly',
+            paint: {
+              'fill-color': '#82B82E',
+              'fill-opacity': 0.25,
+            },
           })
+
+          miniMap?.addLayer({
+            id: 'wkp-poly-line',
+            type: 'line',
+            source: 'wkp-poly',
+            paint: {
+              'line-color': '#5C9A11',
+              'line-width': 2.4,
+            },
+          })
+
+          if (geojson.coordinates && geojson.coordinates[0]) {
+            const coords = geojson.coordinates[0]
+            let minLng = coords[0][0], maxLng = coords[0][0]
+            let minLat = coords[0][1], maxLat = coords[0][1]
+            coords.forEach((pt: number[]) => {
+              minLng = Math.min(minLng, pt[0])
+              maxLng = Math.max(maxLng, pt[0])
+              minLat = Math.min(minLat, pt[1])
+              maxLat = Math.max(maxLat, pt[1])
+            })
+            miniMap?.fitBounds([[minLng, minLat], [maxLng, maxLat]], {
+              padding: 36,
+              maxZoom: 11.8,
+            })
+          }
+        } catch {
+          // Ignore malformed geometry
         }
-      } catch (e) {
-        // invalid geometry fallback
       }
-    }
 
-    // Add Center Pin
-    new maplibregl.Marker({ color: '#11D876' })
-      .setLngLat([Number(props.wkp.longitude), Number(props.wkp.latitude)])
-      .setPopup(new maplibregl.Popup().setHTML(`<div class="p-1 text-xs font-bold text-gn-text">${props.wkp.name}</div>`))
-      .addTo(miniMap)
-  })
+      const popupNode = document.createElement('div')
+      popupNode.className = 'p-1 text-xs font-bold text-[#111C10]'
+      popupNode.textContent = props.wkp.name
+
+      if (miniMap) {
+        new maplibregl.Marker({ color: '#65A30D' })
+          .setLngLat([Number(props.wkp.longitude), Number(props.wkp.latitude)])
+          .setPopup(new maplibregl.Popup().setDOMContent(popupNode))
+          .addTo(miniMap)
+      }
+    })
+  } catch {
+    webglUnavailable.value = true
+  }
 })
 
 onUnmounted(() => {
@@ -133,528 +530,1027 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Head :title="`${wkp.name} — Profil Wilayah Kerja Panas Bumi`" />
+  <Head :title="`${fullName} — GEONUSA`" />
 
   <PublicLayout>
-    <!-- Header Banner -->
-    <div class="bg-white border-b border-gn-border pt-8 pb-6">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Breadcrumb -->
-        <nav class="flex items-center gap-2 text-xs text-gn-text-secondary mb-4">
-          <Link href="/" class="hover:text-gn-text">Beranda</Link>
-          <span>/</span>
-          <Link href="/wkp" class="hover:text-gn-text">Direktori WKP</Link>
-          <span>/</span>
-          <span class="text-gn-text font-semibold truncate">{{ wkp.name }}</span>
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SECTION 1: FULL-BLEED WKP HERO SECTION (Beranda Architecture + WKP Identity)
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <section
+      class="relative h-[100dvh] min-h-[640px] max-h-[960px] w-full flex flex-col justify-between overflow-hidden bg-[#0A261E] text-white select-none"
+    >
+      <!-- Layer 0: Full-Bleed Authentic WKP Photograph or Atmospheric Volcanic Contours -->
+      <div class="absolute inset-0 z-0">
+        <img
+          v-if="wkp.image_url"
+          :src="wkp.image_url"
+          :alt="wkp.image_caption || fullName"
+          class="w-full h-full object-cover object-center scale-[1.015] transition-transform duration-700 ease-out"
+        />
+        <div
+          v-else
+          class="relative w-full h-full bg-gradient-to-br from-[#071D15] via-[#0F3523] to-[#1D542E]"
+        >
+          <div class="absolute -top-24 -right-24 w-[620px] h-[620px] rounded-full bg-[#C9F330]/12 blur-3xl pointer-events-none"></div>
+          <div class="absolute -bottom-32 -left-24 w-[520px] h-[520px] rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"></div>
+          <svg
+            class="absolute inset-0 w-full h-full text-[#C9F330]/[0.08] pointer-events-none"
+            viewBox="0 0 1200 720"
+            fill="none"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            <circle cx="600" cy="400" r="140" stroke="currentColor" stroke-width="1.4" />
+            <circle cx="600" cy="400" r="240" stroke="currentColor" stroke-width="1.2" />
+            <circle cx="600" cy="400" r="350" stroke="currentColor" stroke-width="1.1" />
+            <circle cx="600" cy="400" r="470" stroke="currentColor" stroke-width="1" />
+            <circle cx="600" cy="400" r="600" stroke="currentColor" stroke-width="0.9" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Subtle Editorial Vignettes (Preserves Crisp Natural Colors at Mid-Sky While Securing Contrast) -->
+      <div class="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-[#061812]/48 via-[#061812]/16 to-transparent pointer-events-none z-[5]"></div>
+      <div class="absolute inset-x-0 bottom-0 h-[54%] bg-gradient-to-t from-[#061812]/82 via-[#061812]/32 via-50% to-transparent pointer-events-none z-[5]"></div>
+
+      <!-- Layer 1 Top Bar: Floating Breadcrumb & Live Operational Pill (Cleared Below Fixed Navbar) -->
+      <div class="relative z-10 w-full max-w-7xl mx-auto pt-22 sm:pt-26 px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3">
+        <nav class="inline-flex items-center gap-2 text-xs font-medium text-white/95 bg-[#0A2217]/35 backdrop-blur-xl px-4 py-1.5 rounded-full border border-white/20 shadow-sm">
+          <Link href="/" class="hover:text-[#C9F330] transition-colors">Beranda</Link>
+          <span class="text-white/40">/</span>
+          <Link href="/wkp" class="hover:text-[#C9F330] transition-colors">Direktori WKP</Link>
+          <span class="text-white/40">/</span>
+          <span class="text-white font-semibold truncate max-w-[160px] sm:max-w-xs">{{ heroDisplayTitle }}</span>
         </nav>
 
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div class="space-y-2">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <GNBadge :status="wkp.development_status" />
-              <span class="text-2xs font-mono px-2 py-0.5 rounded bg-gn-bg text-gn-text-secondary border border-gn-border">
-                {{ wkp.code || 'WKP-' + wkp.id }}
-              </span>
-              <span class="text-2xs font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
-                {{ wkp.verification_status?.toUpperCase() || 'OFFICIAL' }}
-              </span>
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0A2217]/35 backdrop-blur-xl border border-white/20 text-xs font-semibold text-white shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-[#C9F330] shadow-[0_0_8px_rgba(201,243,48,0.8)]"></span>
+          <span>{{ statusLabel }}</span>
+          <span class="hidden sm:inline text-white/45">&middot;</span>
+          <span class="hidden sm:inline text-white/85 font-medium">{{ wkp.province }}</span>
+        </div>
+      </div>
+
+      <!-- Layer 2 Center Sky Wordmark (Monumental Interactive Typography Matching Beranda) -->
+      <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center my-auto py-4 text-center pointer-events-none">
+        <span class="mb-3 sm:mb-4 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#061812]/38 backdrop-blur-md border border-white/20 text-[10.5px] sm:text-xs font-mono uppercase tracking-[0.2em] text-white/95 shadow-sm">
+          {{ wkp.code || 'WKP-' + wkp.id }} &middot; {{ formatCoordLabel(wkp.latitude, true) }} &middot; {{ formatCoordLabel(wkp.longitude, false) }}
+        </span>
+
+        <h1
+          :class="[
+            heroWordmarkClass,
+            'font-hero-wordmark font-bold text-white tracking-[-0.045em] leading-[0.92] select-none drop-shadow-[0_6px_34px_rgba(6,21,16,0.52)]'
+          ]"
+        >
+          <span
+            v-for="(word, wIdx) in heroDisplayTitle.split(' ')"
+            :key="wIdx"
+            class="inline-block whitespace-nowrap"
+          >
+            <span
+              v-for="(char, cIdx) in word.split('')"
+              :key="cIdx"
+              class="inline-block pointer-events-auto transition-colors duration-200 ease-out cursor-pointer hover:text-[#C9F330]"
+            >{{ char }}</span>
+            <span v-if="wIdx < heroDisplayTitle.split(' ').length - 1">&nbsp;</span>
+          </span>
+        </h1>
+      </div>
+
+      <!-- Layer 3 Bottom Editorial Horizon (Formal Designation + Clean Actions + Quick Telemetry HUD) -->
+      <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-16 lg:pb-20">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <!-- Bottom-Left: Full Legal Name & CTAs -->
+          <div class="max-w-2xl space-y-4">
+            <div class="space-y-1.5">
+              <p class="text-xs sm:text-[13px] font-medium text-[#C9F330] tracking-wide flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#C9F330]"></span>
+                <span>{{ wkp.island || 'Kepulauan Nusantara' }}{{ wkp.regency ? ' · ' + wkp.regency : '' }}</span>
+              </p>
+              <h2 class="font-display text-xl sm:text-2xl lg:text-[26px] font-medium text-white tracking-[-0.015em] leading-snug drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+                {{ fullName }}
+              </h2>
             </div>
 
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-gn-text tracking-tight">
-              {{ wkp.name }}
-            </h1>
+            <div class="flex flex-wrap items-center gap-3">
+              <Link
+                :href="`/atlas?search=${encodeURIComponent(wkp.name)}`"
+                class="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] text-xs sm:text-sm font-semibold shadow-[0_8px_24px_rgba(201,243,48,0.28)] transition-all duration-200 hover:-translate-y-0.5 group"
+              >
+                <span>Buka di Geothermal Atlas</span>
+                <svg class="w-4 h-4 text-[#142608] transition-transform duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+              </Link>
 
-            <p class="text-sm text-gn-text-secondary flex items-center gap-2">
-              <svg class="w-4 h-4 text-gn-deep-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              </svg>
-              {{ wkp.province }} {{ wkp.regency ? '· ' + wkp.regency : '' }} · Kepulauan {{ wkp.island || 'Nusantara' }}
+              <button
+                type="button"
+                @click="scrollToContent"
+                class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-xs sm:text-sm font-medium border border-white/30 transition-all duration-200 cursor-pointer"
+              >
+                <span>Detail Konsesi</span>
+                <svg class="w-4 h-4 text-white/85" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom-Right: Clean Frosted Key Metrics Bar & Authentic Photo Credit -->
+          <div class="hidden md:flex flex-col items-end gap-2 shrink-0">
+            <div class="inline-flex items-center divide-x divide-white/15 rounded-2xl bg-[#0A2217]/42 backdrop-blur-xl border border-white/20 px-5 py-3 text-left shadow-[0_12px_32px_rgba(0,0,0,0.18)]">
+              <div class="pr-5">
+                <span class="block text-[10px] uppercase tracking-wider text-white/65 font-semibold">
+                  {{ installedMw > 0 ? 'Terpasang' : 'Potensi Teruji' }}
+                </span>
+                <span class="font-display text-lg font-semibold text-white tabular-nums">
+                  {{ installedMw > 0 ? formatNum(installedMw) : formatNum(wkp.proven_potential_mwe) }}
+                  <span class="text-xs font-semibold text-[#C9F330]">{{ installedMw > 0 ? 'MW' : (wkp.proven_potential_mwe ? 'MWe' : '') }}</span>
+                </span>
+              </div>
+              <div class="px-5">
+                <span class="block text-[10px] uppercase tracking-wider text-white/65 font-semibold">Estimasi</span>
+                <span class="font-display text-lg font-semibold text-white tabular-nums">
+                  {{ formatNum(wkp.estimated_potential_mwe) }}
+                  <span v-if="wkp.estimated_potential_mwe" class="text-xs font-semibold text-[#C9F330]">MWe</span>
+                </span>
+              </div>
+              <div class="pl-5">
+                <span class="block text-[10px] uppercase tracking-wider text-white/65 font-semibold">Luas Area</span>
+                <span class="font-display text-lg font-semibold text-white tabular-nums">
+                  {{ formatNum(wkp.area_km2) }}
+                  <span v-if="wkp.area_km2" class="text-xs font-semibold text-[#C9F330]">km²</span>
+                </span>
+              </div>
+            </div>
+
+            <p v-if="wkp.image_caption" class="text-[11px] text-white/75 text-right max-w-sm truncate">
+              {{ wkp.image_caption }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Feathered Glass-Mist Seam Blending Into #F9FBF6 Page Canvas -->
+      <div class="absolute inset-x-0 bottom-0 z-20 pointer-events-none overflow-hidden h-14 sm:h-16 md:h-20">
+        <div
+          class="absolute inset-0"
+          style="backdrop-filter: blur(8px) saturate(130%); -webkit-backdrop-filter: blur(8px) saturate(130%); mask-image: linear-gradient(to bottom, transparent 0%, transparent 40%, rgba(0,0,0,0.25) 70%, black 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 40%, rgba(0,0,0,0.25) 70%, black 100%);"
+        ></div>
+        <div
+          class="absolute inset-0"
+          style="background: linear-gradient(to bottom, transparent 0%, transparent 45%, rgba(249,251,246,0.45) 75%, #F9FBF6 100%);"
+        ></div>
+      </div>
+    </section>
+
+    <div class="px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+      <div class="w-full">
+        <!-- ═════════ CLEAN 5-COLUMN SUMMARY BAR (Pure White & Logo Green) ═════════ -->
+        <section
+          id="wkp-intelligence-section"
+          class="max-w-7xl mx-auto rounded-[24px] bg-white shadow-[0_8px_32px_rgba(20,38,8,0.05)] grid grid-cols-2 lg:grid-cols-5 divide-x divide-y lg:divide-y-0 divide-[#EFF3EA] overflow-hidden"
+        >
+          <div class="p-5 sm:p-6">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#6D827A] block">Status Konsesi</span>
+            <p class="mt-2 text-base sm:text-lg font-bold text-[#111C10] leading-snug">{{ statusLabel }}</p>
+            <p class="mt-1 text-xs font-medium text-[#5C9A11]">{{ governanceScheme }}</p>
+          </div>
+
+          <div class="p-5 sm:p-6">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#6D827A] block">
+              {{ installedMw > 0 ? 'Kapasitas Terpasang' : 'Potensi Teruji' }}
+            </span>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span class="font-display text-2xl sm:text-[26px] font-semibold tabular-nums text-[#111C10]">
+                {{ installedMw > 0 ? formatNum(installedMw) : formatNum(wkp.proven_potential_mwe) }}
+              </span>
+              <span class="text-xs font-semibold text-[#5C9A11]">
+                {{ installedMw > 0 ? 'MW' : (wkp.proven_potential_mwe ? 'MWe' : '') }}
+              </span>
+            </div>
+            <p class="mt-1 text-xs text-[#6D827A]">{{ installedMw > 0 ? 'Operasi Komersial' : 'Cadangan Terbukti/Mungkin' }}</p>
+          </div>
+
+          <div class="p-5 sm:p-6">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#6D827A] block">Estimasi Potensi</span>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span class="font-display text-2xl sm:text-[26px] font-semibold tabular-nums text-[#111C10]">
+                {{ formatNum(wkp.estimated_potential_mwe) }}
+              </span>
+              <span v-if="wkp.estimated_potential_mwe" class="text-xs font-semibold text-[#5C9A11]">MWe</span>
+            </div>
+            <p class="mt-1 text-xs text-[#6D827A]">Neraca Sumber Daya ESDM</p>
+          </div>
+
+          <div class="p-5 sm:p-6">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#6D827A] block">Luas Konsesi</span>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span class="font-display text-2xl sm:text-[26px] font-semibold tabular-nums text-[#111C10]">
+                {{ formatNum(wkp.area_km2) }}
+              </span>
+              <span v-if="wkp.area_km2" class="text-xs font-semibold text-[#5C9A11]">km²</span>
+            </div>
+            <p class="mt-1 text-xs text-[#6D827A]">
+              {{ polygonVertexCount > 0 ? `${polygonVertexCount} Titik Koordinat Sah` : 'Batas Wilayah Resmi' }}
             </p>
           </div>
 
-          <!-- Quick Actions -->
-          <div class="flex items-center gap-3 shrink-0">
-            <Link :href="`/atlas?search=${encodeURIComponent(wkp.name)}`">
-              <GNButton variant="secondary" size="md" class="gap-2 font-semibold">
-                <svg class="w-4 h-4 text-gn-deep-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                </svg>
-                Lihat di Atlas Spasial
-              </GNButton>
-            </Link>
+          <div class="p-5 sm:p-6 col-span-2 lg:col-span-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#6D827A] block">
+              {{ isGovOpen ? 'Otoritas Penetapan' : 'Pengembang Resmi' }}
+            </span>
+            <p class="mt-2 text-sm sm:text-[15px] font-bold text-[#111C10] leading-snug line-clamp-2">
+              {{ wkp.developer?.name || 'Ditjen EBTKE Kementerian ESDM' }}
+            </p>
+            <p class="mt-1 text-xs text-[#6D827A]">Elevasi &plusmn;{{ formatNum(wkp.elevation_m, 0) }} mdpl</p>
           </div>
-        </div>
-
-        <!-- Metric Highlight Bar -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-gn-border">
-          <div>
-            <span class="text-2xs font-semibold text-gn-text-secondary uppercase tracking-wider block">Potensi Teruji</span>
-            <span class="text-2xl font-bold text-gn-deep-forest">{{ wkp.proven_potential_mwe ? wkp.proven_potential_mwe + ' MWe' : '—' }}</span>
-          </div>
-
-          <div>
-            <span class="text-2xs font-semibold text-gn-text-secondary uppercase tracking-wider block">Estimasi Cadangan</span>
-            <span class="text-2xl font-bold text-gn-text">{{ wkp.estimated_potential_mwe ? wkp.estimated_potential_mwe + ' MWe' : '—' }}</span>
-          </div>
-
-          <div>
-            <span class="text-2xs font-semibold text-gn-text-secondary uppercase tracking-wider block">Luas Konsesi</span>
-            <span class="text-2xl font-bold text-gn-text">{{ wkp.area_km2 ? wkp.area_km2 + ' km²' : '—' }}</span>
-          </div>
-
-          <div>
-            <span class="text-2xs font-semibold text-gn-text-secondary uppercase tracking-wider block">Elevasi</span>
-            <span class="text-2xl font-bold text-gn-text">{{ wkp.elevation_m ? wkp.elevation_m + ' mdpl' : '—' }}</span>
-          </div>
-        </div>
+        </section>
       </div>
     </div>
 
-    <!-- Main Content Container with 9 Deep Intelligence Tabs -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <!-- Tab Navigation -->
-      <div class="border-b border-gn-border mb-8 overflow-x-auto scrollbar-thin">
-        <nav class="flex space-x-6 min-w-max">
-          <button
-            @click="activeTab = 'overview'"
-            class="py-3 px-1 border-b-2 text-xs font-semibold tracking-wide uppercase transition-colors shrink-0"
-            :class="activeTab === 'overview' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text'"
-          >
-            1. Ringkasan
-          </button>
-          <button
-            @click="activeTab = 'geographic'"
-            class="py-3 px-1 border-b-2 text-xs font-semibold tracking-wide uppercase transition-colors shrink-0"
-            :class="activeTab === 'geographic' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text'"
-          >
-            2. Geografis & Spasial
-          </button>
-          <button
-            @click="activeTab = 'fields'"
-            class="py-3 px-1 border-b-2 text-xs font-semibold tracking-wide uppercase transition-colors shrink-0"
-            :class="activeTab === 'fields' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text'"
-          >
-            3. Lapangan ({{ wkp.fields?.length || 0 }})
-          </button>
-          <button
-            @click="activeTab = 'wells'"
-            class="py-3 px-1 border-b-2 text-xs font-semibold tracking-wide uppercase transition-colors shrink-0"
-            :class="activeTab === 'wells' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text'"
-          >
-            4. Sumur PTS ({{ wkp.wells?.length || 0 }})
-          </button>
-          <button
-            @click="activeTab = 'manifestations'"
-            class="py-3 px-1 border-b-2 text-xs font-semibold tracking-wide uppercase transition-colors shrink-0"
-            :class="activeTab === 'manifestations' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text'"
-          >
-            5. Manifestasi ({{ wkp.manifestations?.length || 0 }})
-          </button>
-          <button
-            @click="activeTab = 'power_plants'"
-            class="py-3 px-1 border-b-2 text-xs font-semibold tracking-wide uppercase transition-colors shrink-0"
-            :class="activeTab === 'power_plants' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text'"
-          >
-            6. Pembangkit PLTP ({{ wkp.power_plants?.length || 0 }})
-          </button>
-          <button
-            @click="activeTab = 'geoscience'"
-            class="py-3 px-1 border-b-2 text-xs font-semibold tracking-wide uppercase transition-colors shrink-0"
-            :class="activeTab === 'geoscience' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text'"
-          >
-            7. Geosains & Struktur
-          </button>
-          <button
-            @click="activeTab = 'timeline'"
-            class="py-3 px-1 border-b-2 text-xs font-semibold tracking-wide uppercase transition-colors shrink-0"
-            :class="activeTab === 'timeline' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text'"
-          >
-            8. Kronologi
-          </button>
-          <button
-            @click="activeTab = 'provenance'"
-            class="py-3 px-1 border-b-2 text-xs font-semibold tracking-wide uppercase transition-colors shrink-0"
-            :class="activeTab === 'provenance' ? 'border-gn-deep-forest text-gn-deep-forest font-bold' : 'border-transparent text-gn-text-secondary hover:text-gn-text'"
-          >
-            9. Provenance & SK
-          </button>
-        </nav>
-      </div>
+    <!-- ═════════ MAIN CONTENT (Calm, Uncluttered, Logo-Green & Image-Led) ═════════ -->
+    <div class="px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <div class="max-w-7xl mx-auto flex flex-col gap-7">
 
-      <!-- Tab 1: Overview -->
-      <div v-show="activeTab === 'overview'" class="space-y-8">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div class="lg:col-span-2 space-y-6">
-            <!-- Real Verified Field Photograph -->
-            <div v-if="wkp.image_url" class="relative rounded-2xl overflow-hidden border border-gn-border shadow-gn bg-[#0B1712] group">
-              <img :src="wkp.image_url" :alt="wkp.name" class="w-full h-72 sm:h-80 object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent"></div>
-              <div class="absolute bottom-4 left-5 right-5 text-white">
-                <p class="text-base font-bold drop-shadow leading-snug">{{ wkp.image_caption || wkp.name }}</p>
-                <div class="flex items-center justify-between text-xs text-white/80 mt-2">
-                  <span class="truncate">📷 Sumber: {{ wkp.image_source || 'Dokumentasi Resmi' }}</span>
-                  <span class="bg-black/50 px-2 py-0.5 rounded text-emerald-300 font-medium border border-emerald-500/30">ESDM Terverifikasi</span>
-                </div>
-              </div>
-            </div>
-
-            <GNCard>
-              <template #header>
-                <h3 class="text-sm font-bold text-gn-text">Deskripsi Wilayah Kerja</h3>
-              </template>
-              <p class="text-sm text-gn-text leading-relaxed">
-                {{ wkp.description || 'Deskripsi teknis belum dicatat dalam database resmi GEONUSA.' }}
-              </p>
-
-              <div v-if="wkp.project_phase" class="mt-4 p-3.5 rounded-lg bg-gn-soft border border-gn-emerald/30 text-xs">
-                <span class="font-bold text-gn-deep-forest block mb-0.5">Tahapan Proyek Berjalan:</span>
-                <span class="text-gn-text">{{ wkp.project_phase }}</span>
-              </div>
-            </GNCard>
-
-            <GNCard>
-              <template #header>
-                <h3 class="text-sm font-bold text-gn-text">Pengembang & Operator Konsesi</h3>
-              </template>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div class="p-4 rounded-xl bg-gn-bg border border-gn-border">
-                  <span class="text-2xs text-gn-text-secondary uppercase tracking-wider block mb-1">Pengembang Utama (Developer)</span>
-                  <p class="text-sm font-bold text-gn-text">{{ wkp.developer?.name || 'Belum Terdaftar' }}</p>
-                  <p class="text-2xs text-gn-text-secondary mt-1">{{ wkp.developer?.description || 'Badan usaha pemegang izin/kuasa pengusahaan panas bumi.' }}</p>
-                </div>
-
-                <div class="p-4 rounded-xl bg-gn-bg border border-gn-border">
-                  <span class="text-2xs text-gn-text-secondary uppercase tracking-wider block mb-1">Operator Lapangan (Operator)</span>
-                  <p class="text-sm font-bold text-gn-text">{{ wkp.operator?.name || wkp.developer?.name || 'Belum Terdaftar' }}</p>
-                  <p class="text-2xs text-gn-text-secondary mt-1">{{ wkp.operator?.description || 'Entitas pelaksana operasional lapangan geothermal.' }}</p>
-                </div>
-              </div>
-            </GNCard>
-          </div>
-
-          <div class="space-y-6">
-            <GNCard compact>
-              <template #header>
-                <div class="flex items-center justify-between">
-                  <h3 class="text-xs font-bold text-gn-text uppercase tracking-wider">Peta Lokasi Konsesi</h3>
-                  <span class="text-2xs font-mono text-gn-text-secondary">EPSG:4326</span>
-                </div>
-              </template>
-
-              <div ref="miniMapContainer" class="w-full h-56 rounded-lg overflow-hidden border border-gn-border mb-3"></div>
-
-              <div class="text-2xs space-y-1 font-mono text-gn-text-secondary">
-                <div class="flex justify-between">
-                  <span>Lintang:</span>
-                  <span class="text-gn-text font-semibold">{{ wkp.latitude || '—' }}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span>Bujur:</span>
-                  <span class="text-gn-text font-semibold">{{ wkp.longitude || '—' }}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span>Geometri Polygon:</span>
-                  <span class="text-gn-deep-forest font-semibold">{{ wkp.geometry ? 'Polygon Valid' : 'Sedang Digitalisasi' }}</span>
-                </div>
-              </div>
-            </GNCard>
-
-            <GNCard compact v-if="relatedWkps.length > 0">
-              <template #header>
-                <h4 class="text-xs font-bold text-gn-text uppercase tracking-wider">WKP Sekitar</h4>
-              </template>
-              <div class="divide-y divide-gn-border">
-                <Link
-                  v-for="rel in relatedWkps"
-                  :key="rel.id"
-                  :href="'/wkp/' + rel.slug"
-                  class="py-2.5 flex items-center justify-between hover:text-gn-deep-forest group text-xs block"
-                >
-                  <div>
-                    <p class="font-bold text-gn-text group-hover:text-gn-deep-forest">{{ rel.name }}</p>
-                    <p class="text-2xs text-gn-text-secondary">{{ rel.province }} · {{ rel.proven_potential_mwe || 0 }} MWe</p>
-                  </div>
-                  <span class="text-gn-text-secondary group-hover:translate-x-1 transition-transform">→</span>
-                </Link>
-              </div>
-            </GNCard>
-          </div>
+        <!-- Clean GEONUSA Logo-Green Menu Bar (Zero Black, Zero Cluttered Badges) -->
+        <div class="bg-white p-1.5 rounded-full shadow-[0_4px_20px_rgba(20,38,8,0.04)] overflow-x-auto no-scrollbar">
+          <nav class="flex items-center gap-1 min-w-max lg:w-full" aria-label="Menu Profil WKP">
+            <button
+              v-for="tab in tabGroups"
+              :key="tab.id"
+              type="button"
+              @click="activeGroup = tab.id"
+              class="lg:flex-1 py-2.5 px-4 rounded-[10px] text-xs sm:text-[13px] font-semibold whitespace-nowrap transition-all cursor-pointer text-center"
+              :class="activeGroup === tab.id
+                ? 'bg-[#C9F330] text-[#142608] shadow-xs rounded-full'
+                : 'text-[#5A6B58] hover:text-[#111C10] hover:bg-[#F4FCE3] rounded-full'"
+            >
+              {{ tab.label }}
+            </button>
+          </nav>
         </div>
-      </div>
 
-      <!-- Tab 2: Geographic Information -->
-      <div v-show="activeTab === 'geographic'" class="space-y-6">
-        <GNCard>
-          <template #header>
-            <h3 class="text-sm font-bold text-gn-text">Karakteristik Wilayah & Batas Spasial</h3>
-          </template>
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- MENU 1: RINGKASAN (Clean Editorial + Green GIS Map + Photo Cards)   -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <div v-show="activeGroup === 'overview'" class="space-y-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs mb-6">
-            <div class="p-4 rounded-xl bg-gn-bg border border-gn-border">
-              <span class="text-2xs text-gn-text-secondary uppercase tracking-wider block mb-1">Kepulauan</span>
-              <p class="text-base font-bold text-gn-text">{{ wkp.island || 'Nusantara' }}</p>
-            </div>
-            <div class="p-4 rounded-xl bg-gn-bg border border-gn-border">
-              <span class="text-2xs text-gn-text-secondary uppercase tracking-wider block mb-1">Provinsi & Kabupaten</span>
-              <p class="text-base font-bold text-gn-text">{{ wkp.province }} {{ wkp.regency ? '· ' + wkp.regency : '' }}</p>
-            </div>
-            <div class="p-4 rounded-xl bg-gn-bg border border-gn-border">
-              <span class="text-2xs text-gn-text-secondary uppercase tracking-wider block mb-1">Luas Konsesi Terdaftar</span>
-              <p class="text-base font-bold text-gn-deep-forest">{{ wkp.area_km2 ? `${wkp.area_km2} km²` : '—' }}</p>
-            </div>
-          </div>
+            <!-- Left (7 cols): Editorial Summary & Specifications -->
+            <div class="lg:col-span-7 rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-7 sm:p-9 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#5C9A11]">
+                  <span class="w-2 h-2 rounded-full bg-[#82B82E]"></span>
+                  <span>Profil Wilayah Kerja Resmi</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-[#111C10] tracking-tight mt-2">
+                  Deskripsi &amp; Tata Kelola Konsesi
+                </h2>
 
-          <div class="p-4 rounded-xl bg-white border border-gn-border space-y-2 text-xs">
-            <h4 class="font-bold text-gn-text">Status Georeferensi & Integritas Polygon</h4>
-            <p class="text-gn-text-secondary leading-relaxed">
-              Batas polygon WKP ini menggunakan proyeksi geografis koordinat WGS 84 (EPSG:4326). Perimeter batas konsesi diturunkan dari lampiran Surat Keputusan Penetapan WKP Menteri ESDM, menjamin kesesuaian spasial tanpa pergeseran batas wilayah administratif.
-            </p>
-            <div class="pt-2 flex items-center gap-3">
-              <Link :href="`/atlas?search=${encodeURIComponent(wkp.name)}`">
-                <GNButton variant="primary" size="sm" class="gap-1.5">
-                  Buka di Geothermal Atlas Spasial →
-                </GNButton>
+                <p class="mt-4 text-[15px] text-[#4A5E56] leading-[1.8]">
+                  {{ wkp.description }}
+                </p>
+
+                <!-- Calm 4-Step Lifecycle Progress in Logo Green -->
+                <div class="mt-7 pt-6 border-t border-[#EFF3EA]">
+                  <span class="text-xs font-semibold text-[#6D827A] block mb-3.5">Tahapan Pengusahaan Berjalan</span>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div
+                      v-for="item in lifecycleStages"
+                      :key="item.step"
+                      class="p-3 rounded-xl border transition-colors"
+                      :class="item.current
+                        ? 'bg-[#F4FCE3] shadow-[0_6px_20px_rgba(130,184,46,0.12)]'
+                        : item.active
+                          ? 'bg-[#FAFDF7]'
+                          : 'bg-[#F9FBF6] opacity-70'"
+                    >
+                      <span class="text-[11px] font-bold" :class="item.active ? 'text-[#5C9A11]' : 'text-[#8FA19A]'">
+                        Tahap {{ item.step }}
+                      </span>
+                      <p class="text-xs font-semibold text-[#111C10] mt-0.5 leading-snug">{{ item.title }}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Clean Hairline Specification Grid -->
+                <div class="mt-7 pt-6 border-t border-[#EFF3EA] grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 text-sm">
+                  <div>
+                    <span class="text-xs text-[#6D827A] block">Pengembang / Pemegang IPB</span>
+                    <p class="font-bold text-[#111C10] mt-0.5">
+                      {{ wkp.developer?.name || 'Ditjen EBTKE Kementerian ESDM' }}
+                    </p>
+                    <p v-if="wkp.developer?.parent_company" class="text-xs text-[#6D827A] mt-0.5">
+                      {{ wkp.developer.parent_company }}
+                    </p>
+                  </div>
+
+                  <div>
+                    <span class="text-xs text-[#6D827A] block">Operator Lapangan</span>
+                    <p class="font-bold text-[#111C10] mt-0.5">
+                      {{ isGovOpen ? 'Menunggu Penugasan / Lelang IPB' : (wkp.operator?.name || wkp.developer?.name) }}
+                    </p>
+                    <a
+                      v-if="safeExternalUrl(wkp.developer?.website)"
+                      :href="safeExternalUrl(wkp.developer?.website)!"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-block text-xs font-semibold text-[#5C9A11] hover:underline mt-0.5"
+                    >
+                      Situs Resmi Pengembang &nearr;
+                    </a>
+                  </div>
+
+                  <div>
+                    <span class="text-xs text-[#6D827A] block">Kabupaten / Kota Administrasi</span>
+                    <p class="font-semibold text-[#111C10] mt-0.5 leading-relaxed">
+                      {{ wkp.regency || wkp.province }}
+                    </p>
+                  </div>
+
+                  <div v-if="villageList.length > 0">
+                    <span class="text-xs text-[#6D827A] block">Desa / Kelurahan Lingkar Konsesi ({{ villageList.length }})</span>
+                    <p class="text-xs text-[#4A5E56] mt-1 leading-relaxed">
+                      {{ (showAllVillages ? villageList : villageList.slice(0, 8)).join(', ') }}
+                      <button
+                        v-if="villageList.length > 8"
+                        type="button"
+                        @click="showAllVillages = !showAllVillages"
+                        class="ml-1 font-semibold text-[#5C9A11] hover:underline cursor-pointer"
+                      >
+                        {{ showAllVillages ? 'Ringkas' : `+${villageList.length - 8} desa lainnya` }}
+                      </button>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Calm Monochrome Green Potential Bar -->
+              <div class="mt-7 pt-6 border-t border-[#EFF3EA]">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
+                  <span class="font-semibold text-[#111C10]">
+                    Neraca Potensi Energi: {{ formatNum(estimatedMwe) }} MWe
+                    <template v-if="provenMwe > 0"> (Teruji {{ formatNum(provenMwe) }} MWe)</template>
+                  </span>
+                  <span v-if="householdEquivalent" class="text-[#5C9A11] font-medium">
+                    Setara suplai &plusmn;{{ householdEquivalent }} rumah tangga
+                  </span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-[#EEF4EB] overflow-hidden">
+                  <div
+                    class="h-full rounded-full bg-[#82B82E]"
+                    :style="{ width: `${secondaryRatioPct || 100}%` }"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right (5 cols): Interactive WGS 84 Cadastral Map -->
+            <div class="lg:col-span-5 rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-6 sm:p-7 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-4">
+                  <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-[#5C9A11] block">Geospasial Resmi</span>
+                    <h3 class="text-lg font-bold text-[#111C10] mt-0.5">Peta Batas Wilayah Kerja</h3>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-md bg-[#F4F9EE] text-[#3D7A14] text-[11px] font-semibold">
+                    EPSG:4326
+                  </span>
+                </div>
+
+                <div v-show="!webglUnavailable" ref="miniMapContainer" class="w-full h-72 sm:h-80 rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(20,38,8,0.04)]"></div>
+
+                <div
+                  v-if="webglUnavailable && svgPolygonPreview"
+                  class="w-full h-72 sm:h-80 rounded-2xl overflow-hidden bg-[#F9FBF6] relative flex items-center justify-center"
+                >
+                  <svg viewBox="0 0 320 210" class="w-full h-full">
+                    <polygon
+                      :points="svgPolygonPreview.points"
+                      fill="rgba(111, 180, 44, 0.22)"
+                      stroke="#3D7A14"
+                      stroke-width="2.2"
+                      stroke-linejoin="round"
+                    />
+                    <circle :cx="svgPolygonPreview.cx" :cy="svgPolygonPreview.cy" r="5" fill="#82B82E" stroke="#ffffff" stroke-width="2" />
+                  </svg>
+                </div>
+
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-2xl bg-[#F9FBF6]">
+                    <span class="text-[11px] text-[#8A998E] block">Lintang (Latitude)</span>
+                    <span class="text-sm font-bold text-[#111C10] mt-0.5 block">{{ formatCoordLabel(wkp.latitude, true) }}</span>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-[#F9FBF6]">
+                    <span class="text-[11px] text-[#8A998E] block">Bujur (Longitude)</span>
+                    <span class="text-sm font-bold text-[#111C10] mt-0.5 block">{{ formatCoordLabel(wkp.longitude, false) }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <Link
+                :href="`/atlas?search=${encodeURIComponent(wkp.name)}`"
+                class="mt-5 w-full py-3.5 px-6 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-[0_6px_20px_rgba(130,184,46,0.2)]"
+              >
+                <span>Buka Peta Interaktif di Geothermal Atlas</span>
+                <span>&rarr;</span>
               </Link>
             </div>
           </div>
-        </GNCard>
-      </div>
 
-      <!-- Tab 3: Geothermal Fields -->
-      <div v-show="activeTab === 'fields'" class="space-y-6">
-        <div v-if="wkp.fields && wkp.fields.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <GNCard v-for="field in wkp.fields" :key="field.id">
-            <template #header>
-              <div class="flex items-center justify-between">
-                <h4 class="text-sm font-bold text-gn-text">{{ field.name }}</h4>
-                <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
-                  {{ field.status || 'Active' }}
-                </span>
+          <!-- Visual Landscape Cards: WKP Terdekat di Kawasan Ini -->
+          <div v-if="relatedWkps.length > 0" class="pt-2">
+            <div class="flex items-end justify-between gap-4 mb-5">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-[#5C9A11] block">Eksplorasi Kawasan Sekitar</span>
+                <h3 class="text-xl font-bold text-[#111C10] mt-0.5">Wilayah Kerja Panas Bumi Terdekat</h3>
               </div>
-            </template>
-            <p class="text-xs text-gn-text-secondary mb-3">{{ field.description || 'Lapangan panas bumi produktif dalam batas konsesi.' }}</p>
-            <div class="grid grid-cols-2 gap-2 text-2xs font-mono bg-gn-bg p-2.5 rounded-lg border border-gn-border">
-              <div>Sumur: <strong>{{ field.wells_count || 0 }} Titik</strong></div>
-              <div>Manifestasi: <strong>{{ field.manifestations_count || 0 }} Lokasi</strong></div>
+              <Link href="/wkp" class="text-sm font-semibold text-[#5C9A11] hover:underline">
+                Lihat Semua 61 WKP &rarr;
+              </Link>
             </div>
-          </GNCard>
-        </div>
-        <GNEmptyState
-          v-else
-          title="Data Lapangan Belum Tercatat"
-          description="Inventarisasi lapangan geotermal untuk WKP ini sedang dihimpun dari laporan eksplorasi operator."
-        />
-      </div>
 
-      <!-- Tab 4: Wells -->
-      <div v-show="activeTab === 'wells'" class="space-y-6">
-        <div v-if="wkp.wells && wkp.wells.length > 0" class="bg-white border border-gn-border rounded-xl overflow-hidden shadow-xs">
-          <table class="min-w-full divide-y divide-gn-border text-xs text-left">
-            <thead class="bg-gn-bg text-gn-text-secondary uppercase text-2xs font-semibold">
-              <tr>
-                <th class="px-6 py-3">Nama Sumur</th>
-                <th class="px-6 py-3">Kode</th>
-                <th class="px-6 py-3">Tipe Sumur</th>
-                <th class="px-6 py-3 text-right">Kedalaman (m)</th>
-                <th class="px-6 py-3 text-right">Temperatur PTS (°C)</th>
-                <th class="px-6 py-3 text-right">Tekanan (bar)</th>
-                <th class="px-6 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gn-border">
-              <tr v-for="well in wkp.wells" :key="well.id">
-                <td class="px-6 py-4 font-bold text-gn-text">{{ well.name }}</td>
-                <td class="px-6 py-4 font-mono text-2xs text-gn-text-secondary">{{ well.code || '—' }}</td>
-                <td class="px-6 py-4 capitalize font-medium">{{ well.well_type }}</td>
-                <td class="px-6 py-4 text-right font-medium">{{ well.depth_m || '—' }}</td>
-                <td class="px-6 py-4 text-right font-semibold text-gn-deep-forest">{{ well.temperature_c ? well.temperature_c + '°C' : '—' }}</td>
-                <td class="px-6 py-4 text-right font-medium">{{ well.pressure_bar ? well.pressure_bar + ' bar' : '—' }}</td>
-                <td class="px-6 py-4">
-                  <span class="text-2xs font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-800">{{ well.status || 'Active' }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <GNEmptyState
-          v-else
-          title="Data Sumur Belum Terunggah"
-          description="Katalog sumur pemboran eksplorasi atau eksploitasi untuk WKP ini belum dimasukkan atau masih dalam proses digitalisasi arsip teknis."
-        />
-      </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <Link
+                v-for="rel in relatedWkps"
+                :key="rel.id"
+                :href="`/wkp/${rel.slug}`"
+                class="group relative h-[270px] rounded-[24px] overflow-hidden flex flex-col justify-end p-6 shadow-[0_10px_30px_rgba(20,38,8,0.08)]"
+              >
+                <img
+                  :src="relatedFallbackPhoto(rel)"
+                  :alt="rel.name"
+                  class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  loading="lazy"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"></div>
 
-      <!-- Tab 5: Manifestations -->
-      <div v-show="activeTab === 'manifestations'" class="space-y-6">
-        <div v-if="wkp.manifestations && wkp.manifestations.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <GNCard v-for="man in wkp.manifestations" :key="man.id">
-            <div class="flex items-center justify-between mb-2">
-              <h4 class="text-sm font-bold text-gn-text">{{ man.name }}</h4>
-              <span class="text-2xs uppercase font-mono px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                {{ man.type }}
-              </span>
+                <div class="relative z-10 text-white">
+                  <span class="inline-block px-3 py-0.5 rounded-full bg-[#C9F330] text-[#142608] text-[11px] font-bold mb-2">
+                    &plusmn;{{ formatNum(rel.distance_km, 0) }} km &middot; {{ rel.province }}
+                  </span>
+                  <h4 class="text-lg font-bold leading-snug text-white">
+                    {{ shortRelatedName(rel.name) }}
+                  </h4>
+                  <p class="text-xs text-white/85 mt-1">
+                    Potensi {{ formatNum(rel.estimated_potential_mwe || rel.proven_potential_mwe) }} MWe &middot; Luas {{ formatNum(rel.area_km2) }} km²
+                  </p>
+                </div>
+              </Link>
             </div>
-            <p class="text-xs text-gn-text-secondary mb-3">{{ man.description || 'Manifestasi panas bumi permukaan.' }}</p>
-            <div class="grid grid-cols-2 gap-2 text-2xs font-mono bg-gn-bg p-2.5 rounded-lg border border-gn-border">
-              <div>Suhu: <strong>{{ man.temperature_c ? man.temperature_c + '°C' : '—' }}</strong></div>
-              <div>pH Fluida: <strong>{{ man.ph || '—' }}</strong></div>
-            </div>
-          </GNCard>
+          </div>
         </div>
-        <GNEmptyState
-          v-else
-          title="Data Manifestasi Belum Tersedia"
-          description="Titik manifestasi permukaan (mata air panas, solfatara, fumarola) untuk wilayah kerja ini sedang dalam pemetaan."
-        />
-      </div>
 
-      <!-- Tab 6: Power Plants -->
-      <div v-show="activeTab === 'power_plants'" class="space-y-6">
-        <div v-if="wkp.power_plants && wkp.power_plants.length > 0" class="space-y-4">
-          <GNCard v-for="pltp in wkp.power_plants" :key="pltp.id">
-            <template #header>
-              <div class="flex items-center justify-between">
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- MENU 2: WILAYAH & GEOSAINS (Image-Anchored Split + Calm Monochrome) -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <div v-show="activeGroup === 'region'" class="space-y-7">
+          <!-- Editorial Image + Geoscience Showcase -->
+          <div class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-5 relative min-h-[280px] lg:min-h-[380px]">
+              <img
+                :src="geoscienceVisual.src"
+                :alt="geoscienceVisual.caption"
+                class="absolute inset-0 w-full h-full object-cover"
+              />
+              <div class="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/70 to-transparent">
+                <p class="text-xs text-white/95 font-medium leading-snug">{{ geoscienceVisual.caption }}</p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#5C9A11]">
+                  <span class="w-2 h-2 rounded-full bg-[#82B82E]"></span>
+                  <span>Karakteristik Geosains</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-[#111C10] mt-2">
+                  Tatanan Vulkanik &amp; Sistem Hidrotermal
+                </h2>
+                <p class="mt-3 text-sm sm:text-[15px] text-[#5A6B58] leading-relaxed">
+                  Sistem panas bumi pada {{ wkp.name }} dikontrol oleh aktivitas magmatik kuarter dan zona rekahan patahan geologi yang menjadi jalur sirkulasi fluida panas bawah permukaan di {{ wkp.province }}.
+                </p>
+              </div>
+
+              <div class="mt-6 pt-6 border-t border-[#EFF3EA] grid grid-cols-1 sm:grid-cols-2 gap-5 text-sm">
                 <div>
-                  <h4 class="text-base font-bold text-gn-text">{{ pltp.name }}</h4>
-                  <p class="text-2xs text-gn-text-secondary">Teknologi: {{ pltp.type?.replace(/_/g, ' ') || 'Dry Steam / Single Flash' }}</p>
+                  <span class="text-xs text-[#8A998E] block">Zona Kepulauan &amp; Provinsi</span>
+                  <p class="font-bold text-[#111C10] mt-0.5">{{ wkp.island }} &middot; {{ wkp.province }}</p>
                 </div>
-                <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  {{ pltp.installed_capacity_mw }} MW Terpasang
-                </span>
-              </div>
-            </template>
-            <p class="text-xs text-gn-text-secondary mb-4 leading-relaxed">
-              {{ pltp.description || 'Pembangkit Listrik Tenaga Panas Bumi terhubung ke grid transmisi nasional.' }}
-            </p>
-            <div v-if="pltp.units && pltp.units.length > 0" class="border border-gn-border rounded-lg overflow-hidden text-xs">
-              <div class="bg-gn-bg px-4 py-2 font-semibold text-2xs uppercase text-gn-text-secondary border-b border-gn-border">
-                Rincian Unit Pembangkit
-              </div>
-              <div class="divide-y divide-gn-border">
-                <div v-for="unit in pltp.units" :key="unit.id" class="px-4 py-2.5 flex items-center justify-between">
-                  <span class="font-medium text-gn-text">{{ unit.name }}</span>
-                  <span class="font-mono font-semibold text-gn-deep-forest">{{ unit.capacity_mw }} MW</span>
+                <div>
+                  <span class="text-xs text-[#8A998E] block">Elevasi Topografi Lapangan</span>
+                  <p class="font-bold text-[#111C10] mt-0.5">&plusmn;{{ formatNum(wkp.elevation_m, 0) }} meter di atas permukaan laut</p>
+                </div>
+                <div>
+                  <span class="text-xs text-[#8A998E] block">Tatanan Tektonik Regional</span>
+                  <p class="font-semibold text-[#111C10] mt-0.5 leading-snug">{{ tectonicSetting }}</p>
+                </div>
+                <div>
+                  <span class="text-xs text-[#8A998E] block">Karakteristik Sistem Reservoir</span>
+                  <p class="font-semibold text-[#5C9A11] mt-0.5 leading-snug">{{ wkp.reservoir_type || 'Hidrotermal Vulkanik' }}</p>
                 </div>
               </div>
             </div>
-          </GNCard>
+          </div>
+
+          <!-- 3 Clean Monochrome White & Logo-Green Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-6">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#F4FCE3] text-[#4D7C0F] font-mono text-xs font-semibold">01</span>
+              <h3 class="text-base font-bold text-[#111C10] mt-4">Lapisan Penudung (Clay Cap)</h3>
+              <p class="text-sm text-[#5A6B58] leading-relaxed mt-2">
+                Zona batuan ubahan lempung kedap fluida pada kedalaman 300–1.000 m yang menjaga tekanan dan panas uap di dalam bumi.
+              </p>
+            </div>
+
+            <div class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-6">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#F4FCE3] text-[#4D7C0F] font-mono text-xs font-semibold">02</span>
+              <h3 class="text-base font-bold text-[#111C10] mt-4">Zona Reservoir Produktif</h3>
+              <p class="text-sm text-[#5A6B58] leading-relaxed mt-2">
+                Batuan vulkanik terekahkan pada kedalaman 1.200–2.800 m tempat sirkulasi fluida panas bersuhu 220–320&deg;C tersimpan.
+              </p>
+            </div>
+
+            <div class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-6">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#F4FCE3] text-[#4D7C0F] font-mono text-xs font-semibold">03</span>
+              <h3 class="text-base font-bold text-[#111C10] mt-4">Investigasi Terpadu 3G</h3>
+              <p class="text-sm text-[#5A6B58] leading-relaxed mt-2">
+                Pemetaan geologi struktur, analisis geokimia mata air panas, serta survei geofisika Magnetotellurik (MT) untuk penentuan titik sumur.
+              </p>
+            </div>
+          </div>
+
+          <!-- Surface Thermal Manifestations (Clean White & Green) -->
+          <div v-if="wkp.manifestations?.length > 0" class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-7">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#5C9A11] block">Indikasi Termal Permukaan</span>
+            <h3 class="text-lg font-bold text-[#111C10] mt-1">Titik Manifestasi Panas Bumi</h3>
+
+            <div class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div
+                v-for="man in wkp.manifestations"
+                :key="man.id"
+                class="p-5 rounded-2xl bg-[#F9FBF6] flex flex-col justify-between"
+              >
+                <div>
+                  <span class="text-[11px] font-semibold text-[#5C9A11]">{{ manifestationTypeLabel(man.type) }}</span>
+                  <h4 class="text-sm font-bold text-[#111C10] mt-1">{{ man.name }}</h4>
+                  <p class="text-xs text-[#5A6B58] leading-relaxed mt-2">
+                    {{ man.description || 'Manifestasi termal alami yang menjadi penciri aktif sistem hidrotermal bawah permukaan.' }}
+                  </p>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-[#EFF3EA] flex items-center justify-between text-xs">
+                  <div>
+                    <span class="text-[#8A998E] block text-[10px]">Suhu</span>
+                    <span class="font-bold text-[#111C10]">{{ man.temperature_c ? `${formatNum(man.temperature_c)}°C` : '—' }}</span>
+                  </div>
+                  <div>
+                    <span class="text-[#8A998E] block text-[10px]">pH</span>
+                    <span class="font-bold text-[#111C10]">{{ man.ph_level ? formatNum(man.ph_level) : '—' }}</span>
+                  </div>
+                  <div>
+                    <span class="text-[#8A998E] block text-[10px]">Debit</span>
+                    <span class="font-bold text-[#5C9A11]">{{ man.flow_rate_lps ? `${formatNum(man.flow_rate_lps)} L/dtk` : 'Aktif' }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <GNEmptyState
-          v-else
-          title="Belum Ada Fasilitas PLTP"
-          description="Wilayah kerja ini belum memiliki fasilitas pembangkit komersial atau masih dalam tahap survei pendahuluan/eksplorasi."
-        />
-      </div>
 
-      <!-- Tab 7: Geoscience -->
-      <div v-show="activeTab === 'geoscience'" class="space-y-6">
-        <GNCard>
-          <template #header>
-            <h3 class="text-sm font-bold text-gn-text">Geologi Regional & Sistem Reservoir</h3>
-          </template>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs mb-6">
-            <div class="p-4 rounded-xl bg-gn-bg border border-gn-border">
-              <span class="text-2xs text-gn-text-secondary uppercase tracking-wider block mb-1">Tipe Reservoir</span>
-              <p class="text-sm font-bold text-gn-text">{{ wkp.reservoir_type || 'Volcanic Liquid-Dominated / Vapor-Dominated' }}</p>
-            </div>
-            <div class="p-4 rounded-xl bg-gn-bg border border-gn-border">
-              <span class="text-2xs text-gn-text-secondary uppercase tracking-wider block mb-1">Setting Tektonik</span>
-              <p class="text-sm font-bold text-gn-text">Busur Vulkanik Sunda & Patahan Aktif</p>
-            </div>
-            <div class="p-4 rounded-xl bg-gn-bg border border-gn-border">
-              <span class="text-2xs text-gn-text-secondary uppercase tracking-wider block mb-1">Elevasi Rata-rata</span>
-              <p class="text-sm font-bold text-gn-text">{{ wkp.elevation_m ? wkp.elevation_m + ' mdpl' : '—' }}</p>
-            </div>
-          </div>
-
-          <div class="space-y-4 text-xs text-gn-text-secondary leading-relaxed">
-            <p>
-              Sistem panas bumi di wilayah ini terbentuk oleh interaksi magma busur kepulauan dengan sesar regional yang menghasilkan permeabilitas rekahan intensif. Penutup reservoir (clay cap) umumnya terdiri atas zona alterasi smektit-illit hasil pendinginan hidrotermal.
-            </p>
-            <div class="p-4 rounded-xl bg-gn-bg border border-gn-border font-mono text-2xs space-y-1">
-              <div class="font-bold text-gn-text mb-1">Survei Geofisika yang Terekam:</div>
-              <div>&middot; Magnetotellurik (MT): Pemodelan resistivitas konduktif clay cap (1-10 ohm-m).</div>
-              <div>&middot; Mikrogempa (MEQ): Pemetaan zona rekahan aktif reservoar produktif.</div>
-              <div>&middot; Gravitasi & Magnetik: Penentuan batas basement dan intrusi batuan beku sumber panas.</div>
-            </div>
-          </div>
-        </GNCard>
-      </div>
-
-      <!-- Tab 8: Timeline -->
-      <div v-show="activeTab === 'timeline'" class="space-y-6">
-        <GNCard>
-          <template #header>
-            <h3 class="text-sm font-bold text-gn-text">Kronologi & Milestone Pengembangan WKP</h3>
-          </template>
-
-          <div class="relative border-l-2 border-gn-emerald/50 ml-3 pl-6 space-y-6 text-xs">
-            <div class="relative">
-              <span class="absolute -left-[31px] top-1 w-3 h-3 rounded-full bg-gn-emerald border-2 border-white"></span>
-              <span class="text-2xs font-mono text-gn-text-secondary">{{ wkp.source_date || 'Penetapan WKP' }}</span>
-              <h4 class="font-bold text-gn-text">Penetapan Wilayah Kerja Panas Bumi Resmi</h4>
-              <p class="text-gn-text-secondary mt-0.5">Ditetapkan melalui Keputusan Menteri Energi dan Sumber Daya Mineral Republik Indonesia.</p>
-            </div>
-
-            <div class="relative">
-              <span class="absolute -left-[31px] top-1 w-3 h-3 rounded-full bg-gn-deep-forest border-2 border-white"></span>
-              <span class="text-2xs font-mono text-gn-text-secondary">Eksplorasi & Pemboran Uji</span>
-              <h4 class="font-bold text-gn-text">Kampanye Pemboran Eksplorasi & Studi Kelayakan</h4>
-              <p class="text-gn-text-secondary mt-0.5">Survei 3G (Geologi, Geofisika, Geokimia) dan pengeboran sumur eksplorasi (deep PTS logs).</p>
-            </div>
-
-            <div v-if="wkp.power_plants && wkp.power_plants.length > 0" class="relative">
-              <span class="absolute -left-[31px] top-1 w-3 h-3 rounded-full bg-emerald-600 border-2 border-white"></span>
-              <span class="text-2xs font-mono text-gn-text-secondary">Komersialisasi & Operasi</span>
-              <h4 class="font-bold text-gn-text">Commercial Operation Date (COD) PLTP</h4>
-              <p class="text-gn-text-secondary mt-0.5">Penyaluran daya listrik bersih ke jaringan transmisi PT PLN (Persero).</p>
-            </div>
-          </div>
-        </GNCard>
-      </div>
-
-      <!-- Tab 9: Provenance & Governance -->
-      <div v-show="activeTab === 'provenance'" class="space-y-6">
-        <GNCard>
-          <template #header>
-            <h3 class="text-sm font-bold text-gn-text">Transparansi Data & Rujukan Regulasi ESDM</h3>
-          </template>
-
-          <div class="space-y-4 text-xs">
-            <div class="flex items-start gap-3 p-4 rounded-xl bg-gn-bg border border-gn-border">
-              <div class="w-8 h-8 rounded-lg bg-gn-soft text-gn-deep-forest flex items-center justify-center shrink-0 font-bold">
-                ✓
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- MENU 3: FASILITAS & REKAYASA (Image-Anchored + Clean Green Timeline)-->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <div v-show="activeGroup === 'facilities'" class="space-y-7">
+          <!-- Editorial Image + Engineering Showcase -->
+          <div class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-5 relative min-h-[280px] lg:min-h-[360px]">
+              <img
+                :src="facilitiesVisual.src"
+                :alt="facilitiesVisual.caption"
+                class="absolute inset-0 w-full h-full object-cover"
+              />
+              <div class="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/70 to-transparent">
+                <p class="text-xs text-white/95 font-medium leading-snug">{{ facilitiesVisual.caption }}</p>
               </div>
-              <div class="space-y-1">
-                <p class="font-bold text-gn-text">Sumber Data Resmi Terdaftar</p>
-                <p class="text-gn-text-secondary">{{ wkp.data_source?.name || 'Direktorat Jenderal Energi Baru Terbarukan dan Konservasi Energi (EBTKE)' }}</p>
-                <a
-                  v-if="wkp.source_url"
-                  :href="wkp.source_url"
-                  target="_blank"
-                  class="text-gn-deep-forest font-semibold hover:underline inline-flex items-center gap-1 mt-1"
+            </div>
+
+            <div class="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#5C9A11]">
+                  <span class="w-2 h-2 rounded-full bg-[#82B82E]"></span>
+                  <span>Infrastruktur &amp; Rekayasa Lapangan</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-[#111C10] mt-2">
+                  {{ wkp.power_plants?.length > 0 ? 'Unit Pembangkit Listrik Tenaga Panas Bumi (PLTP)' : 'Rancang Bangun Fasilitas Menuju Pembangkitan' }}
+                </h2>
+                <p class="mt-3 text-sm sm:text-[15px] text-[#5A6B58] leading-relaxed">
+                  <template v-if="wkp.power_plants?.length > 0">
+                    Wilayah kerja ini telah beroperasi secara komersial menyalurkan listrik beban dasar bersih dengan kapasitas aktif sebesar {{ formatNum(installedMw) }} MW ke jaringan transmisi PLN.
+                  </template>
+                  <template v-else>
+                    Saat ini {{ wkp.name }} berada pada skema {{ governanceScheme }}. Seluruh fasilitas permukaan dirancang dengan tapak lahan ringkas (multi-well pad) dan sistem pipa reinjeksi tertutup di kawasan penyangga hutan.
+                  </template>
+                </p>
+              </div>
+
+              <div class="mt-6 pt-6 border-t border-[#EFF3EA] grid grid-cols-3 gap-4 text-sm">
+                <div>
+                  <span class="text-xs text-[#8A998E] block">Status Proyek</span>
+                  <p class="font-bold text-[#111C10] mt-0.5">{{ statusLabel }}</p>
+                </div>
+                <div>
+                  <span class="text-xs text-[#8A998E] block">{{ installedMw > 0 ? 'Kapasitas PLTP' : 'Target Potensi' }}</span>
+                  <p class="font-bold text-[#5C9A11] mt-0.5">
+                    {{ installedMw > 0 ? `${formatNum(installedMw)} MW` : `${formatNum(provenMwe || estimatedMwe)} MWe` }}
+                  </p>
+                </div>
+                <div>
+                  <span class="text-xs text-[#8A998E] block">Sirkulasi Fluida</span>
+                  <p class="font-bold text-[#111C10] mt-0.5">100% Siklus Tertutup</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            <!-- Left (7 cols): Operating PLTPs OR 4 Clean Engineering Steps -->
+            <div class="lg:col-span-7 rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-7">
+              <template v-if="wkp.power_plants?.length > 0">
+                <h3 class="text-lg font-bold text-[#111C10] mb-4">Daftar Unit Pembangkit Beroperasi</h3>
+                <div class="divide-y divide-[#EFF3EA]">
+                  <div v-for="pp in wkp.power_plants" :key="pp.id" class="py-4 first:pt-0 last:pb-0 flex items-center justify-between gap-4">
+                    <div>
+                      <p class="font-bold text-[#111C10] text-sm">{{ pp.name }}</p>
+                      <p class="text-xs text-[#8A998E] mt-0.5">
+                        Teknologi {{ pp.technology_type || 'Flash / Dry Steam' }}
+                        <template v-if="pp.commercial_operation_date"> &middot; COD {{ new Date(pp.commercial_operation_date).getFullYear() }}</template>
+                      </p>
+                    </div>
+                    <span class="px-3.5 py-1 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-display text-sm font-semibold tabular-nums shrink-0">
+                      {{ formatNum(pp.installed_capacity_mw) }} MW
+                    </span>
+                  </div>
+                </div>
+              </template>
+
+              <template v-else>
+                <h3 class="text-lg font-bold text-[#111C10] mb-4">Tahapan Rekayasa Rendah-Jejak-Lahan</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="p-4 rounded-2xl bg-[#F9FBF6]">
+                    <span class="text-xs font-bold text-[#5C9A11]">01 &middot; Pengeboran Terarah</span>
+                    <p class="text-sm font-bold text-[#111C10] mt-1">Klaster Multi-Well Pad</p>
+                    <p class="text-xs text-[#5A6B58] leading-relaxed mt-1.5">
+                      Beberapa sumur dibor miring dari satu tapak terpusat sehingga meminimalkan pembukaan tutupan pohon.
+                    </p>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-[#F9FBF6]">
+                    <span class="text-xs font-bold text-[#5C9A11]">02 &middot; Jaringan Pipa Uap</span>
+                    <p class="text-sm font-bold text-[#111C10] mt-1">Pemisahan Fluida Tertutup</p>
+                    <p class="text-xs text-[#5A6B58] leading-relaxed mt-1.5">
+                      Separator memisahkan uap bersih bertekanan tinggi menuju turbin dari air panas (brine) tanpa kontak udara luar.
+                    </p>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-[#F9FBF6]">
+                    <span class="text-xs font-bold text-[#5C9A11]">03 &middot; Konversi Energi</span>
+                    <p class="text-sm font-bold text-[#111C10] mt-1">Turbin Uap / Siklus Biner</p>
+                    <p class="text-xs text-[#5A6B58] leading-relaxed mt-1.5">
+                      Menghasilkan listrik bersih beban dasar 24 jam sehari tanpa pembakaran bahan bakar fosil.
+                    </p>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-[#F9FBF6]">
+                    <span class="text-xs font-bold text-[#5C9A11]">04 &middot; Keberlanjutan Reservoir</span>
+                    <p class="text-sm font-bold text-[#111C10] mt-1">Sumur Reinjeksi 100%</p>
+                    <p class="text-xs text-[#5A6B58] leading-relaxed mt-1.5">
+                      Seluruh kondensat dan brine dikembalikan ke kedalaman reservoir agar tekanan uap tetap lestari.
+                    </p>
+                  </div>
+                </div>
+              </template>
+            </div>
+
+            <!-- Right (5 cols): Clean Monochrome Logo-Green Timeline -->
+            <div class="lg:col-span-5 rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-7">
+              <h3 class="text-lg font-bold text-[#111C10] mb-5">Kronologi Konsesi</h3>
+              <ol class="relative border-l-2 border-[#E3F5B6] ml-2.5 space-y-5">
+                <li class="ml-5">
+                  <span class="absolute -left-[7px] w-3 h-3 rounded-full bg-[#82B82E]"></span>
+                  <span class="text-[11px] font-semibold text-[#5C9A11]">Tahap Awal</span>
+                  <h4 class="text-sm font-bold text-[#111C10]">Survei Geosains Badan Geologi</h4>
+                  <p class="text-xs text-[#5A6B58] mt-0.5">Inventarisasi manifestasi termal dan neraca potensi di {{ wkp.province }}.</p>
+                </li>
+                <li class="ml-5">
+                  <span class="absolute -left-[7px] w-3 h-3 rounded-full bg-[#82B82E]"></span>
+                  <span class="text-[11px] font-semibold text-[#5C9A11]">SK Menteri ESDM</span>
+                  <h4 class="text-sm font-bold text-[#111C10]">Penetapan Batas {{ wkp.code || wkp.name }}</h4>
+                  <p class="text-xs text-[#5A6B58] mt-0.5">Ketetapan koordinat resmi seluas {{ formatNum(wkp.area_km2) }} km².</p>
+                </li>
+                <li class="ml-5">
+                  <span class="absolute -left-[7px] w-3 h-3 rounded-full bg-[#82B82E]"></span>
+                  <span class="text-[11px] font-semibold text-[#5C9A11]">{{ governanceScheme }}</span>
+                  <h4 class="text-sm font-bold text-[#111C10]">{{ statusLabel }}</h4>
+                  <p class="text-xs text-[#5A6B58] mt-0.5">
+                    Pengelolaan wilayah kerja bersama {{ wkp.developer?.name || 'Ditjen EBTKE Kementerian ESDM' }}.
+                  </p>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- MENU 4: MASYARAKAT & LINGKUNGAN (Agro-Geothermal Photo + Calm Green)-->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <div v-show="activeGroup === 'society'" class="space-y-7">
+          <!-- Editorial Image + Socio-Ecology Showcase -->
+          <div class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-5 relative min-h-[280px] lg:min-h-[360px]">
+              <img
+                :src="societyVisual.src"
+                :alt="societyVisual.caption"
+                class="absolute inset-0 w-full h-full object-cover"
+              />
+              <div class="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/70 to-transparent">
+                <p class="text-xs text-white/95 font-medium leading-snug">{{ societyVisual.caption }}</p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#5C9A11]">
+                  <span class="w-2 h-2 rounded-full bg-[#82B82E]"></span>
+                  <span>Sosial &amp; Ekologi Lingkar Konsesi</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-[#111C10] mt-2">
+                  Masyarakat Desa Penyangga &amp; Kelestarian Alam
+                </h2>
+                <p class="mt-3 text-sm sm:text-[15px] text-[#5A6B58] leading-relaxed">
+                  {{ wkp.community_profile?.population_context }}
+                  {{ wkp.community_profile?.local_economic_activities }}
+                </p>
+              </div>
+
+              <!-- Soft Logo-Green Callout (Replaces Harsh Black Banner) -->
+              <div class="mt-6 p-4 rounded-2xl bg-[#F4FCE3]">
+                <p class="text-xs font-bold text-[#3F6B0B]">Perlindungan Tata Air &amp; Sistem Siklus Tertutup 100%</p>
+                <p class="text-xs text-[#4D7C0F] leading-relaxed mt-1">
+                  {{ wkp.environmental_records?.[0]?.water_management || 'Seluruh fluida panas bumi disirkulasikan dalam perpipaan tertutup dan diinjeksikan kembali ke reservoir dalam sehingga aman bagi sumber mata air pertanian warga.' }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-7">
+            <!-- Environmental Conservation Card -->
+            <div class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-7 space-y-4">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#5C9A11] block">Konservasi Hutan &amp; Lingkungan</span>
+              <h3 class="text-lg font-bold text-[#111C10]">Pemantauan Ekologi Kawasan</h3>
+
+              <div v-if="wkp.environmental_records?.length > 0" class="space-y-4 pt-2 text-sm">
+                <div class="pb-4 border-b border-[#EFF3EA]">
+                  <span class="text-xs font-semibold text-[#5C9A11] block">Keanekaragaman Hayati &amp; Hutan</span>
+                  <p class="text-[#5A6B58] text-xs leading-relaxed mt-1">{{ wkp.environmental_records[0].biodiversity_conservation }}</p>
+                </div>
+                <div class="pb-4 border-b border-[#EFF3EA]">
+                  <span class="text-xs font-semibold text-[#5C9A11] block">Efisiensi Tata Guna Lahan</span>
+                  <p class="text-[#5A6B58] text-xs leading-relaxed mt-1">{{ wkp.environmental_records[0].land_use_and_zoning }}</p>
+                </div>
+                <div>
+                  <span class="text-xs font-semibold text-[#5C9A11] block">Mitigasi &amp; Pemantauan Berkala</span>
+                  <p class="text-[#5A6B58] text-xs leading-relaxed mt-1">{{ wkp.environmental_records[0].mitigation_programs }}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- CSR & Community Empowerment Card -->
+            <div class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-7 space-y-4">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#5C9A11] block">Manfaat Sosial &amp; Daerah</span>
+              <h3 class="text-lg font-bold text-[#111C10]">Program TJSL / CSR &amp; Pelibatan Warga</h3>
+
+              <div v-if="wkp.csr_programs?.length > 0" class="divide-y divide-[#EFF3EA] pt-1">
+                <div v-for="csr in wkp.csr_programs" :key="csr.id" class="py-4 first:pt-0 last:pb-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-sm font-bold text-[#111C10]">{{ csr.program_name }}</h4>
+                    <span class="text-xs font-semibold text-[#5C9A11] shrink-0">{{ csr.implementation_year }}</span>
+                  </div>
+                  <p class="text-xs text-[#5A6B58] leading-relaxed mt-1">{{ csr.description }}</p>
+                  <p v-if="csr.reported_budget_idr" class="text-xs font-semibold text-[#111C10] mt-2">
+                    Realisasi Program: {{ formatIdr(csr.reported_budget_idr) }}
+                  </p>
+                </div>
+              </div>
+
+              <div v-else class="space-y-3 pt-2 text-xs text-[#5A6B58] leading-relaxed">
+                <p>
+                  Sesuai amanat <strong>UU No. 21 Tahun 2014</strong> dan <strong>PP No. 28 Tahun 2016</strong>, pengusahaan panas bumi memberikan kontribusi langsung melalui skema <strong>Bonus Produksi Panas Bumi</strong> kepada Pemerintah Kabupaten/Kota penghasil serta program pemberdayaan desa penyangga.
+                </p>
+                <p v-if="wkp.community_profile?.community_engagement_mechanisms">
+                  {{ wkp.community_profile.community_engagement_mechanisms }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- MENU 5: EDUKASI PANAS BUMI (Dynamic Photo per Level + Logo Green)   -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <div v-show="activeGroup === 'learning'" class="space-y-6">
+          <!-- Calm 4-Level Selector in Logo Green (No Black Cards) -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <button
+              v-for="(stepInfo, idx) in [
+                { lvl: 1, title: 'Dasar Panas Bumi', sub: 'Asal-usul & potensi alami' },
+                { lvl: 2, title: 'Eksplorasi 3G', sub: 'Survei geosains & sumur' },
+                { lvl: 3, title: 'Pembangkitan Bersih', sub: 'Konversi uap ke listrik' },
+                { lvl: 4, title: 'Harmoni Lingkungan', sub: 'Hutan & masyarakat' },
+              ]"
+              :key="stepInfo.lvl"
+              type="button"
+              @click="selectedLearningLevel = stepInfo.lvl"
+              class="p-4.5 rounded-[20px] text-left transition-all cursor-pointer"
+              :class="selectedLearningLevel === stepInfo.lvl
+                ? 'bg-[#F4FCE3] shadow-[0_10px_28px_rgba(130,184,46,0.12)]'
+                : 'bg-white shadow-[0_6px_24px_rgba(20,38,8,0.04)] hover:bg-[#FAFDF7]'"
+            >
+              <span
+                class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                :class="selectedLearningLevel === stepInfo.lvl ? 'bg-[#C9F330] text-[#142608]' : 'bg-[#F4FCE3] text-[#4D7C0F]'"
+              >
+                Modul 0{{ idx + 1 }}
+              </span>
+              <h3 class="text-sm font-bold text-[#111C10] mt-2">{{ stepInfo.title }}</h3>
+              <p class="text-xs text-[#8A998E] mt-0.5">{{ stepInfo.sub }}</p>
+            </button>
+          </div>
+
+          <!-- Dynamic Image-Anchored Learning Module Showcase -->
+          <div v-if="currentLearningModule" class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-5 relative min-h-[280px] lg:min-h-[400px]">
+              <img
+                :src="learningVisual.src"
+                :alt="learningVisual.caption"
+                class="absolute inset-0 w-full h-full object-cover transition-all duration-300"
+              />
+              <div class="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/70 to-transparent">
+                <p class="text-xs text-white/95 font-medium leading-snug">{{ learningVisual.caption }}</p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-between">
+              <div class="space-y-5">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#5C9A11]">
+                    Studi Kasus Kontekstual &middot; {{ wkp.name }}
+                  </span>
+                  <h2 class="text-xl sm:text-2xl font-bold text-[#111C10] mt-1">
+                    {{ currentLearningModule.title }}
+                  </h2>
+                </div>
+
+                <div class="pb-4 border-b border-[#EFF3EA]">
+                  <span class="text-xs font-bold text-[#5C9A11] block mb-1">Penjelasan Populer</span>
+                  <p class="text-sm text-[#5A6B58] leading-relaxed">{{ currentLearningModule.simple_explanation }}</p>
+                </div>
+
+                <div class="pb-4 border-b border-[#EFF3EA]">
+                  <span class="text-xs font-bold text-[#111C10] block mb-1">Tinjauan Saintifik &amp; Teknis</span>
+                  <p class="text-sm text-[#5A6B58] leading-relaxed">{{ currentLearningModule.deep_explanation }}</p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-[#F4FCE3]">
+                  <span class="text-xs font-bold text-[#3F6B0B] block mb-1">Konteks Nyata Lapangan</span>
+                  <p class="text-sm text-[#4D7C0F] leading-relaxed">{{ currentLearningModule.territory_context }}</p>
+                </div>
+              </div>
+
+              <div class="mt-6 pt-4 flex items-center justify-between gap-3">
+                <span class="text-xs text-[#8A998E]">{{ currentLearningModule.source || 'Rujukan Edukasi Ditjen EBTKE ESDM' }}</span>
+                <button
+                  v-if="selectedLearningLevel < 4"
+                  type="button"
+                  @click="selectedLearningLevel++"
+                  class="px-5 py-2.5 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  Lihat Dokumen Rujukan Asli ↗
-                </a>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="p-3.5 rounded-xl border border-gn-border bg-white space-y-1">
-                <span class="text-2xs text-gn-text-secondary block">Tingkat Verifikasi</span>
-                <span class="font-bold text-gn-text uppercase font-mono">{{ wkp.verification_status }}</span>
-                <p class="text-2xs text-gn-text-secondary">Telah lolos verifikasi standar integritas geospasial GEONUSA.</p>
-              </div>
-
-              <div class="p-3.5 rounded-xl border border-gn-border bg-white space-y-1">
-                <span class="text-2xs text-gn-text-secondary block">Tanggal Pembaruan Sumber</span>
-                <span class="font-bold text-gn-text font-mono">{{ wkp.source_date || 'Terbaru' }}</span>
-                <p class="text-2xs text-gn-text-secondary">Sinkronisasi berkala dengan lembar regulasi kementerian.</p>
+                  Lanjut Modul 0{{ selectedLearningLevel + 1 }} &rarr;
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  @click="selectedLearningLevel = 1"
+                  class="px-5 py-2.5 rounded-full bg-[#F4FCE3] hover:bg-[#E3F5B6] text-[#3F6B0B] text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Kembali ke Modul 01
+                </button>
               </div>
             </div>
           </div>
-        </GNCard>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- MENU 6: RISET & LEGALITAS (Green National Map Visual + Provenance)  -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <div v-show="activeGroup === 'research'" class="space-y-7">
+          <!-- Editorial Visual Map + Legal Governance Split -->
+          <div class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-5 bg-[#FAFDF7] border-b lg:border-b-0 lg:border-r border-[#EFF3EA] p-6 flex flex-col justify-between items-center">
+              <div class="w-full flex-1 flex items-center justify-center py-2">
+                <img
+                  src="/images/peta-persebaran-pltp-indonesia-clean.png"
+                  alt="Peta Sebaran Panas Bumi Nasional"
+                  class="w-full max-h-60 object-contain"
+                />
+              </div>
+              <p class="text-xs text-[#8A998E] text-center font-medium mt-2">
+                Peta Sebaran Pembangkit &amp; Wilayah Kerja Panas Bumi Nasional
+              </p>
+            </div>
+
+            <div class="lg:col-span-7 p-7 sm:p-9 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#5C9A11]">
+                  <span class="w-2 h-2 rounded-full bg-[#82B82E]"></span>
+                  <span>Rujukan Hukum &amp; Standar Geospasial</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-[#111C10] mt-2">
+                  Landasan Ketetapan Konsesi &amp; Integritas Data
+                </h2>
+                <p class="mt-3 text-sm text-[#5A6B58] leading-relaxed">
+                  Seluruh batas konsesi, parameter luas wilayah kerja, dan neraca potensi pada {{ wkp.name }} mengacu pada ketetapan resmi Pemerintah Republik Indonesia tanpa rekayasa koordinat fiktif.
+                </p>
+              </div>
+
+              <div class="mt-6 pt-6 border-t border-[#EFF3EA] grid grid-cols-1 sm:grid-cols-3 gap-5 text-sm">
+                <div>
+                  <span class="text-xs text-[#8A998E] block">Payung Regulasi</span>
+                  <p class="font-bold text-[#111C10] mt-0.5">UU No. 21 Tahun 2014</p>
+                  <p class="text-xs text-[#8A998E] mt-0.5">Tentang Panas Bumi</p>
+                </div>
+                <div>
+                  <span class="text-xs text-[#8A998E] block">Sumber Otoritatif</span>
+                  <p class="font-bold text-[#111C10] mt-0.5">Ditjen EBTKE ESDM</p>
+                  <p class="text-xs text-[#8A998E] mt-0.5">Kementerian ESDM RI</p>
+                </div>
+                <div>
+                  <span class="text-xs text-[#8A998E] block">Sistem Proyeksi</span>
+                  <p class="font-bold text-[#5C9A11] mt-0.5">WGS 84 (EPSG:4326)</p>
+                  <p class="text-xs text-[#8A998E] mt-0.5">{{ polygonVertexCount }} titik batas terverifikasi</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Research & Scientific Reference List -->
+          <div class="rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] p-7">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#5C9A11] block">Repositori Ilmiah</span>
+            <h3 class="text-lg font-bold text-[#111C10] mt-1">Publikasi Riset &amp; Referensi Kajian</h3>
+
+            <div v-if="researchPapers.length > 0" class="mt-4 divide-y divide-[#EFF3EA]">
+              <div v-for="pub in researchPapers" :key="pub.id" class="py-4 first:pt-0 last:pb-0 flex items-center justify-between gap-4">
+                <div>
+                  <h4 class="text-sm font-bold text-[#111C10]">{{ pub.title }}</h4>
+                  <p class="text-xs text-[#8A998E] mt-0.5">{{ pub.authors }} &middot; {{ pub.year }}</p>
+                </div>
+                <Link
+                  v-if="pub.slug"
+                  :href="`/research/${pub.slug}`"
+                  class="text-xs font-semibold text-[#5C9A11] hover:underline shrink-0"
+                >
+                  Baca Kajian &rarr;
+                </Link>
+              </div>
+            </div>
+
+            <div v-else class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-[#F9FBF6]">
+                <h4 class="text-sm font-bold text-[#111C10]">Buku Potensi Panas Bumi Indonesia — Kementerian ESDM</h4>
+                <p class="text-xs text-[#5A6B58] leading-relaxed mt-1">
+                  Kompilasi resmi Pusat Sumber Daya Mineral, Batubara, dan Panas Bumi (PSDMBP) Badan Geologi untuk provinsi {{ wkp.province }}.
+                </p>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#F9FBF6]">
+                <h4 class="text-sm font-bold text-[#111C10]">Prosiding Ilmiah Asosiasi Panasbumi Indonesia (INAGA)</h4>
+                <p class="text-xs text-[#5A6B58] leading-relaxed mt-1">
+                  Rujukan pemodelan konseptual hidrotermal, geokimia mata air panas, dan evaluasi kelayakan pengembangan lapangan.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   </PublicLayout>
 </template>
+
+<style scoped>
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+</style>

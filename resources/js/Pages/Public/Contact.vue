@@ -31,7 +31,7 @@ const submitForm = () => {
         <span class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider block mb-2">
           Kemitraan, Riset, & Kontribusi Data
         </span>
-        <h1 class="text-3xl font-extrabold tracking-tight text-gn-text">
+        <h1 class="text-3xl font-semibold tracking-tight text-gn-text">
           Hubungi GEONUSA Institute
         </h1>
         <p class="text-sm text-gn-text-secondary mt-2 leading-relaxed">
@@ -69,12 +69,12 @@ const submitForm = () => {
           </GNCard>
 
           <GNCard>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-gn-text mb-3">Kontribusi Data WKP & Riset</h3>
-            <p class="text-xs text-gn-text-secondary leading-relaxed">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#111C10] mb-3">Kontribusi Data WKP & Riset</h3>
+            <p class="text-xs text-[#5A6B58] leading-relaxed">
               Memiliki koreksi batas polygon WKP, catatan lapangan manifestasi baru, atau publikasi ilmiah panas bumi yang ingin diindeks ke dalam GEONUSA?
             </p>
-            <p class="text-xs text-gn-deep-forest font-medium mt-2">
-              Tim Data Governance kami akan memverifikasi setiap submisi sesuai standar metadata ESDM/PSDMBP.
+            <p class="text-xs text-[#5C9A11] font-medium mt-2">
+              Tim Data Governance kami akan memverifikasi setiap submisi sesuai standar metadata geospasial nasional.
             </p>
           </GNCard>
         </div>
@@ -83,16 +83,16 @@ const submitForm = () => {
         <div class="lg:col-span-2">
           <GNCard>
             <div v-if="submitted" class="p-8 text-center space-y-4">
-              <div class="w-12 h-12 rounded-full bg-gn-soft text-gn-deep-forest flex items-center justify-center mx-auto text-xl font-bold">
+              <div class="w-12 h-12 rounded-full bg-[#F4FCE3] text-[#3F6B0B] flex items-center justify-center mx-auto text-xl font-bold">
                 ✓
               </div>
-              <h3 class="text-lg font-bold text-gn-text">Pesan Anda Telah Diterima</h3>
-              <p class="text-xs text-gn-text-secondary max-w-md mx-auto leading-relaxed">
+              <h3 class="text-lg font-bold text-[#111C10]">Pesan Anda Telah Diterima</h3>
+              <p class="text-xs text-[#5A6B58] max-w-md mx-auto leading-relaxed">
                 Terima kasih atas pesan dan inisiatif kolaborasi Anda. Sekretariat GEONUSA Institute akan meninjau pesan Anda dan merespons dalam 1–2 hari kerja.
               </p>
               <button
                 @click="submitted = false"
-                class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-gn-deep-forest text-white text-xs font-semibold hover:bg-gn-forest transition-colors"
+                class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#C9F330] text-[#142608] text-xs font-semibold hover:bg-[#BAE622] transition-colors"
               >
                 Kirim Pesan Lain
               </button>
@@ -101,44 +101,44 @@ const submitForm = () => {
             <form v-else @submit.prevent="submitForm" class="space-y-4 text-xs">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block font-semibold text-gn-text mb-1">Nama Lengkap *</label>
+                  <label class="block font-semibold text-[#111C10] mb-1.5">Nama Lengkap *</label>
                   <input
                     v-model="form.name"
                     type="text"
                     required
                     placeholder="Contoh: Dr. Ir. Budi Santoso"
-                    class="w-full rounded-lg border border-gn-border bg-gn-bg px-3 py-2 text-gn-text focus:outline-none focus:ring-1 focus:ring-gn-deep-forest"
+                    class="w-full rounded-2xl bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330] transition-shadow"
                   />
                 </div>
 
                 <div>
-                  <label class="block font-semibold text-gn-text mb-1">Alamat Email *</label>
+                  <label class="block font-semibold text-[#111C10] mb-1.5">Alamat Email *</label>
                   <input
                     v-model="form.email"
                     type="email"
                     required
                     placeholder="budi@instansi.ac.id"
-                    class="w-full rounded-lg border border-gn-border bg-gn-bg px-3 py-2 text-gn-text focus:outline-none focus:ring-1 focus:ring-gn-deep-forest"
+                    class="w-full rounded-2xl bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330] transition-shadow"
                   />
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block font-semibold text-gn-text mb-1">Institusi / Perusahaan</label>
+                  <label class="block font-semibold text-[#111C10] mb-1.5">Institusi / Perusahaan</label>
                   <input
                     v-model="form.organization"
                     type="text"
                     placeholder="Contoh: Universitas Gadjah Mada / PGE"
-                    class="w-full rounded-lg border border-gn-border bg-gn-bg px-3 py-2 text-gn-text focus:outline-none focus:ring-1 focus:ring-gn-deep-forest"
+                    class="w-full rounded-2xl bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330] transition-shadow"
                   />
                 </div>
 
                 <div>
-                  <label class="block font-semibold text-gn-text mb-1">Kategori Kolaborasi *</label>
+                  <label class="block font-semibold text-[#111C10] mb-1.5">Kategori Kolaborasi *</label>
                   <select
                     v-model="form.category"
-                    class="w-full rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text focus:outline-none focus:ring-1 focus:ring-gn-deep-forest"
+                    class="w-full rounded-2xl bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] focus:outline-none focus:ring-2 focus:ring-[#C9F330] transition-shadow"
                   >
                     <option value="collaboration">Kemitraan Riset & Institusi</option>
                     <option value="data_contribution">Kontribusi Dataset / Koreksi GIS</option>
@@ -150,31 +150,31 @@ const submitForm = () => {
               </div>
 
               <div>
-                <label class="block font-semibold text-gn-text mb-1">Subjek *</label>
+                <label class="block font-semibold text-[#111C10] mb-1.5">Subjek *</label>
                 <input
                   v-model="form.subject"
                   type="text"
                   required
                   placeholder="Ringkasan maksud kontak Anda"
-                  class="w-full rounded-lg border border-gn-border bg-gn-bg px-3 py-2 text-gn-text focus:outline-none focus:ring-1 focus:ring-gn-deep-forest"
+                  class="w-full rounded-2xl bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330] transition-shadow"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-gn-text mb-1">Pesan Lengkap *</label>
+                <label class="block font-semibold text-[#111C10] mb-1.5">Pesan Lengkap *</label>
                 <textarea
                   v-model="form.message"
                   rows="5"
                   required
                   placeholder="Tuliskan pesan, rincian kolaborasi, atau usulan integrasi data..."
-                  class="w-full rounded-lg border border-gn-border bg-gn-bg px-3 py-2 text-gn-text focus:outline-none focus:ring-1 focus:ring-gn-deep-forest"
+                  class="w-full rounded-2xl bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330] transition-shadow"
                 ></textarea>
               </div>
 
               <div class="pt-2">
                 <button
                   type="submit"
-                  class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 rounded-lg bg-gn-deep-forest text-white text-xs font-semibold hover:bg-gn-forest transition-colors"
+                  class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#C9F330] text-[#142608] text-xs font-semibold hover:bg-[#BAE622] transition-colors"
                 >
                   Kirim Pesan
                 </button>

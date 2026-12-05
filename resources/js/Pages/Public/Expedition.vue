@@ -78,7 +78,7 @@ const formatDate = (dateStr: string) => {
         <span class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider block mb-1">
           Dokumentasi Lapangan & Catatan Ilmiah
         </span>
-        <h1 class="text-3xl font-extrabold tracking-tight text-gn-text">
+        <h1 class="text-3xl font-semibold tracking-tight text-gn-text">
           Ekspedisi Panas Bumi Nusantara
         </h1>
         <p class="text-sm text-gn-text-secondary mt-1 max-w-2xl">
@@ -95,20 +95,20 @@ const formatDate = (dateStr: string) => {
       </div>
 
       <!-- Filters -->
-      <div class="p-4 bg-white border border-gn-border rounded-xl shadow-xs mb-8 flex flex-wrap items-center gap-3 text-xs">
+      <div class="p-4 bg-white rounded-[24px] shadow-[0_6px_28px_rgba(20,38,8,0.04)] mb-8 flex flex-wrap items-center gap-3 text-xs">
         <div class="relative flex-1 min-w-[200px]">
           <input
             v-model="search"
             type="text"
             placeholder="Cari ekspedisi, tema, provinsi..."
-            class="w-full rounded-lg border border-gn-border bg-gn-bg pl-8 pr-3 py-2 text-gn-text placeholder-gn-text-secondary focus:outline-none focus:ring-1 focus:ring-gn-deep-forest"
+            class="w-full rounded-full bg-[#F9FBF6] pl-9 pr-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330]"
           />
-          <svg class="w-4 h-4 text-gn-text-secondary absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="w-4 h-4 text-[#8A998E] absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
         </div>
 
-        <select v-model="island" class="rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text">
+        <select v-model="island" class="rounded-full bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] font-medium focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
           <option value="">Semua Pulau</option>
           <option value="Jawa">Jawa</option>
           <option value="Sumatera">Sumatera</option>
@@ -117,7 +117,7 @@ const formatDate = (dateStr: string) => {
           <option value="Nusa Tenggara">Nusa Tenggara</option>
         </select>
 
-        <select v-model="status" class="rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text">
+        <select v-model="status" class="rounded-full bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] font-medium focus:outline-none focus:ring-2 focus:ring-[#C9F330]">
           <option value="">Semua Status</option>
           <option value="completed">Selesai</option>
           <option value="ongoing">Sedang Berlangsung</option>
@@ -132,30 +132,30 @@ const formatDate = (dateStr: string) => {
             <!-- Left: Content -->
             <div class="flex-1 space-y-3">
               <div class="flex flex-wrap items-center gap-2">
-                <span :class="['text-2xs font-semibold uppercase px-2 py-0.5 rounded', statusColors[exp.status] || 'bg-gray-50 text-gray-600']">
+                <span :class="['text-2xs font-semibold uppercase px-2.5 py-0.5 rounded-full', statusColors[exp.status] || 'bg-[#EFF3EA] text-[#5A6B58]']">
                   {{ statusLabels[exp.status] || exp.status }}
                 </span>
-                <span class="text-2xs text-gn-text-secondary font-mono">
+                <span class="text-2xs text-[#8A998E] font-mono">
                   {{ exp.province }}, {{ exp.island }}
                 </span>
               </div>
 
-              <h3 class="text-lg font-bold text-gn-text leading-snug">
-                <Link :href="'/expedition/' + exp.slug" class="hover:text-gn-deep-forest transition-colors">
+              <h3 class="text-lg font-bold text-[#111C10] leading-snug">
+                <Link :href="'/expedition/' + exp.slug" class="hover:text-[#5C9A11] transition-colors">
                   {{ exp.title }}
                 </Link>
               </h3>
 
-              <p class="text-xs italic text-gn-deep-forest font-medium">
+              <p class="text-xs italic text-[#5C9A11] font-medium">
                 "{{ exp.theme }}"
               </p>
 
-              <p class="text-sm text-gn-text-secondary leading-relaxed line-clamp-3">
+              <p class="text-sm text-[#5A6B58] leading-relaxed line-clamp-3">
                 {{ exp.summary }}
               </p>
 
               <!-- Metadata -->
-              <div class="flex flex-wrap items-center gap-4 text-2xs text-gn-text-secondary pt-1">
+              <div class="flex flex-wrap items-center gap-4 text-2xs text-[#8A998E] pt-1">
                 <span class="flex items-center gap-1">
                   <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -169,7 +169,7 @@ const formatDate = (dateStr: string) => {
                   {{ exp.stops.length }} titik observasi
                 </span>
                 <span v-if="exp.wkp" class="flex items-center gap-1">
-                  <svg class="w-3.5 h-3.5 text-gn-emerald" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg class="w-3.5 h-3.5 text-[#5C9A11]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                   </svg>
                   WKP: {{ exp.wkp.name }}
@@ -180,10 +180,10 @@ const formatDate = (dateStr: string) => {
             <!-- Right: Action -->
             <div class="flex flex-col items-end justify-between shrink-0">
               <div v-if="exp.participants" class="text-right">
-                <p class="text-2xs text-gn-text-secondary uppercase font-semibold mb-1">Tim Ekspedisi</p>
-                <p class="text-2xs text-gn-text-secondary">{{ exp.participants.length }} anggota</p>
+                <p class="text-2xs text-[#8A998E] uppercase font-semibold mb-1">Tim Ekspedisi</p>
+                <p class="text-2xs text-[#5A6B58]">{{ exp.participants.length }} anggota</p>
               </div>
-              <Link :href="'/expedition/' + exp.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline mt-4">
+              <Link :href="'/expedition/' + exp.slug" class="text-xs font-semibold text-[#5C9A11] hover:underline mt-4">
                 Lihat Catatan Lapangan →
               </Link>
             </div>

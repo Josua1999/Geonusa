@@ -59,7 +59,7 @@ watch([type, wkp], applyFilters)
         <span class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider block mb-1">
           Koleksi Ilmiah & Publikasi Terindeks
         </span>
-        <h1 class="text-3xl font-extrabold tracking-tight text-gn-text">
+        <h1 class="text-3xl font-semibold tracking-tight text-gn-text">
           Scientific Research & Publications
         </h1>
         <p class="text-sm text-gn-text-secondary mt-1 max-w-2xl">
@@ -68,25 +68,25 @@ watch([type, wkp], applyFilters)
       </div>
 
       <!-- Filters -->
-      <div class="p-4 bg-white border border-gn-border rounded-xl shadow-xs mb-8 flex flex-wrap items-center gap-3 text-xs">
+      <div class="p-4 bg-white rounded-[24px] shadow-[0_6px_28px_rgba(20,38,8,0.04)] mb-8 flex flex-wrap items-center gap-3 text-xs">
         <div class="relative flex-1 min-w-[200px]">
           <input
             v-model="search"
             type="text"
             placeholder="Cari judul paper, penulis, DOI, topik..."
-            class="w-full rounded-lg border border-gn-border bg-gn-bg pl-8 pr-3 py-2 text-gn-text placeholder-gn-text-secondary focus:outline-none"
+            class="w-full rounded-2xl bg-[#F9FBF6] pl-9 pr-4 py-2.5 text-[#111C10] placeholder-[#8A998E] focus:outline-none focus:ring-2 focus:ring-[#C9F330] transition-shadow"
           />
-          <svg class="w-4 h-4 text-gn-text-secondary absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="w-4 h-4 text-[#8A998E] absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
         </div>
 
-        <select v-model="type" class="rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text capitalize">
+        <select v-model="type" class="rounded-2xl bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] capitalize focus:outline-none focus:ring-2 focus:ring-[#C9F330] transition-shadow">
           <option value="">Semua Jenis Publikasi</option>
           <option v-for="t in types" :key="t" :value="t">{{ t?.replace(/_/g, ' ') }}</option>
         </select>
 
-        <select v-model="wkp" class="rounded-lg border border-gn-border bg-white px-3 py-2 text-gn-text">
+        <select v-model="wkp" class="rounded-2xl bg-[#F9FBF6] px-4 py-2.5 text-[#111C10] focus:outline-none focus:ring-2 focus:ring-[#C9F330] transition-shadow">
           <option value="">Semua Wilayah Kerja</option>
           <option v-for="w in wkps" :key="w.id" :value="w.id">{{ w.name }}</option>
         </select>
@@ -98,19 +98,19 @@ watch([type, wkp], applyFilters)
           <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
             <div class="space-y-2 flex-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-2xs font-mono uppercase px-2 py-0.5 rounded bg-gn-soft text-gn-deep-forest font-semibold">
+                <span class="text-2xs font-mono uppercase px-2.5 py-0.5 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-semibold">
                   {{ pub.type?.replace(/_/g, ' ') }}
                 </span>
-                <span class="text-2xs font-mono text-gn-text-secondary" v-if="pub.doi">
+                <span class="text-2xs font-mono text-[#8A998E]" v-if="pub.doi">
                   DOI: {{ pub.doi }}
                 </span>
-                <span class="text-2xs text-gn-text-secondary" v-if="pub.publication_date">
+                <span class="text-2xs text-[#8A998E]" v-if="pub.publication_date">
                   · {{ pub.publication_date }}
                 </span>
               </div>
 
-              <h3 class="text-base font-bold text-gn-text leading-snug">
-                <Link :href="'/research/' + pub.slug" class="hover:text-gn-deep-forest">
+              <h3 class="text-base font-bold text-[#111C10] leading-snug">
+                <Link :href="'/research/' + pub.slug" class="hover:text-[#5C9A11] transition-colors">
                   {{ pub.title }}
                 </Link>
               </h3>
@@ -135,7 +135,7 @@ watch([type, wkp], applyFilters)
                 <span
                   v-for="kw in (Array.isArray(pub.keywords) ? pub.keywords : [])"
                   :key="kw"
-                  class="text-2xs px-2 py-0.5 rounded bg-gn-bg text-gn-text-secondary border border-gn-border"
+                  class="text-2xs px-2.5 py-0.5 rounded-full bg-[#F9FBF6] text-[#5A6B58] font-medium"
                 >
                   #{{ kw }}
                 </span>
@@ -145,11 +145,11 @@ watch([type, wkp], applyFilters)
             <!-- Citation count badge & Action -->
             <div class="flex flex-col items-end justify-between shrink-0 self-stretch">
               <div class="text-right">
-                <span class="text-sm font-bold text-gn-deep-forest block leading-none">{{ pub.citation_count || 0 }}</span>
-                <span class="text-2xs text-gn-text-secondary uppercase">Sitasi</span>
+                <span class="text-sm font-bold text-[#111C10] block leading-none">{{ pub.citation_count || 0 }}</span>
+                <span class="text-2xs text-[#8A998E] uppercase">Sitasi</span>
               </div>
 
-              <Link :href="'/research/' + pub.slug" class="text-xs font-semibold text-gn-deep-forest hover:underline">
+              <Link :href="'/research/' + pub.slug" class="text-xs font-semibold text-[#5C9A11] hover:text-[#3F6B0B] transition-colors">
                 Buka Artikel & Sitasi →
               </Link>
             </div>

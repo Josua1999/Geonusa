@@ -21,15 +21,15 @@ const props = withDefaults(
 const variantClasses = computed(() => {
   switch (props.variant) {
     case 'primary':
-      return 'bg-geonusa-primary text-white hover:bg-geonusa-teal active:bg-black focus-visible:ring-geonusa-accent shadow-xs'
+      return 'bg-[#C9F330] text-[#142608] hover:bg-[#BAE622] active:bg-[#ACE014] focus-visible:ring-[#82B82E] shadow-[0_2px_10px_rgba(163,217,34,0.22)] font-semibold'
     case 'accent':
-      return 'bg-geonusa-accent text-white hover:bg-[#73a528] active:bg-[#649221] focus-visible:ring-geonusa-accent shadow-sm font-semibold'
+      return 'bg-[#C9F330] text-[#142608] hover:bg-[#BAE622] active:bg-[#ACE014] focus-visible:ring-[#82B82E] shadow-[0_2px_10px_rgba(163,217,34,0.22)] font-semibold'
     case 'secondary':
-      return 'bg-geonusa-bg text-geonusa-primary border border-geonusa-border hover:bg-geonusa-border/50 focus-visible:ring-geonusa-accent'
+      return 'bg-[#F4FCE3] text-[#3F6212] hover:bg-[#E9F8CB] focus-visible:ring-[#82B82E]'
     case 'outline':
-      return 'border border-geonusa-border bg-white text-geonusa-text hover:bg-geonusa-bg focus-visible:ring-geonusa-accent'
+      return 'bg-white text-[#111C10] shadow-[0_2px_10px_rgba(20,38,8,0.06)] hover:bg-[#F7FAF2] focus-visible:ring-[#82B82E]'
     case 'ghost':
-      return 'text-geonusa-muted hover:text-geonusa-text hover:bg-geonusa-border/30 focus-visible:ring-geonusa-accent'
+      return 'text-[#5A6B58] hover:text-[#111C10] hover:bg-[#F4FCE3]/70 focus-visible:ring-[#82B82E]'
     case 'danger':
       return 'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500'
   }

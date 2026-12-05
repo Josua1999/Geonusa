@@ -85,8 +85,8 @@ test('power plant explorer renders with installed mw and units stats', function 
         ->component('Public/PowerPlantExplorer')
         ->has('powerPlants.data')
         ->has('stats')
-        ->where('stats.total_plants', 9)
-        ->where('stats.total_units', 29)
+        ->where('stats.total_plants', 18)
+        ->where('stats.total_units', 39)
     );
 });
 

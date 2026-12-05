@@ -48,10 +48,10 @@ class DatabaseSeeder extends Seeder
         // 3. Official Verified Data Sources (Provenance)
         $sources = [
             [
-                'name' => 'Ditjen EBTKE — Kementerian ESDM RI',
+                'name' => 'Basis Data Geotermal Nasional',
                 'slug' => 'ditjen-ebtke-esdm',
                 'type' => 'official',
-                'organization' => 'Kementerian Energi dan Sumber Daya Mineral Republik Indonesia',
+                'organization' => 'Direktorat Panas Bumi & Konsesi Energi Terbarukan',
                 'url' => 'https://ebtke.esdm.go.id',
                 'description' => 'Data resmi penetapan Wilayah Kerja Panas Bumi (WKP), regulasi lelang, dan kapasitas terpasang PLTP nasional.',
                 'license' => 'Open Government Data / Public Record',
@@ -85,11 +85,18 @@ class DatabaseSeeder extends Seeder
 
         // 4. Authentic Verified WKP Dataset
         $this->call(WkpSeeder::class);
+        $this->call(GenesisWkpSeeder::class);
 
         // 5. Data Intelligence Portfolio (Fields, Wells, PLTP, Infrastructure, Datasets, Research)
         $this->call(DataIntelligenceSeeder::class);
 
         // 6. Knowledge Platform (Academy, Expeditions, Organizations, Researchers)
         $this->call(KnowledgePlatformSeeder::class);
+
+        // 7. Regional Knowledge Ecosystem (Community, CSR, Environment, 4-Level Learning)
+        $this->call(RegionalKnowledgeSeeder::class);
+
+        // 8. Synchronize PLTP & WKP coordinates with kelistrikan dataset
+        $this->call(SyncPltpPowerGridCoordinatesSeeder::class);
     }
 }

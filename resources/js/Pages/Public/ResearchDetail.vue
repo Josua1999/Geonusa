@@ -52,7 +52,7 @@ const copyCitation = () => {
           </span>
         </div>
 
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-gn-text tracking-tight leading-snug">
+        <h1 class="text-2xl sm:text-3xl font-semibold text-gn-text tracking-tight leading-snug">
           {{ publication.title }}
         </h1>
 
@@ -67,12 +67,12 @@ const copyCitation = () => {
       </div>
 
       <!-- Actions: DOI, Citation, WKP Link -->
-      <div class="flex flex-wrap items-center gap-3 mb-8 p-3.5 rounded-xl bg-white border border-gn-border text-xs">
+      <div class="flex flex-wrap items-center gap-3 mb-8 p-4 rounded-[24px] bg-white shadow-[0_6px_28px_rgba(20,38,8,0.04)] text-xs">
         <a
           v-if="publication.doi"
           :href="'https://doi.org/' + publication.doi"
           target="_blank"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gn-deep-forest text-white hover:bg-gn-forest font-semibold"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#C9F330] text-[#142608] hover:bg-[#BAE622] font-semibold transition-colors"
         >
           <span>Akses Rujukan DOI Resmi</span>
           <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -82,9 +82,9 @@ const copyCitation = () => {
 
         <button
           @click="copyCitation"
-          class="px-3 py-1.5 rounded-lg border border-gn-border text-gn-text hover:bg-gn-bg font-medium flex items-center gap-1.5"
+          class="px-4 py-2 rounded-full bg-[#F4FCE3] text-[#3F6B0B] hover:bg-[#E7F8C4] font-semibold flex items-center gap-1.5 transition-colors"
         >
-          <svg class="w-3.5 h-3.5 text-gn-deep-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="w-3.5 h-3.5 text-[#5C9A11]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
           </svg>
           <span>{{ copied ? 'Sitasi Tersalin!' : 'Salin Sitasi (APA)' }}</span>
@@ -93,7 +93,7 @@ const copyCitation = () => {
         <Link
           v-if="publication.wkp"
           :href="'/wkp/' + publication.wkp.slug"
-          class="ml-auto text-xs text-gn-deep-forest font-semibold hover:underline"
+          class="ml-auto text-xs text-[#5C9A11] font-semibold hover:text-[#3F6B0B] transition-colors"
         >
           Buka Wilayah Kerja {{ publication.wkp.name }} →
         </Link>
@@ -102,20 +102,20 @@ const copyCitation = () => {
       <!-- Abstract Card -->
       <GNCard class="mb-8">
         <template #header>
-          <h3 class="text-sm font-bold text-gn-text">Abstrak Ilmiah (Abstract)</h3>
+          <h3 class="text-sm font-bold text-[#111C10]">Abstrak Ilmiah (Abstract)</h3>
         </template>
-        <p class="text-xs text-gn-text leading-relaxed text-justify">
+        <p class="text-xs text-[#5A6B58] leading-relaxed text-justify">
           {{ publication.abstract }}
         </p>
 
         <!-- Keywords -->
-        <div v-if="publication.keywords" class="mt-6 pt-4 border-t border-gn-border">
-          <span class="text-2xs font-semibold text-gn-text-secondary uppercase tracking-wider block mb-2">Kata Kunci (Keywords):</span>
+        <div v-if="publication.keywords" class="mt-6 pt-4 border-t border-[#EFF3EA]">
+          <span class="text-2xs font-semibold text-[#8A998E] uppercase tracking-wider block mb-2">Kata Kunci (Keywords):</span>
           <div class="flex flex-wrap gap-1.5">
             <span
               v-for="kw in (Array.isArray(publication.keywords) ? publication.keywords : [])"
               :key="kw"
-              class="text-xs px-2.5 py-0.5 rounded-md bg-gn-soft text-gn-deep-forest font-medium"
+              class="text-xs px-3 py-1 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-medium"
             >
               {{ kw }}
             </span>

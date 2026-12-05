@@ -36,7 +36,7 @@ class HomeController extends Controller
             ->with(['developer:id,name', 'operator:id,name', 'dataSource:id,name,type'])
             ->withCount(['fields', 'wells', 'powerPlants', 'manifestations'])
             ->latest('published_at')
-            ->take(6)
+            ->take(14)
             ->get();
 
         $featuredWkps->transform(function ($wkp) {

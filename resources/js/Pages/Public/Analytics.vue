@@ -52,13 +52,13 @@ const statusLabels: Record<string, string> = {
 }
 
 const statusColors: Record<string, string> = {
-  operation: 'bg-gn-emerald text-gn-deep-forest',
-  construction: 'bg-blue-500 text-white',
-  development: 'bg-amber-500 text-white',
-  exploration: 'bg-purple-500 text-white',
-  feasibility_study: 'bg-indigo-500 text-white',
-  identification: 'bg-gray-400 text-white',
-  preliminary_survey: 'bg-gray-500 text-white',
+  operation: 'bg-[#82B82E] text-white',
+  construction: 'bg-[#94C93D] text-[#142608]',
+  development: 'bg-[#A8D65A] text-[#142608]',
+  exploration: 'bg-[#C9F330] text-[#142608]',
+  feasibility_study: 'bg-[#DDF874] text-[#3F6B0B]',
+  identification: 'bg-[#EFF3EA] text-[#5A6B58]',
+  preliminary_survey: 'bg-[#E3ECD8] text-[#5A6B58]',
 }
 </script>
 
@@ -70,13 +70,13 @@ const statusColors: Record<string, string> = {
       <!-- Header -->
       <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
         <div>
-          <span class="text-xs font-semibold text-gn-deep-forest uppercase tracking-wider block mb-1">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4FCE3] text-[11px] font-semibold text-[#3F6B0B] uppercase tracking-wider mb-2.5">
             Analitik Spasial & Kapasitas Nasional
           </span>
-          <h1 class="text-3xl font-extrabold tracking-tight text-gn-text">
+          <h1 class="text-3xl font-semibold tracking-tight text-[#111C10]">
             National Geothermal Intelligence Analytics
           </h1>
-          <p class="text-sm text-gn-text-secondary mt-1 max-w-2xl">
+          <p class="text-sm text-[#5A6B58] mt-1.5 max-w-2xl">
             Dasbor pemantauan agregat potensi sumber daya, kapasitas terpasang, rasio utilisasi regional,
             dan rekam jejak pembangunan pembangkit listrik tenaga panas bumi Indonesia.
           </p>
@@ -85,9 +85,9 @@ const statusColors: Record<string, string> = {
         <div class="flex items-center gap-3">
           <Link
             href="/compare"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white border border-gn-border text-gn-text hover:bg-gn-soft transition-colors"
+            class="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-full bg-white shadow-[0_6px_24px_rgba(20,38,8,0.05)] text-[#111C10] hover:bg-[#F4FCE3] transition-colors"
           >
-            <svg class="w-4 h-4 text-gn-emerald" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg class="w-4 h-4 text-[#5C9A11]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
             Bandingkan WKP
@@ -95,7 +95,7 @@ const statusColors: Record<string, string> = {
           <a
             href="/api/v1/analytics/national"
             target="_blank"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-gn-deep-forest text-white hover:bg-gn-forest transition-colors font-mono"
+            class="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-full bg-[#C9F330] text-[#142608] hover:bg-[#BAE622] transition-colors font-mono"
           >
             Raw JSON API →
           </a>
@@ -109,14 +109,14 @@ const statusColors: Record<string, string> = {
           :value="totals.potential_mwe.toLocaleString('id-ID')"
           unit="MWe"
           subtext="Akumulasi potensi cadangan terbukti & terduga"
-          provenance="ESDM / PSDMBP"
+          provenance="Geothermal Intelligence Repository"
         />
         <GNStatCard
           label="Kapasitas Terpasang"
           :value="totals.installed_mw.toLocaleString('id-ID')"
           unit="MW"
           subtext="Unit pembangkit beroperasi aktif"
-          provenance="Ditjen EBTKE"
+          provenance="Basis Data Panas Bumi Nasional"
         />
         <GNStatCard
           label="Rasio Utilisasi Nasional"
@@ -142,25 +142,25 @@ const statusColors: Record<string, string> = {
           <GNCard v-for="item in islands" :key="item.island" hoverable>
             <div class="space-y-3">
               <div class="flex items-center justify-between">
-                <span class="text-sm font-bold text-gn-text">{{ item.island }}</span>
-                <span class="text-2xs font-mono px-2 py-0.5 rounded bg-gn-soft text-gn-deep-forest font-semibold">
+                <span class="text-sm font-bold text-[#111C10]">{{ item.island }}</span>
+                <span class="text-2xs font-mono px-2.5 py-0.5 rounded-full bg-[#F4FCE3] text-[#3F6B0B] font-semibold">
                   {{ item.total_wkp }} WKP ({{ item.operational_wkp }} Operasi)
                 </span>
               </div>
 
               <!-- Progress bar: Installed vs Potential -->
               <div>
-                <div class="flex justify-between text-2xs text-gn-text-secondary mb-1">
-                  <span>Terpasang: <strong class="text-gn-text">{{ item.installed_mw }} MW</strong></span>
-                  <span>Potensi: <strong>{{ item.potential_mwe }} MWe</strong></span>
+                <div class="flex justify-between text-2xs text-[#5A6B58] mb-1.5">
+                  <span>Terpasang: <strong class="text-[#111C10]">{{ item.installed_mw }} MW</strong></span>
+                  <span>Potensi: <strong class="text-[#111C10]">{{ item.potential_mwe }} MWe</strong></span>
                 </div>
-                <div class="w-full h-2.5 rounded-full bg-gn-bg overflow-hidden border border-gn-border">
+                <div class="w-full h-2.5 rounded-full bg-[#F4FCE3] overflow-hidden">
                   <div
-                    class="h-full bg-gn-deep-forest rounded-full transition-all"
+                    class="h-full bg-[#82B82E] rounded-full transition-all"
                     :style="{ width: `${Math.min(item.utilization_rate, 100)}%` }"
                   ></div>
                 </div>
-                <div class="text-right text-2xs text-gn-text-secondary font-mono mt-1">
+                <div class="text-right text-2xs text-[#5C9A11] font-mono font-semibold mt-1.5">
                   Utilisasi: {{ item.utilization_rate }}%
                 </div>
               </div>
@@ -172,29 +172,29 @@ const statusColors: Record<string, string> = {
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
         <!-- Top Operators -->
         <GNCard>
-          <div class="flex items-center justify-between mb-4 pb-2 border-b border-gn-border">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-gn-text">Operator Terkemuka (Kapasitas Terpasang)</h3>
-            <span class="text-2xs font-mono text-gn-text-secondary">Peringkat MW</span>
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#EFF3EA]">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#111C10]">Operator Terkemuka (Kapasitas Terpasang)</h3>
+            <span class="text-2xs font-mono text-[#8A998E]">Peringkat MW</span>
           </div>
 
-          <div class="space-y-3">
+          <div class="space-y-2.5">
             <div
               v-for="(op, idx) in topOperators"
               :key="op.name"
-              class="flex items-center justify-between p-3 rounded-lg bg-gn-bg/50 border border-gn-border/60"
+              class="flex items-center justify-between p-3.5 rounded-2xl bg-[#F9FBF6]"
             >
               <div class="flex items-center gap-3">
-                <span class="w-6 h-6 rounded-full bg-gn-soft text-gn-deep-forest text-xs font-bold flex items-center justify-center">
+                <span class="w-7 h-7 rounded-full bg-[#C9F330] text-[#142608] text-xs font-bold flex items-center justify-center shrink-0">
                   {{ idx + 1 }}
                 </span>
                 <div>
-                  <h4 class="text-xs font-bold text-gn-text">{{ op.name }}</h4>
-                  <p class="text-2xs text-gn-text-secondary">{{ op.wkp_count }} WKP dioperasikan</p>
+                  <h4 class="text-xs font-bold text-[#111C10]">{{ op.name }}</h4>
+                  <p class="text-2xs text-[#5A6B58]">{{ op.wkp_count }} WKP dioperasikan</p>
                 </div>
               </div>
 
               <div class="text-right">
-                <span class="text-sm font-bold text-gn-deep-forest font-mono">{{ op.installed_mw }} MW</span>
+                <span class="text-sm font-bold text-[#5C9A11] font-mono">{{ op.installed_mw }} MW</span>
               </div>
             </div>
           </div>
@@ -202,27 +202,27 @@ const statusColors: Record<string, string> = {
 
         <!-- Status Distribution -->
         <GNCard>
-          <div class="flex items-center justify-between mb-4 pb-2 border-b border-gn-border">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-gn-text">Tahapan Pengembangan WKP</h3>
-            <span class="text-2xs font-mono text-gn-text-secondary">Distribusi Status</span>
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#EFF3EA]">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#111C10]">Tahapan Pengembangan WKP</h3>
+            <span class="text-2xs font-mono text-[#8A998E]">Distribusi Status</span>
           </div>
 
-          <div class="space-y-3">
+          <div class="space-y-2.5">
             <div
               v-for="st in statusDistribution"
               :key="st.development_status"
-              class="flex items-center justify-between p-3 rounded-lg bg-gn-bg/50 border border-gn-border/60"
+              class="flex items-center justify-between p-3.5 rounded-2xl bg-[#F9FBF6]"
             >
               <div class="flex items-center gap-2.5">
-                <span :class="['w-2.5 h-2.5 rounded-full', statusColors[st.development_status] || 'bg-gray-400']"></span>
-                <span class="text-xs font-semibold text-gn-text capitalize">
+                <span :class="['w-2.5 h-2.5 rounded-full', statusColors[st.development_status] || 'bg-[#8A998E]']"></span>
+                <span class="text-xs font-semibold text-[#111C10] capitalize">
                   {{ statusLabels[st.development_status] || st.development_status }}
                 </span>
               </div>
 
               <div class="flex items-center gap-3 text-xs">
-                <span class="text-2xs text-gn-text-secondary font-mono">{{ st.potential_mwe }} MWe</span>
-                <span class="font-bold text-gn-deep-forest font-mono px-2 py-0.5 rounded bg-gn-soft">
+                <span class="text-2xs text-[#5A6B58] font-mono">{{ st.potential_mwe }} MWe</span>
+                <span class="font-bold text-[#3F6B0B] font-mono px-2.5 py-0.5 rounded-full bg-[#F4FCE3]">
                   {{ st.count }} WKP
                 </span>
               </div>
@@ -233,36 +233,36 @@ const statusColors: Record<string, string> = {
 
       <!-- Historical COD Timeline -->
       <GNCard class="mb-10">
-        <div class="flex items-center justify-between mb-4 pb-2 border-b border-gn-border">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#EFF3EA]">
           <div>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-gn-text">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#111C10]">
               Rekam Jejak Pembangunan Unit Pembangkit Listrik (COD Timeline)
             </h3>
-            <p class="text-2xs text-gn-text-secondary mt-0.5">
+            <p class="text-2xs text-[#5A6B58] mt-0.5">
               Kronologi beroperasinya unit-unit PLTP dari Kamojang Unit 1 (1982) hingga ekspansi kontemporer.
             </p>
           </div>
-          <span class="text-2xs font-mono text-gn-deep-forest bg-gn-soft px-2 py-1 rounded">
+          <span class="text-2xs font-mono font-semibold text-[#142608] bg-[#C9F330] px-3 py-1 rounded-full">
             Kumulatif: {{ totals.installed_mw }} MW
           </span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left">
-            <thead class="text-2xs text-gn-text-secondary uppercase border-b border-gn-border bg-gn-bg">
+            <thead class="text-2xs text-[#5A6B58] uppercase border-b border-[#EFF3EA] bg-[#F9FBF6]">
               <tr>
-                <th class="py-2.5 px-3">Tahun COD</th>
-                <th class="py-2.5 px-3">Unit PLTP</th>
-                <th class="py-2.5 px-3 text-right">Kapasitas (MW)</th>
-                <th class="py-2.5 px-3 text-right">Kumulatif Nasional (MW)</th>
+                <th class="py-3 px-3">Tahun COD</th>
+                <th class="py-3 px-3">Unit PLTP</th>
+                <th class="py-3 px-3 text-right">Kapasitas (MW)</th>
+                <th class="py-3 px-3 text-right">Kumulatif Nasional (MW)</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-gn-border">
-              <tr v-for="unit in codTimeline" :key="unit.unit_name + unit.year" class="hover:bg-gn-soft/30 transition-colors">
-                <td class="py-2 px-3 font-mono font-bold text-gn-deep-forest">{{ unit.year }}</td>
-                <td class="py-2 px-3 font-semibold text-gn-text">{{ unit.unit_name }}</td>
-                <td class="py-2 px-3 text-right font-mono font-medium">{{ unit.capacity_mw }}</td>
-                <td class="py-2 px-3 text-right font-mono font-bold text-gn-deep-forest">{{ unit.cumulative_mw }}</td>
+            <tbody class="divide-y divide-[#EFF3EA]">
+              <tr v-for="unit in codTimeline" :key="unit.unit_name + unit.year" class="hover:bg-[#F4FCE3]/50 transition-colors">
+                <td class="py-2.5 px-3 font-mono font-bold text-[#5C9A11]">{{ unit.year }}</td>
+                <td class="py-2.5 px-3 font-semibold text-[#111C10]">{{ unit.unit_name }}</td>
+                <td class="py-2.5 px-3 text-right font-mono font-medium text-[#5A6B58]">{{ unit.capacity_mw }}</td>
+                <td class="py-2.5 px-3 text-right font-mono font-bold text-[#111C10]">{{ unit.cumulative_mw }}</td>
               </tr>
             </tbody>
           </table>

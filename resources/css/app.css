@@ -3,51 +3,147 @@
 @config '../../tailwind.config.js';
 
 /* ============================================
+   Typography System — Google Sans Series
+   Google Sans Display (headings), Google Sans Text (UI/body) & DM Mono
+   ============================================ */
+
+@font-face {
+  font-family: 'Google Sans Display';
+  src: url('/fonts/google-sans/GoogleSansDisplay-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Google Sans Display';
+  src: url('/fonts/google-sans/GoogleSansDisplay-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Google Sans Display';
+  src: url('/fonts/google-sans/GoogleSansDisplay-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Google Sans Text';
+  src: url('/fonts/google-sans/GoogleSansText-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Google Sans Text';
+  src: url('/fonts/google-sans/GoogleSansText-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Google Sans Text';
+  src: url('/fonts/google-sans/GoogleSansText-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Google Sans';
+  src: url('/fonts/google-sans/GoogleSans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Google Sans';
+  src: url('/fonts/google-sans/GoogleSans-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Google Sans';
+  src: url('/fonts/google-sans/GoogleSans-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Mono';
+  src: url('/fonts/DM-Mono-400-Latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============================================
    GEONUSA Design System — Tailwind CSS Theme
    ============================================ */
 
 @theme {
-  /* Official GEONUSA Color System */
-  --color-geonusa-primary: #0B2522;
+  /* Official GEONUSA Fresh Lime-Minimalist Color System */
+  --color-geonusa-primary: #142211;
   --color-geonusa-accent: #82B82E;
-  --color-geonusa-teal: #114B43;
-  --color-geonusa-green: #4B9B1C;
-  --color-geonusa-bg: #F8F9F8;
+  --color-geonusa-lime: #C9F330;
+  --color-geonusa-lime-hover: #BAE622;
+  --color-geonusa-lime-ink: #142608;
+  --color-geonusa-teal: #2B4721;
+  --color-geonusa-green: #65A30D;
+  --color-geonusa-gold: #C5A059;
+  --color-geonusa-gold-light: #DFBE7A;
+  --color-geonusa-bg: #F9FBF6;
   --color-geonusa-card: #FFFFFF;
-  --color-geonusa-text: #16221D;
-  --color-geonusa-muted: #6A7B73;
-  --color-geonusa-border: #D9E2DC;
+  --color-geonusa-text: #111C10;
+  --color-geonusa-muted: #5A6B58;
+  --color-geonusa-border: #EDF2E6;
 
   /* Backward Compatibility Aliases for Design Tokens */
-  --color-gn-deep-forest: #0B2522;
-  --color-gn-forest: #0B2522;
-  --color-gn-emerald: #82B82E;
-  --color-gn-fresh: #4B9B1C;
-  --color-gn-soft: #F0F5ED;
-  --color-gn-bg: #F8F9F8;
+  --color-gn-deep-forest: #142211;
+  --color-gn-forest: #142211;
+  --color-gn-emerald: #65A30D;
+  --color-gn-fresh: #82B82E;
+  --color-gn-soft: #F4FCE3;
+  --color-gn-bg: #F9FBF6;
   --color-gn-white: #FFFFFF;
-  --color-gn-text: #16221D;
-  --color-gn-text-secondary: #6A7B73;
-  --color-gn-border: #D9E2DC;
+  --color-gn-text: #111C10;
+  --color-gn-text-secondary: #5A6B58;
+  --color-gn-border: #EDF2E6;
 
   /* Semantic Colors */
-  --color-gn-success: #4B9B1C;
+  --color-gn-success: #65A30D;
   --color-gn-warning: #f59e0b;
   --color-gn-error: #ef4444;
-  --color-gn-info: #114B43;
+  --color-gn-info: #4D7C0F;
 
   /* Data Status Colors */
-  --color-status-official: #0B2522;
-  --color-status-verified: #4B9B1C;
-  --color-status-reviewed: #114B43;
+  --color-status-official: #142211;
+  --color-status-verified: #65A30D;
+  --color-status-reviewed: #82B82E;
   --color-status-unverified: #f59e0b;
   --color-status-estimated: #f97316;
   --color-status-conceptual: #8b5cf6;
   --color-status-restricted: #ef4444;
 
-  /* Font Family */
-  --font-sans: 'Inter', 'Geist', 'Manrope', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* Font Family — Google Sans Series (Display, Text, Mono) & Hero Wordmark (Inter) */
+  --font-sans: 'Google Sans Text', 'Google Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Google Sans Display', 'Google Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-hero: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Tight Grotesque Tracking */
+  --tracking-tighter: -0.02em;
+  --tracking-tight: -0.012em;
 
   /* Font Sizes */
   --text-2xs: 0.625rem;
@@ -62,18 +158,33 @@
 }
 
 /* ============================================
-   Base Styles
+   Base Styles & Editorial Typography
    ============================================ */
 
 html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: -0.005em;
   color: var(--color-geonusa-text);
   background-color: var(--color-geonusa-bg);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+  font-weight: 500;
+}
+
+.font-hero-wordmark {
+  font-family: var(--font-hero) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.05em !important;
 }
 
 /* ============================================
@@ -92,12 +203,39 @@ body {
 }
 
 .gn-atlas-popup .maplibregl-popup-content {
-  border-radius: 0.875rem !important;
+  border-radius: 26px !important;
   padding: 0 !important;
   overflow: hidden !important;
-  border: 1px solid #D9E2DC !important;
-  box-shadow: 0 16px 32px -8px rgba(11, 37, 34, 0.18), 0 4px 12px -2px rgba(11, 37, 34, 0.08) !important;
+  border: none !important;
+  box-shadow: 0 20px 44px -10px rgba(20, 38, 8, 0.16), 0 4px 14px -2px rgba(20, 38, 8, 0.05) !important;
   background: #FFFFFF !important;
+}
+
+.gn-atlas-popup .maplibregl-popup-close-button {
+  top: 14px !important;
+  right: 14px !important;
+  width: 26px !important;
+  height: 26px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #142608 !important;
+  backdrop-filter: blur(8px) !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
+  border: none !important;
+  box-shadow: 0 2px 8px rgba(20, 38, 8, 0.14) !important;
+  transition: all 0.2s ease !important;
+  z-index: 30 !important;
+  cursor: pointer !important;
+}
+
+.gn-atlas-popup .maplibregl-popup-close-button:hover {
+  background: #C9F330 !important;
+  color: #142608 !important;
+  transform: scale(1.08);
 }
 
 .gn-atlas-popup .maplibregl-popup-tip {
@@ -130,4 +268,13 @@ body {
 .scrollbar-thin::-webkit-scrollbar-thumb {
   background-color: var(--color-gn-border);
   border-radius: 3px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
