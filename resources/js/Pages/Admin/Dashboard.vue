@@ -15,6 +15,8 @@ defineProps<{
     total_power_plants: number
     total_datasets: number
     total_research: number
+    media_custom_count?: number
+    media_covered_wkp?: number
     completeness_avg: number
   }
   recentLogs: any[]
@@ -47,7 +49,13 @@ defineProps<{
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+          <Link
+            href="/admin/media"
+            class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-gn-deep-forest/20 text-gn-deep-forest hover:bg-gn-bg transition-colors"
+          >
+            Pusat Media ({{ stats.media_covered_wkp ?? 0 }}/{{ stats.total_wkp }})
+          </Link>
           <Link
             href="/admin/wkp"
             class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gn-deep-forest text-white hover:bg-gn-forest transition-colors"

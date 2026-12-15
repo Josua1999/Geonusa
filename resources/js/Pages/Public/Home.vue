@@ -39,10 +39,16 @@ const props = defineProps<{
     total_datasets: number
   }
   featuredWkps: Wkp[]
+  mediaCatalog?: Record<string, { image_url?: string | null; caption?: string | null; source?: string | null }>
   latestNews?: unknown[]
   academyModules?: unknown[]
   expeditions?: unknown[]
 }>()
+
+const resolveMediaImage = (plantId: string, wkpSlug: string, fallback: string): string => {
+  const catalog = props.mediaCatalog || {}
+  return catalog[plantId]?.image_url || catalog[wkpSlug]?.image_url || fallback
+}
 
 const formattedInstalledMw = computed(() => {
   const val = Number(props.stats?.total_installed_mw || 2323.2)
@@ -52,6 +58,37 @@ const formattedInstalledMw = computed(() => {
     maximumFractionDigits: 1,
   }).format(val)
 })
+
+const nationalMetricCards = computed(() => [
+  {
+    key: 'potential',
+    value: '23,96',
+    unit: 'GW',
+    label: 'Potensi Nasional',
+    icon: 'globe',
+  },
+  {
+    key: 'installed',
+    value: formattedInstalledMw.value,
+    unit: 'MW',
+    label: 'Kapasitas Terpasang',
+    icon: 'bolt',
+  },
+  {
+    key: 'wkp',
+    value: String(props.stats?.total_wkp || 61),
+    unit: 'WKP',
+    label: 'Wilayah Kerja Terdata',
+    icon: 'map',
+  },
+  {
+    key: 'pltp',
+    value: String(props.stats?.total_power_plants || 18),
+    unit: 'PLTP',
+    label: 'Pembangkit Beroperasi',
+    icon: 'plant',
+  },
+])
 
 // Geothermal Atlas Interactive GIS Map
 const homeMapContainer = ref<HTMLDivElement | null>(null)
@@ -63,7 +100,7 @@ const selectedRegion = ref<string>('all')
 const homeGeojson = ref<any>(null)
 const homeLayers = reactive({
   wkpPolygons: false,
-  geology: true,
+  geology: false,
   powerGrid: false,
 })
 const powerGridLoading = ref(false)
@@ -149,7 +186,7 @@ const pltpList: PltpItem[] = [
     wkpSlug: 'wkp-rantau-dedap',
     operator: 'PT Supreme Energy Rantau Dedap',
     coords: [103.38251, -4.22250],
-    image: '/images/pltp/pltp-lumut-balai.jpg',
+    image: '/images/pltp/pltp-rantau-dedap.jpg',
   },
   {
     id: 'pltp-ulubelu',
@@ -188,7 +225,7 @@ const pltpList: PltpItem[] = [
     wkpSlug: 'wkp-patuha',
     operator: 'PT Geo Dipa Energi (Persero)',
     coords: [107.42256, -7.18400],
-    image: '/images/pltp/pltp-kamojang.jpg',
+    image: '/images/pltp/pltp-patuha.jpg',
   },
   {
     id: 'pltp-wayang-windu',
@@ -266,7 +303,7 @@ const pltpList: PltpItem[] = [
     wkpSlug: 'wkp-blawan-ijen',
     operator: 'PT Medco Cahaya Geothermal',
     coords: [114.16753, -8.05662],
-    image: '/images/wkp/wkp-blawan-ijen-hero.jpg',
+    image: '/images/pltp/pltp-blawan-ijen.jpg',
   },
   {
     id: 'pltp-ulumbu',
@@ -292,7 +329,7 @@ const pltpList: PltpItem[] = [
     wkpSlug: 'wkp-sokoria',
     operator: 'PT Sokoria Geothermal Indonesia',
     coords: [121.76608, -8.79298],
-    image: '/images/wkp/wkp-sokoria.jpg',
+    image: '/images/pltp/pltp-sokoria.jpg',
   },
   {
     id: 'pltp-lahendong',
@@ -518,14 +555,386 @@ const switchHomeBasemap = (theme: 'atlas' | 'topo' | 'satellite' | 'dark') => {
   }
 }
 
-// --- WKP Single-Row Carousel: continuous auto-scroll in ONE direction ---
-const wkpCarouselRef = ref<HTMLElement | null>(null)
-const isWkpCarouselPaused = ref(false)
-const WKP_SCROLL_SPEED = 0.6
-let wkpAnimationFrameId: number | null = null
-let wkpScrollPos = 0
+// --- WKP Single-Row Carousel: GPU translate3d circular ring (auto-step + manual swipe 1-by-1, zero UI clutter) ---
+const wkpViewportRef = ref<HTMLElement | null>(null)
+const wkpTrackRef = ref<HTMLElement | null>(null)
+const wkpTranslateX = ref(0)
+const wkpAnimateTransform = ref(false)
+const isWkpDragging = ref(false)
 
-const loopedWkps = computed(() => [...props.featuredWkps, ...props.featuredWkps])
+interface WkpRingEntry {
+  key: string
+  wkp: Wkp
+  isClone: boolean
+}
+
+const wkpRingCopies = computed(() => {
+  const n = props.featuredWkps.length
+  if (n <= 1) return 1
+  return n < 4 ? 5 : 3
+})
+
+const wkpMiddleStart = computed(() => {
+  const n = props.featuredWkps.length
+  if (n <= 1) return 0
+  return Math.floor(wkpRingCopies.value / 2) * n
+})
+
+const wkpRingEntries = computed<WkpRingEntry[]>(() => {
+  const items = props.featuredWkps
+  const n = items.length
+  if (n === 0) return []
+  const copies = wkpRingCopies.value
+  const midCopy = Math.floor(copies / 2)
+  const result: WkpRingEntry[] = []
+
+  for (let copy = 0; copy < copies; copy++) {
+    for (let i = 0; i < n; i++) {
+      const wkp = items[i]
+      result.push({
+        key: `${wkp.id}-c${copy}-${i}`,
+        wkp,
+        isClone: copy !== midCopy,
+      })
+    }
+  }
+  return result
+})
+
+const WKP_AUTO_STEP_MS = 3500
+const WKP_SLIDE_MS = 540
+
+type WkpCarouselMode = 'idle' | 'animating' | 'dragging'
+type WkpDragAxis = 'none' | 'pending' | 'horizontal' | 'vertical'
+
+let wkpMode: WkpCarouselMode = 'idle'
+let wkpRingIndex = 0
+let wkpCardStepPx = 372
+let wkpGutterLeftPx = 32
+let wkpAutoTimerId: ReturnType<typeof setTimeout> | null = null
+let wkpTransitionTimerId: ReturnType<typeof setTimeout> | null = null
+let wkpVisibilityObserver: IntersectionObserver | null = null
+let isWkpInView = true
+let isWkpHovered = false
+
+let wkpDragAxis: WkpDragAxis = 'none'
+let wkpDragPointerId = -1
+let wkpDragStartX = 0
+let wkpDragStartY = 0
+let wkpDragStartTime = 0
+let wkpDragBaseX = 0
+let wkpDragStartIndex = 0
+let wkpSuppressNextClick = false
+let wkpWheelLastTime = 0
+let wkpWheelPrevAbsDelta = 0
+let wkpWheelLastStepAt = 0
+
+const getWkpDevStatusLabel = (status?: string | null): string => {
+  switch (status) {
+    case 'operation':
+      return 'Operasi'
+    case 'development':
+      return 'Eksploitasi'
+    case 'construction':
+      return 'Konstruksi'
+    case 'feasibility_study':
+      return 'Studi Kelayakan'
+    case 'exploration':
+      return 'Eksplorasi'
+    case 'preliminary_survey':
+      return 'Survei Pendahuluan'
+    case 'identification':
+      return 'Penetapan WKP'
+    default:
+      return 'Aktif'
+  }
+}
+
+const getWkpStatusDotClass = (status?: string | null): string => {
+  switch (status) {
+    case 'operation':
+      return 'bg-[#65A30D]'
+    case 'development':
+    case 'construction':
+      return 'bg-[#82B82E]'
+    case 'exploration':
+    case 'feasibility_study':
+      return 'bg-[#A3B88C]'
+    default:
+      return 'bg-[#9CA899]'
+  }
+}
+
+const measureWkpGeometry = () => {
+  if (typeof window === 'undefined') return
+  const vw = window.innerWidth
+  wkpGutterLeftPx = vw >= 1024 ? Math.max(32, (vw - 1280) / 2) : vw >= 640 ? 24 : 16
+
+  const track = wkpTrackRef.value
+  if (track && track.children.length >= 2) {
+    const first = track.children[0] as HTMLElement
+    const second = track.children[1] as HTMLElement
+    const step = second.offsetLeft - first.offsetLeft
+    if (step > 0) wkpCardStepPx = step
+  } else if (track && track.children.length === 1) {
+    const first = track.children[0] as HTMLElement
+    if (first.offsetWidth > 0) wkpCardStepPx = first.offsetWidth
+  }
+}
+
+const getWkpTargetX = (idx: number): number => {
+  return wkpGutterLeftPx - idx * wkpCardStepPx
+}
+
+const applyWkpInstantTransform = (x: number) => {
+  wkpAnimateTransform.value = false
+  wkpTranslateX.value = x
+  const track = wkpTrackRef.value
+  if (track) {
+    track.classList.remove('is-animating')
+    track.style.transition = 'none'
+    track.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`
+    void track.offsetWidth
+    track.style.transition = ''
+  }
+}
+
+const clearWkpAutoTimer = () => {
+  if (wkpAutoTimerId !== null) {
+    clearTimeout(wkpAutoTimerId)
+    wkpAutoTimerId = null
+  }
+}
+
+const clearWkpTransitionTimer = () => {
+  if (wkpTransitionTimerId !== null) {
+    clearTimeout(wkpTransitionTimerId)
+    wkpTransitionTimerId = null
+  }
+}
+
+const normalizeWkpRingPosition = () => {
+  const n = props.featuredWkps.length
+  if (n <= 1) return
+  const start = wkpMiddleStart.value
+  const end = start + n - 1
+  if (wkpRingIndex < start || wkpRingIndex > end) {
+    wkpRingIndex = start + ((((wkpRingIndex - start) % n) + n) % n)
+    applyWkpInstantTransform(getWkpTargetX(wkpRingIndex))
+  }
+}
+
+const settleWkpAnimation = () => {
+  clearWkpTransitionTimer()
+  if (wkpMode !== 'animating') return
+  wkpMode = 'idle'
+  wkpAnimateTransform.value = false
+  normalizeWkpRingPosition()
+  scheduleWkpAutoStep()
+}
+
+const goToWkpRingIndex = (targetIdx: number) => {
+  const n = props.featuredWkps.length
+  if (n <= 1) return
+  clearWkpAutoTimer()
+  clearWkpTransitionTimer()
+  measureWkpGeometry()
+
+  // Keep index bounded safely within rendered ring entries
+  const maxIdx = wkpRingEntries.value.length - 1
+  const safeTarget = clamp(targetIdx, 0, Math.max(0, maxIdx))
+  wkpRingIndex = safeTarget
+  wkpMode = 'animating'
+  wkpAnimateTransform.value = true
+  wkpTranslateX.value = getWkpTargetX(safeTarget)
+
+  wkpTransitionTimerId = setTimeout(settleWkpAnimation, WKP_SLIDE_MS + 90)
+}
+
+const scheduleWkpAutoStep = () => {
+  clearWkpAutoTimer()
+  if (typeof window === 'undefined' || typeof document === 'undefined') return
+  if (props.featuredWkps.length <= 1) return
+  if (wkpMode !== 'idle' || document.hidden || !isWkpInView || isWkpHovered) return
+
+  wkpAutoTimerId = setTimeout(() => {
+    wkpAutoTimerId = null
+    if (wkpMode !== 'idle' || document.hidden || !isWkpInView || isWkpHovered) return
+    goToWkpRingIndex(wkpRingIndex + 1)
+  }, WKP_AUTO_STEP_MS)
+}
+
+const getLiveWkpTranslateX = (): number => {
+  const track = wkpTrackRef.value
+  if (!track || typeof window === 'undefined') return wkpTranslateX.value
+  const computed = window.getComputedStyle(track).transform
+  if (computed && computed !== 'none') {
+    try {
+      return new DOMMatrix(computed).m41
+    } catch {
+      return wkpTranslateX.value
+    }
+  }
+  return wkpTranslateX.value
+}
+
+const syncWkpCarouselLayout = () => {
+  if (props.featuredWkps.length === 0) return
+  measureWkpGeometry()
+  if (wkpMode === 'idle') {
+    const start = wkpMiddleStart.value
+    const n = props.featuredWkps.length
+    if (n > 1 && (wkpRingIndex < start || wkpRingIndex >= start + n)) {
+      wkpRingIndex = start
+    } else if (n === 1) {
+      wkpRingIndex = 0
+    }
+    applyWkpInstantTransform(getWkpTargetX(wkpRingIndex))
+  }
+}
+
+const onWkpTrackTransitionEnd = (e: TransitionEvent) => {
+  if (e.target !== wkpTrackRef.value || e.propertyName !== 'transform') return
+  settleWkpAnimation()
+}
+
+const onWkpMouseEnter = () => {
+  isWkpHovered = true
+  clearWkpAutoTimer()
+}
+
+const onWkpMouseLeave = () => {
+  isWkpHovered = false
+  if (wkpMode === 'idle') scheduleWkpAutoStep()
+}
+
+const onWkpVisibilityChange = () => {
+  if (document.hidden) {
+    clearWkpAutoTimer()
+  } else if (wkpMode === 'idle') {
+    scheduleWkpAutoStep()
+  }
+}
+
+const onWkpWheel = (e: WheelEvent) => {
+  if (props.featuredWkps.length <= 1) return
+  const absX = Math.abs(e.deltaX)
+  const absY = Math.abs(e.deltaY)
+  if (absX <= absY || absX < 4) return
+
+  e.preventDefault()
+  const now = performance.now()
+  const gap = now - wkpWheelLastTime
+  const isNewImpulse = gap > 120 || absX > wkpWheelPrevAbsDelta + 12
+
+  if (wkpMode === 'idle' && isNewImpulse && now - wkpWheelLastStepAt >= 360) {
+    wkpWheelLastStepAt = now
+    goToWkpRingIndex(wkpRingIndex + (e.deltaX > 0 ? 1 : -1))
+  }
+
+  wkpWheelLastTime = now
+  wkpWheelPrevAbsDelta = absX
+}
+
+const onWkpPointerDown = (e: PointerEvent) => {
+  if (props.featuredWkps.length <= 1) return
+  if (e.pointerType === 'mouse' && e.button !== 0) return
+
+  clearWkpAutoTimer()
+  clearWkpTransitionTimer()
+  measureWkpGeometry()
+
+  // Catch any active GPU glide seamlessly at its current visual pixel position
+  let liveX = getLiveWkpTranslateX()
+  const step = Math.max(1, wkpCardStepPx)
+  let startIdx = Math.round((wkpGutterLeftPx - liveX) / step)
+  const n = props.featuredWkps.length
+  const minIdx = wkpMiddleStart.value
+  const maxIdx = minIdx + n - 1
+
+  if (n > 1 && (startIdx < minIdx || startIdx > maxIdx)) {
+    const wrappedIdx = minIdx + ((((startIdx - minIdx) % n) + n) % n)
+    liveX += (startIdx - wrappedIdx) * step
+    startIdx = wrappedIdx
+    applyWkpInstantTransform(liveX)
+  } else if (wkpMode === 'animating') {
+    applyWkpInstantTransform(liveX)
+  }
+
+  wkpDragAxis = 'pending'
+  wkpDragPointerId = e.pointerId
+  wkpDragStartX = e.clientX
+  wkpDragStartY = e.clientY
+  wkpDragStartTime = performance.now()
+  wkpDragBaseX = liveX
+  wkpDragStartIndex = startIdx
+  wkpSuppressNextClick = false
+}
+
+const onWkpPointerMove = (e: PointerEvent) => {
+  if (wkpDragAxis === 'none' || wkpDragAxis === 'vertical' || e.pointerId !== wkpDragPointerId) return
+
+  const dx = e.clientX - wkpDragStartX
+  const dy = e.clientY - wkpDragStartY
+
+  if (wkpDragAxis === 'pending') {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      wkpDragAxis = 'vertical'
+      wkpMode = 'idle'
+      return
+    }
+    wkpDragAxis = 'horizontal'
+    wkpMode = 'dragging'
+    isWkpDragging.value = true
+    wkpAnimateTransform.value = false
+    wkpSuppressNextClick = true
+    if (e.pointerType === 'mouse') {
+      wkpViewportRef.value?.setPointerCapture?.(e.pointerId)
+    }
+  }
+
+  if (wkpDragAxis === 'horizontal') {
+    wkpTranslateX.value = wkpDragBaseX + dx
+  }
+}
+
+const finishWkpPointerDrag = (e: PointerEvent) => {
+  if (wkpDragAxis === 'none' || e.pointerId !== wkpDragPointerId) return
+
+  const axis = wkpDragAxis
+  const dx = e.clientX - wkpDragStartX
+  const dt = Math.max(1, performance.now() - wkpDragStartTime)
+  const vx = dx / dt
+
+  wkpDragAxis = 'none'
+  wkpDragPointerId = -1
+  isWkpDragging.value = false
+
+  if (wkpViewportRef.value?.hasPointerCapture?.(e.pointerId)) {
+    wkpViewportRef.value.releasePointerCapture(e.pointerId)
+  }
+
+  if (axis === 'horizontal') {
+    const commitSwipe = Math.abs(dx) >= 38 || (Math.abs(vx) >= 0.25 && Math.abs(dx) >= 14)
+    const dir = commitSwipe ? (dx < 0 ? 1 : -1) : 0
+    goToWkpRingIndex(wkpDragStartIndex + dir)
+    setTimeout(() => {
+      wkpSuppressNextClick = false
+    }, 60)
+  } else {
+    wkpMode = 'idle'
+    scheduleWkpAutoStep()
+  }
+}
+
+const onWkpClickCapture = (e: MouseEvent) => {
+  if (wkpSuppressNextClick) {
+    e.preventDefault()
+    e.stopPropagation()
+    wkpSuppressNextClick = false
+  }
+}
 
 const formatWkpCardTitle = (wkp: Record<string, unknown>): string => {
   const raw = String(wkp?.name || wkp?.power_plant_name || 'Wilayah Kerja Panas Bumi').trim()
@@ -554,28 +963,6 @@ const formatWkpCardSubtitle = (wkp: Record<string, unknown>): string => {
     parts.push(`${Number(wkp.area_km2).toLocaleString('id-ID')} km²`)
   }
   return parts.join(' · ') || 'Wilayah Kerja Panas Bumi Nasional'
-}
-
-const stepWkpAutoScroll = () => {
-  const el = wkpCarouselRef.value
-  const count = props.featuredWkps.length
-  if (el && count > 0 && el.children.length >= count * 2) {
-    const loopWidth =
-      (el.children[count] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft
-
-    if (isWkpCarouselPaused.value) {
-      wkpScrollPos = el.scrollLeft
-    } else if (loopWidth > 0) {
-      wkpScrollPos += WKP_SCROLL_SPEED
-      if (wkpScrollPos >= loopWidth) wkpScrollPos -= loopWidth
-      el.scrollLeft = wkpScrollPos
-    }
-  }
-  wkpAnimationFrameId = requestAnimationFrame(stepWkpAutoScroll)
-}
-
-const toggleWkpAutoScroll = () => {
-  isWkpCarouselPaused.value = !isWkpCarouselPaused.value
 }
 
 // Safe DOM builder for MapLibre popup (avoids raw HTML string injection)
@@ -1246,7 +1633,7 @@ const initGisMap = async () => {
           installed_capacity_mw: p.capacity,
           location_label: p.location,
           operator_name: p.operator,
-          image_url: p.image,
+          image_url: resolveMediaImage(p.id, p.wkpSlug, p.image),
           wkp_slug: p.wkpSlug,
           island: p.region,
         },
@@ -1333,8 +1720,6 @@ const initGisMap = async () => {
     })
   })
 }
-
-let wkpAutoScrollTimeout: ReturnType<typeof setTimeout> | null = null
 
 // --- PLTP SPATIAL CAMERA & INTERACTIVE FACILITY EXPLORATION ENGINE ---
 const PLTP_WORLD_W = 1262
@@ -1580,8 +1965,8 @@ const pltpStations = computed<PltpStation[]>(() => [
     shortName: 'Separator Siklon',
     categoryTag: 'Separasi Sentrifugal',
     quickStat: '≥ 99,95% Uap Kering',
-    actionLabel: 'Siklus Termodinamika',
-    actionHref: '/academy',
+    actionLabel: 'Lapangan Panas Bumi',
+    actionHref: '/fields',
     titleLine1: 'SEPARATOR SIKLON',
     titleLine2: '& PEMURNIAN UAP',
     pinX: 512,
@@ -2095,6 +2480,23 @@ const handleKeyNav = (e: KeyboardEvent) => {
 onMounted(async () => {
   nextTick(() => {
     syncHeroStageDimensions()
+    wkpRingIndex = wkpMiddleStart.value
+    syncWkpCarouselLayout()
+    if (typeof IntersectionObserver !== 'undefined' && wkpViewportRef.value) {
+      wkpVisibilityObserver = new IntersectionObserver(
+        (entries) => {
+          isWkpInView = entries[0]?.isIntersecting ?? true
+          if (isWkpInView && wkpMode === 'idle') {
+            scheduleWkpAutoStep()
+          } else if (!isWkpInView) {
+            clearWkpAutoTimer()
+          }
+        },
+        { threshold: 0.2 },
+      )
+      wkpVisibilityObserver.observe(wkpViewportRef.value)
+    }
+    scheduleWkpAutoStep()
     if (typeof ResizeObserver !== 'undefined' && heroStageRef.value) {
       heroStageResizeObserver = new ResizeObserver(() => {
         syncHeroStageDimensions()
@@ -2107,18 +2509,27 @@ onMounted(async () => {
     motionFrameId = requestAnimationFrame(motionLoop)
     window.addEventListener('scroll', updateScroll, { passive: true })
     window.addEventListener('resize', syncHeroStageDimensions, { passive: true })
+    window.addEventListener('resize', syncWkpCarouselLayout, { passive: true })
     window.addEventListener('keydown', handleKeyNav)
-    wkpAutoScrollTimeout = setTimeout(() => {
-      wkpAnimationFrameId = requestAnimationFrame(stepWkpAutoScroll)
-    }, 600)
+    document.addEventListener('visibilitychange', onWkpVisibilityChange)
   })
   await initGisMap()
 })
 
 onUnmounted(() => {
+  clearWkpAutoTimer()
+  clearWkpTransitionTimer()
+  if (wkpVisibilityObserver) {
+    wkpVisibilityObserver.disconnect()
+    wkpVisibilityObserver = null
+  }
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', onWkpVisibilityChange)
+  }
   if (typeof window !== 'undefined') {
     window.removeEventListener('scroll', updateScroll)
     window.removeEventListener('resize', syncHeroStageDimensions)
+    window.removeEventListener('resize', syncWkpCarouselLayout)
     window.removeEventListener('keydown', handleKeyNav)
   }
   if (heroStageResizeObserver) {
@@ -2129,14 +2540,6 @@ onUnmounted(() => {
     cancelAnimationFrame(motionFrameId)
     motionFrameId = null
   }
-  if (wkpAutoScrollTimeout) {
-    clearTimeout(wkpAutoScrollTimeout)
-    wkpAutoScrollTimeout = null
-  }
-  if (wkpAnimationFrameId !== null) {
-    cancelAnimationFrame(wkpAnimationFrameId)
-    wkpAnimationFrameId = null
-  }
   if (steamAnimationId !== null) {
     cancelAnimationFrame(steamAnimationId)
     steamAnimationId = null
@@ -2146,6 +2549,10 @@ onUnmounted(() => {
   }
   homeMap?.remove()
 })
+
+const scrollToNextSection = () => {
+  document.getElementById('tentang-geonusa')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 </script>
 
 <template>
@@ -2154,64 +2561,704 @@ onUnmounted(() => {
 
     <!-- =======================================================================
          SECTION 1: HERO SECTION (Solara Clean Energy Landscape & Vision)
-         Full 1-screen panoramic real PLTP landscape with monumental sky wordmark
+         Full 1-screen panoramic real PLTP landscape with permanently baked sky wordmark
          Default natural colors (pure blue sky, crisp white clouds & lush green landscape)
          ======================================================================= -->
     <section class="relative h-[100dvh] w-full flex flex-col justify-between overflow-hidden bg-[#0A261E] text-white select-none">
-      <!-- Layer 0: Full-Bleed Panoramic Real PLTP Landscape Background (100% Natural Color) -->
+      <h1 class="sr-only">Geonusa — Geothermal Energy Nusantara Institute</h1>
+
+      <!-- Layer 0: Full-Bleed Panoramic Real PLTP Landscape with Permanently Integrated Wordmark -->
       <div class="absolute inset-0 z-0">
-        <img
-          src="/images/hero-geothermal-landscape.jpg"
-          alt="Lanskap Nyata Pembangkit Listrik Tenaga Panas Bumi Indonesia"
-          class="w-full h-full object-cover object-bottom"
-        />
+        <picture class="block w-full h-full">
+          <source media="(max-width: 767px), (orientation: portrait)" srcset="/images/hero-geothermal-mobile.jpg?v=20261215d" />
+          <img
+            src="/images/hero-geothermal-landscape.jpg?v=20261215b"
+            alt="Geonusa — Lanskap Nyata Pembangkit Listrik Tenaga Panas Bumi Indonesia"
+            class="w-full h-full object-cover object-bottom"
+          />
+        </picture>
       </div>
 
-      <!-- Top Spacer / Floating Navbar Clearance -->
-      <div class="pt-24 sm:pt-28"></div>
+      <!-- Mobile Scroll Down Circular CTA (Matches Mobile Hero Mockup; Hidden on Desktop) -->
+      <button
+        type="button"
+        @click="scrollToNextSection"
+        aria-label="Gulir ke Tentang Geonusa"
+        class="md:hidden absolute bottom-9 left-1/2 -translate-x-1/2 z-30 w-11 h-11 rounded-full bg-[#1C2420]/90 hover:bg-[#142608] text-white border border-white/20 shadow-[0_10px_28px_rgba(0,0,0,0.34)] flex items-center justify-center transition-transform duration-200 active:scale-95 cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m0 0l-6-6m6 6l6-6" />
+        </svg>
+      </button>
 
-      <!-- Layer 1: Massive White Wordmark (Interactive Lime Hover on Each Letter + Depth Parallax) -->
-      <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center my-auto py-2 translate-y-3 sm:translate-y-5 md:translate-y-7 pointer-events-none">
-        <h1 class="font-hero-wordmark text-[20vw] sm:text-[19vw] lg:text-[18vw] xl:text-[260px] font-bold text-white tracking-[-0.05em] leading-[0.88] select-none text-center drop-shadow-[0_4px_30px_rgba(0,0,0,0.22)]">
-          <span
-            v-for="(char, idx) in 'Geonusa'.split('')"
-            :key="idx"
-            class="inline-block pointer-events-auto transition-colors duration-200 ease-out cursor-pointer hover:text-[#C9F330]"
-          >{{ char }}</span>
-        </h1>
-      </div>
+      <!-- Smooth Feathered Transition to Section Below (#F9FBF6 Canvas, Zero Hard Divider) -->
+      <div
+        class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 sm:h-20 md:h-24"
+        style="background: linear-gradient(to bottom, rgba(249,251,246,0) 0%, rgba(249,251,246,0.12) 32%, rgba(249,251,246,0.48) 64%, rgba(249,251,246,0.88) 86%, #F9FBF6 100%);"
+      ></div>
+    </section>
 
-      <!-- Bottom Spacer to Balance Full-Screen Viewport -->
-      <div class="relative z-10 pb-12 sm:pb-16 pointer-events-none"></div>
+    <!-- =======================================================================
+         SECTION 2B: TENTANG GEONUSA (Warm Organic Canvas · Borderless Floating Portrait Cards)
+         ======================================================================= -->
+    <section id="tentang-geonusa" class="relative pt-6 sm:pt-8 lg:pt-10 pb-10 sm:pb-12 bg-[#F9FBF6] px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <div class="relative z-10 max-w-7xl mx-auto">
+        <!-- Header Row: Geonusa Institute Intro + Editorial Link -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
+          <div class="flex-1 min-w-0 space-y-3.5">
+            <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16] lg:whitespace-nowrap">
+              Geothermal Energy Nusantara
+              <span class="text-[#5C9A11]">Institute</span>
+            </h2>
 
-      <!-- Layer 2: Foreground Landscape Depth Mask (Crisp Terrain Layered OVER Text — No Blurry Mid-Section) -->
-      <div class="absolute inset-0 z-[15] pointer-events-none">
-        <img
-          src="/images/hero-geothermal-landscape.jpg"
-          alt=""
-          aria-hidden="true"
-          class="w-full h-full object-cover object-bottom"
-          style="mask-image: linear-gradient(to bottom, transparent 0%, transparent 65%, black 67.5%, black 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 65%, black 67.5%, black 100%);"
-        />
-      </div>
+            <p class="text-sm sm:text-[15px] text-[#5A6B58] leading-[1.7] max-w-2xl">
+              <strong class="font-semibold text-[#111C10]">Geonusa Institute</strong> adalah organisasi independen penggerak ekosistem panas bumi Indonesia melalui pendidikan, pengelolaan pengetahuan, dan advokasi kebijakan&mdash;memperkuat kedaulatan energi bersih yang bermanfaat bagi negara dan masyarakat melalui kolaborasi multipihak.
+            </p>
+          </div>
 
-      <!-- Subtle Clean Glass Transition to Section 2 (Crisp Grass with Soft Feathered Seam) -->
-      <div class="absolute inset-x-0 bottom-0 z-20 pointer-events-none overflow-hidden h-14 sm:h-16 md:h-20">
+          <Link
+            href="/about"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] text-xs sm:text-sm font-semibold shadow-[0_6px_18px_rgba(163,217,34,0.28)] transition-all duration-200 hover:-translate-y-0.5 self-start lg:self-end shrink-0 group"
+          >
+            <span>Kenali GEONUSA</span>
+            <span class="transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
+          </Link>
+        </div>
+
+        <!-- 4 Full-Bleed Portrait Pillar Cards (Pure white canvas · zero borders · hover lifts title smoothly) -->
         <div
-          class="absolute inset-0"
-          style="backdrop-filter: blur(8px) saturate(130%); -webkit-backdrop-filter: blur(8px) saturate(130%); mask-image: linear-gradient(to bottom, transparent 0%, transparent 40%, rgba(0,0,0,0.25) 70%, black 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 40%, rgba(0,0,0,0.25) 70%, black 100%);"
-        ></div>
-        <div
-          class="absolute inset-0"
-          style="background: linear-gradient(to bottom, transparent 0%, transparent 45%, rgba(6,21,16,0.35) 75%, #F1F7F3 100%);"
-        ></div>
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch"
+          @mouseleave="hoveredGeonusaCardIdx = null"
+        >
+          <button
+            v-for="(card, idx) in geonusaCards"
+            :key="card.title"
+            type="button"
+            :aria-expanded="displayGeonusaCardIdx === idx"
+            class="group relative overflow-hidden rounded-[28px] bg-[#142608] min-h-[380px] sm:min-h-[410px] lg:h-[430px] p-6 flex flex-col justify-end text-left transition-all duration-500 ease-out cursor-pointer"
+            :class="displayGeonusaCardIdx === idx
+              ? 'shadow-[0_22px_52px_rgba(20,38,8,0.18),0_4px_14px_rgba(20,38,8,0.06)]'
+              : 'shadow-[0_12px_34px_rgba(20,38,8,0.10),0_2px_8px_rgba(20,38,8,0.04)] hover:shadow-[0_20px_46px_rgba(20,38,8,0.15)]'"
+            @mouseenter="hoveredGeonusaCardIdx = idx"
+            @focus="activeGeonusaCardIdx = idx"
+            @click="activeGeonusaCardIdx = idx"
+          >
+            <!-- Full-Card 3:4 Portrait Photograph -->
+            <img
+              :src="card.image"
+              :alt="card.title"
+              class="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+
+            <!-- Resting Bottom Scrim (desktop collapsed cards preserve maximum photo clarity) -->
+            <div
+              class="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0A1408]/88 via-[#0A1408]/45 to-transparent transition-opacity duration-500"
+              :class="displayGeonusaCardIdx === idx ? 'opacity-0' : 'opacity-0 lg:opacity-100'"
+            ></div>
+
+            <!-- Expanded Bottom Scrim (smoothly deepens behind lifted title + explanation) -->
+            <div
+              class="pointer-events-none absolute inset-x-0 bottom-0 h-[85%] bg-gradient-to-t from-[#0A1408]/95 via-[#0A1408]/76 to-transparent transition-opacity duration-500"
+              :class="displayGeonusaCardIdx === idx ? 'opacity-100' : 'opacity-100 lg:opacity-0'"
+            ></div>
+
+            <!-- Bottom Content: Title lifts upward cleanly when explanation expands -->
+            <div class="relative z-10 w-full mt-auto pt-6">
+              <h3 class="font-display text-[20px] sm:text-[21px] font-medium text-white tracking-tight leading-[1.2] drop-shadow-[0_1px_6px_rgba(0,0,0,0.28)]">
+                {{ card.title }}
+              </h3>
+
+              <div
+                class="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                :class="displayGeonusaCardIdx === idx
+                  ? 'grid-rows-[1fr]'
+                  : 'grid-rows-[1fr] lg:grid-rows-[0fr]'"
+              >
+                <div class="overflow-hidden">
+                  <div class="my-3 h-px w-full bg-white/25"></div>
+                  <p
+                    class="text-[13.5px] leading-[1.6] text-white/90 transition-opacity duration-200"
+                    :class="displayGeonusaCardIdx === idx ? 'opacity-100' : 'opacity-100 lg:opacity-0'"
+                  >
+                    {{ card.desc }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </button>
+        </div>
       </div>
     </section>
 
     <!-- =======================================================================
-         SECTION 2: SPATIAL PLTP EXPLORATION STAGE (Motion Section)
+         SECTION 3: GEOTHERMAL ATLAS & NATIONAL GEOTHERMAL OVERVIEW (Merged)
+         ======================================================================= -->
+    <section id="peta-persebaran" class="pt-6 sm:pt-10 pb-10 sm:pb-12 bg-[#F9FBF6] px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto">
+        <!-- Editorial Header + CTA -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 lg:items-center mb-7">
+          <div class="lg:col-span-8">
+            <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
+              Menjelajahi Potensi Panas Bumi
+              <span class="text-[#5C9A11]">dalam Satu Peta.</span>
+            </h2>
+          </div>
+
+          <div class="lg:col-span-4 flex lg:justify-end">
+            <Link
+              href="/atlas"
+              class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] text-xs sm:text-sm font-semibold shadow-[0_6px_18px_rgba(163,217,34,0.28)] transition-all duration-200 hover:-translate-y-0.5 group shrink-0"
+            >
+              <svg class="w-4 h-4 text-[#142608] transition-transform group-hover:scale-110 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                <line x1="8" y1="2" x2="8" y2="18"></line>
+                <line x1="16" y1="6" x2="16" y2="22"></line>
+              </svg>
+              <span>Buka Geothermal Atlas</span>
+              <span class="text-xs transition-transform group-hover:translate-x-0.5 font-bold">&rarr;</span>
+            </Link>
+          </div>
+        </div>
+
+        <!-- Integrated 4 National Key Metrics Above Atlas -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+          <div
+            v-for="card in nationalMetricCards"
+            :key="card.key"
+            class="group flex items-center justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5 rounded-[20px] sm:rounded-[22px] bg-white border border-[#E8EFE0] shadow-[0_4px_20px_rgba(20,38,8,0.035),0_1px_2px_rgba(20,38,8,0.02)] hover:shadow-[0_12px_30px_rgba(130,184,46,0.12)] hover:border-[#D4E8B8] hover:-translate-y-0.5 transition-all duration-300"
+          >
+            <div class="min-w-0">
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-display text-xl sm:text-[28px] font-semibold text-[#111C10] tracking-tight leading-none tabular-nums">
+                  {{ card.value }}
+                </span>
+                <span class="text-xs sm:text-sm font-semibold text-[#5C9A11]">
+                  {{ card.unit }}
+                </span>
+              </div>
+              <p class="mt-1.5 text-[11.5px] sm:text-xs font-medium text-[#5A6B58] leading-snug">
+                {{ card.label }}
+              </p>
+            </div>
+
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F4FCE3] text-[#5C9A11] group-hover:bg-[#C9F330] group-hover:text-[#142608] flex items-center justify-center shrink-0 transition-colors duration-300">
+              <svg v-if="card.icon === 'globe'" class="w-4.5 h-4.5 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <svg v-else-if="card.icon === 'bolt'" class="w-4.5 h-4.5 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <svg v-else-if="card.icon === 'map'" class="w-4.5 h-4.5 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+              </svg>
+              <svg v-else class="w-4.5 h-4.5 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Island Quick Filter + Dynamic Summary -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 select-none">
+          <div class="inline-flex items-center p-1 bg-[#F3F6EE] rounded-full max-w-full overflow-x-auto no-scrollbar">
+            <button
+              v-for="group in HOME_ISLAND_GROUPS"
+              :key="group.key"
+              type="button"
+              @click="filterRegion(group.key)"
+              class="px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer shrink-0 whitespace-nowrap"
+              :class="selectedRegion === group.key ? 'bg-white text-[#111C10] shadow-[0_2px_8px_rgba(20,38,8,0.07)] font-bold' : 'text-[#5A6B58] hover:text-[#111C10]'"
+            >
+              {{ group.label }}
+            </button>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-2 text-xs text-[#5A6B58] font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#82B82E]"></span>
+            <span class="font-bold text-[#111C10]">{{ regionSummary.count }} PLTP Utama</span>
+            <span class="text-[#C8D4C2]">&middot;</span>
+            <span class="font-bold text-[#5C9A11]">{{ regionSummary.mw }} MW</span>
+            <span v-if="regionSummary.wkpCount > 0" class="text-[#C8D4C2]">&middot;</span>
+            <span v-if="regionSummary.wkpCount > 0" class="text-[#5A6B58]">{{ regionSummary.wkpCount }} WKP</span>
+          </div>
+        </div>
+
+        <!-- Interactive MapLibre WebGIS Container -->
+        <div class="relative w-full h-[500px] sm:h-[540px] lg:h-[580px] rounded-[28px] overflow-hidden shadow-[0_14px_38px_rgba(20,38,8,0.07)] bg-[#d4e9ec]">
+          <div ref="homeMapContainer" class="absolute inset-0 w-full h-full"></div>
+
+          <!-- Top-Left: Live Status + Instant Layer Toggles (Jaringan Listrik, Polygon WKP, Geologi) -->
+          <div class="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-2 max-w-[calc(100%-9rem)] pointer-events-none">
+            <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/94 backdrop-blur-md text-[#111C10] text-xs shadow-[0_4px_14px_rgba(20,38,8,0.08)] pointer-events-auto">
+              <span class="w-2 h-2 rounded-full bg-[#82B82E] animate-pulse"></span>
+              <span class="font-semibold">Geothermal Atlas Interaktif</span>
+            </div>
+
+            <button
+              type="button"
+              @click="toggleHomePowerGrid"
+              class="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md shadow-[0_4px_14px_rgba(20,38,8,0.08)] transition-all cursor-pointer"
+              :class="homeLayers.powerGrid
+                ? 'bg-[#C9F330] text-[#142608] font-bold'
+                : 'bg-white/94 text-[#111C10] hover:bg-[#F4FCE3]'"
+              title="Tampilkan / Sembunyikan Jaringan Listrik Nasional (Transmisi & Gardu Induk)"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>Jaringan Listrik</span>
+              <span
+                class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold"
+                :class="homeLayers.powerGrid ? 'bg-[#142608]/12 text-[#142608]' : 'bg-[#EEF5E4] text-[#4A6B22]'"
+              >
+                {{ powerGridLoading ? '...' : homeLayers.powerGrid ? 'ON' : 'OFF' }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              @click="toggleHomeWkpPolygons"
+              class="pointer-events-auto hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md shadow-[0_4px_14px_rgba(20,38,8,0.08)] transition-all cursor-pointer"
+              :class="homeLayers.wkpPolygons
+                ? 'bg-[#C9F330] text-[#142608] font-bold'
+                : 'bg-white/94 text-[#5A6B58] hover:text-[#111C10] hover:bg-[#F4FCE3]'"
+            >
+              <span class="w-2 h-2 rounded-xs bg-[#82B82E]"></span>
+              <span>Polygon WKP</span>
+            </button>
+
+            <button
+              type="button"
+              @click="toggleHomeGeology"
+              class="pointer-events-auto hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md shadow-[0_4px_14px_rgba(20,38,8,0.08)] transition-all cursor-pointer"
+              :class="homeLayers.geology
+                ? 'bg-[#C9F330] text-[#142608] font-bold'
+                : 'bg-white/94 text-[#5A6B58] hover:text-[#111C10] hover:bg-[#F4FCE3]'"
+            >
+              <span class="w-3 h-0 border-t-2 border-dashed border-[#ef4444]"></span>
+              <span>Geologi</span>
+            </button>
+          </div>
+
+          <!-- Top-Right: Basemap Switcher -->
+          <div class="absolute top-4 right-14 z-10 flex items-center gap-2">
+            <div class="inline-flex p-1 bg-white/94 backdrop-blur-md rounded-full text-xs shadow-[0_4px_14px_rgba(20,38,8,0.08)]">
+              <button
+                type="button"
+                @click="switchHomeBasemap('atlas')"
+                :class="[
+                  'px-3 py-1 rounded-full transition-all text-xs cursor-pointer',
+                  currentBasemap === 'atlas'
+                    ? 'bg-[#C9F330] text-[#142608] font-semibold shadow-2xs'
+                    : 'text-[#5A6B58] hover:text-[#111C10]',
+                ]"
+              >
+                Atlas RI
+              </button>
+              <button
+                type="button"
+                @click="switchHomeBasemap('topo')"
+                :class="[
+                  'px-3 py-1 rounded-full transition-all text-xs cursor-pointer',
+                  currentBasemap === 'topo'
+                    ? 'bg-[#C9F330] text-[#142608] font-semibold shadow-2xs'
+                    : 'text-[#5A6B58] hover:text-[#111C10]',
+                ]"
+              >
+                Topografi
+              </button>
+              <button
+                type="button"
+                @click="switchHomeBasemap('satellite')"
+                :class="[
+                  'px-3 py-1 rounded-full transition-all text-xs cursor-pointer',
+                  currentBasemap === 'satellite'
+                    ? 'bg-[#C9F330] text-[#142608] font-semibold shadow-2xs'
+                    : 'text-[#5A6B58] hover:text-[#111C10]',
+                ]"
+              >
+                Satelit
+              </button>
+              <button
+                type="button"
+                @click="switchHomeBasemap('dark')"
+                :class="[
+                  'hidden sm:inline-flex px-3 py-1 rounded-full transition-all text-xs cursor-pointer',
+                  currentBasemap === 'dark'
+                    ? 'bg-[#C9F330] text-[#142608] font-semibold shadow-2xs'
+                    : 'text-[#5A6B58] hover:text-[#111C10]',
+                ]"
+              >
+                Dark
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom-Left: Minimalist Atlas & Grid Legend Indicator -->
+          <div class="absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3.5 py-2 rounded-2xl bg-white/94 backdrop-blur-md text-[#5A6B58] text-xs shadow-[0_4px_14px_rgba(20,38,8,0.08)] select-none max-w-[calc(100%-2rem)]">
+            <span class="inline-flex items-center gap-1.5 font-semibold text-[#111C10]">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] ring-2 ring-[#C9F330]"></span>
+              Pin PLTP ({{ stats.total_power_plants || 17 }})
+            </span>
+            <span class="text-[#C8D4C2]">&middot;</span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#74c476] border border-white shadow-2xs"></span>
+              WKP ({{ stats.total_wkp || 61 }})
+            </span>
+
+            <template v-if="homeLayers.powerGrid">
+              <span class="text-[#C8D4C2] hidden sm:inline">&middot;</span>
+              <span class="inline-flex items-center gap-2 text-[11px] font-medium text-[#111C10]">
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-[#d62728]"></span>500 kV</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-[#9467bd]"></span>275 kV</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-[#1f77b4]"></span>150 kV</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 bg-[#1f77b4] border border-[#222]"></span>GI</span>
+              </span>
+            </template>
+            <template v-else>
+              <span class="text-[#C8D4C2] hidden sm:inline">&middot;</span>
+              <span class="text-[#5A6B58] hidden sm:inline">Klik pin PLTP atau WKP untuk detail</span>
+            </template>
+          </div>
+
+          <!-- Bottom-Right: Quick Nusantara Reset when zoomed/filtered -->
+          <button
+            v-if="selectedRegion !== 'all'"
+            type="button"
+            @click="filterRegion('all')"
+            class="absolute bottom-4 right-4 z-10 px-3.5 py-1.5 rounded-full bg-white/94 backdrop-blur-md text-xs font-semibold text-[#111C10] hover:bg-[#C9F330] shadow-[0_4px_14px_rgba(20,38,8,0.10)] transition-colors cursor-pointer"
+          >
+            Reset Nusantara
+          </button>
+        </div>
+
+        <!-- Dataset Provenance Footnote -->
+        <p class="mt-4 text-xs text-[#8A998E] italic flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#82B82E]/70 shrink-0"></span>
+          <span>Data ditampilkan berdasarkan sumber dan periode pembaruan yang dicantumkan pada masing-masing dataset.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 4: WKP EXPLORER (Clean Circular GPU-Transformed Card Carousel)
+         ======================================================================= -->
+    <section id="wkp-explorer" class="pt-6 sm:pt-10 pb-4 sm:pb-6 bg-[#F9FBF6] overflow-hidden">
+      <!-- Clean Editorial Header + Single CTA (Zero Unnecessary Control Buttons) -->
+      <div class="px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 lg:items-center mb-8">
+            <div class="lg:col-span-8">
+              <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
+                Mengenal Wilayah Kerja
+                <span class="text-[#5C9A11]">Panas Bumi Indonesia.</span>
+              </h2>
+            </div>
+
+            <div class="lg:col-span-4 flex items-center lg:justify-end">
+              <Link
+                href="/wkp"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] text-xs sm:text-sm font-semibold shadow-[0_6px_18px_rgba(163,217,34,0.28)] transition-all duration-200 hover:-translate-y-0.5 shrink-0"
+              >
+                <span>Jelajahi Direktori WKP</span>
+                <span>&rarr;</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-Viewport Seamless Edge-to-Edge Track (Unified Auto + Manual 1-by-1 Swipe) -->
+      <div
+        v-if="wkpRingEntries.length > 0"
+        ref="wkpViewportRef"
+        class="wkp-carousel-viewport relative w-full overflow-hidden pt-2 pb-8"
+        :class="isWkpDragging ? 'cursor-grabbing' : 'cursor-grab'"
+        @mouseenter="onWkpMouseEnter"
+        @mouseleave="onWkpMouseLeave"
+        @wheel="onWkpWheel"
+        @pointerdown="onWkpPointerDown"
+        @pointermove="onWkpPointerMove"
+        @pointerup="finishWkpPointerDrag"
+        @pointercancel="finishWkpPointerDrag"
+        @dragstart.prevent
+        @click.capture="onWkpClickCapture"
+      >
+        <div
+          ref="wkpTrackRef"
+          class="wkp-carousel-track flex flex-nowrap gap-4 sm:gap-6 w-max"
+          :class="{ 'is-animating': wkpAnimateTransform }"
+          :style="{ transform: `translate3d(${wkpTranslateX.toFixed(2)}px, 0, 0)` }"
+          @transitionend="onWkpTrackTransitionEnd"
+        >
+          <article
+            v-for="entry in wkpRingEntries"
+            :key="entry.key"
+            :aria-hidden="entry.isClone ? 'true' : undefined"
+            class="w-[calc(100vw-3rem)] max-w-[336px] sm:w-[348px] shrink-0 select-none"
+          >
+            <Link
+              :href="'/wkp/' + entry.wkp.slug"
+              :tabindex="entry.isClone ? -1 : undefined"
+              draggable="false"
+              class="h-full rounded-[28px] bg-white border border-[#EAF0E3]/90 px-1.5 pt-1.5 pb-3.5 shadow-[0_8px_28px_rgba(20,38,8,0.045),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_18px_42px_rgba(130,184,46,0.14)] hover:border-[#D4E8B8] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group"
+            >
+              <div>
+                <div class="relative h-[218px] sm:h-[232px] rounded-[22px] overflow-hidden bg-[#F4FCE3] shadow-[0_8px_20px_-4px_rgba(20,38,8,0.12),0_2px_6px_-1px_rgba(20,38,8,0.05)] group-hover:shadow-[0_14px_28px_-4px_rgba(20,38,8,0.16),0_4px_10px_-2px_rgba(20,38,8,0.07)] transition-shadow duration-300">
+                  <img
+                    v-if="entry.wkp.image_url"
+                    :src="entry.wkp.image_url"
+                    :alt="entry.wkp.name"
+                    class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    loading="eager"
+                    decoding="async"
+                    draggable="false"
+                  />
+                  <div
+                    v-else
+                    class="w-full h-full bg-gradient-to-br from-[#EFFAD2] via-[#F6FCEB] to-[#E4F4C4]"
+                    aria-hidden="true"
+                  ></div>
+
+                  <!-- Subtle bottom vignette for photographic depth -->
+                  <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0D1A0E]/20 via-transparent to-transparent pointer-events-none"></div>
+
+                  <div class="absolute top-3 inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
+                    <span class="px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-md text-[10.5px] font-semibold text-[#111C10] shadow-xs truncate max-w-[54%]">
+                      {{ entry.wkp.province || 'Indonesia' }}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-md text-[10.5px] font-semibold text-[#111C10] shadow-xs shrink-0">
+                      <span class="w-1.5 h-1.5 rounded-full" :class="getWkpStatusDotClass(entry.wkp.development_status)"></span>
+                      {{ getWkpDevStatusLabel(entry.wkp.development_status) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="px-3 pt-3.5">
+                  <h3
+                    class="font-display text-[19px] font-semibold text-[#111C10] group-hover:text-[#4D7C0F] tracking-tight leading-snug line-clamp-1 transition-colors"
+                    :title="entry.wkp.name"
+                  >
+                    {{ formatWkpCardTitle(entry.wkp as unknown as Record<string, unknown>) }}
+                  </h3>
+                  <p
+                    class="text-xs text-[#5A6B58] mt-1 line-clamp-1"
+                    :title="formatWkpCardSubtitle(entry.wkp as unknown as Record<string, unknown>)"
+                  >
+                    {{ formatWkpCardSubtitle(entry.wkp as unknown as Record<string, unknown>) }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="mx-3 pt-3 mt-3 border-t border-[#EFF3EA] flex items-center justify-between gap-3">
+                <span
+                  class="text-[11px] font-medium text-[#5A6B58] truncate"
+                  :title="entry.wkp.developer?.name || entry.wkp.operator?.name || 'Ditjen EBTKE Kementerian ESDM'"
+                >
+                  {{ entry.wkp.developer?.name || entry.wkp.operator?.name || 'Ditjen EBTKE Kementerian ESDM' }}
+                </span>
+                <span class="w-8 h-8 rounded-full bg-[#F4FCE3] group-hover:bg-[#C9F330] text-[#4D7C0F] group-hover:text-[#142608] flex items-center justify-center shrink-0 transition-colors">
+                  <svg class="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </div>
+            </Link>
+          </article>
+        </div>
+      </div>
+
+      <div v-else class="px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto">
+          <GNEmptyState
+            title="Data Wilayah Kerja Panas Bumi Sedang Diverifikasi"
+            description="Data wilayah kerja panas bumi sedang dalam pembaruan berkala."
+            actionText="Jelajahi Direktori WKP"
+            actionHref="/wkp"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 5: GEOTHERMAL PODCAST (Minimalist Clean Studio Showcase Matching Reference)
+         ======================================================================= -->
+    <section id="geothermal-podcast" class="pt-4 sm:pt-8 pb-10 sm:pb-12 bg-[#F9FBF6] px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto">
+        <!-- Section Header + Top Action Button to Dedicated Podcast Page -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8 sm:mb-10">
+          <div class="space-y-2">
+            <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
+              Geothermal <span class="text-[#5C9A11]">Podcast.</span>
+            </h2>
+          </div>
+
+          <Link
+            href="/podcast"
+            class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] font-semibold text-xs sm:text-sm transition-all duration-200 hover:-translate-y-0.5 self-start sm:self-auto shrink-0"
+          >
+            <span>Buka Halaman Podcast</span>
+            <span class="font-bold text-xs">&rarr;</span>
+          </Link>
+        </div>
+
+        <!-- Single Clean Full-Width Studio Frame Matching Reference (Top-Left Pill, Center Play, Top-Right Brand) -->
+        <Link
+          href="/podcast"
+          class="group block relative rounded-[28px] sm:rounded-[32px] overflow-hidden bg-[#111613] aspect-[16/10] sm:aspect-[16/8.2] shadow-[0_14px_38px_rgba(20,38,8,0.08)]"
+          aria-label="Masuk ke halaman Geothermal Podcast"
+        >
+          <img
+            src="/images/geothermal-podcast-studio.jpg"
+            alt="Geothermal Podcast Studio — GEONUSA Institute"
+            class="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+          />
+
+          <!-- Top-Left Pill Badge (Matched Reference Pill, Branded GEONUSA) -->
+          <span class="absolute top-4 left-4 sm:top-6 sm:left-6 z-10 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#C9F330] group-hover:bg-[#BAE622] text-[#142608] text-xs font-semibold tracking-tight transition-colors duration-200">
+            <span class="w-4 h-4 rounded-full bg-[#142608] text-[#C9F330] flex items-center justify-center shrink-0">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 3.5v17L20.5 12 6 3.5z" />
+              </svg>
+            </span>
+            <span>Start Listening</span>
+          </span>
+
+          <!-- Top-Right Subtle Studio Brand Mark -->
+          <span class="absolute top-5 right-5 sm:top-6 sm:right-6 z-10 text-xs sm:text-sm font-medium text-white/90 tracking-tight">
+            GEONUSA Studio&reg;
+          </span>
+
+          <!-- Center Iconic Play Circle -->
+          <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+            <span class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white text-[#142608] flex items-center justify-center shadow-[0_12px_30px_rgba(0,0,0,0.28)] transition-transform duration-300 ease-out group-hover:scale-110">
+              <svg class="w-8 h-8 sm:w-9 sm:h-9 block" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M5.5 3.25v17.5L20 12 5.5 3.25z" />
+              </svg>
+            </span>
+          </div>
+        </Link>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 6: GEOTHERMAL INDUSTRY (Ekosistem Pengembangan Panas Bumi)
+         ======================================================================= -->
+    <section class="pt-6 sm:pt-10 pb-10 sm:pb-12 bg-[#F9FBF6] px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end mb-8">
+          <div class="lg:col-span-8 space-y-2.5">
+            <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
+              Mengenal Ekosistem Pengembangan
+              <span class="text-[#5C9A11]">Panas Bumi Indonesia.</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-[#5A6B58] leading-relaxed max-w-2xl">
+              Profil badan usaha dan operator yang mengelola wilayah kerja serta mengoperasikan pembangkit panas bumi di Indonesia.
+            </p>
+          </div>
+
+          <div class="lg:col-span-4 flex lg:justify-end">
+            <Link
+              href="/organizations"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#F4FCE3] text-[#111C10] text-xs sm:text-sm font-semibold shadow-[0_4px_14px_rgba(20,38,8,0.05)] transition-all duration-200 shrink-0"
+            >
+              <span>Jelajahi Ekosistem Industri</span>
+              <span class="text-[#5C9A11]">&rarr;</span>
+            </Link>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <Link
+            v-for="player in industryPlayers"
+            :key="player.name"
+            href="/organizations"
+            class="p-6 sm:p-7 rounded-[26px] bg-white shadow-[0_6px_24px_rgba(20,38,8,0.035),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_14px_36px_rgba(130,184,46,0.12)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-3 mb-3.5">
+                <span class="px-2.5 py-1 rounded-full bg-[#F4FCE3] text-[#4D7C0F] font-semibold text-[11px]">
+                  {{ player.category }}
+                </span>
+                <span class="text-[11px] font-medium text-[#8A998E]">
+                  {{ player.roleTag }}
+                </span>
+              </div>
+              <h3 class="text-sm sm:text-[15px] font-bold text-[#111C10] group-hover:text-[#4D7C0F] transition-colors">
+                {{ player.name }}
+              </h3>
+              <p class="text-xs text-[#5A6B58] mt-2 leading-relaxed">
+                {{ player.description }}
+              </p>
+            </div>
+            <div class="mt-4 pt-3.5 border-t border-[#EFF3EA] flex items-center justify-between text-xs">
+              <span class="text-[#5A6B58] truncate pr-2">{{ player.highlight }}</span>
+              <span class="w-7 h-7 rounded-full bg-[#F4FCE3] group-hover:bg-[#C9F330] text-[#4D7C0F] group-hover:text-[#142608] flex items-center justify-center shrink-0 transition-colors">
+                <span class="text-xs font-bold transition-transform group-hover:translate-x-0.5">&rarr;</span>
+              </span>
+            </div>
+          </Link>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 7: CLOSING SECTION (Potensi Indonesia Layak Dikenal Lebih Dekat)
+         ======================================================================= -->
+    <section class="pt-6 sm:pt-10 pb-14 sm:pb-20 bg-[#F9FBF6] px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto">
+        <div class="rounded-[32px] bg-gradient-to-br from-[#F4FCE3] via-[#FAFDF4] to-white p-8 sm:p-12 lg:p-14 relative overflow-hidden shadow-[0_12px_40px_rgba(130,184,46,0.10)]">
+          <!-- Subtle Botanical Topographic Contour Accent -->
+          <svg
+            class="absolute right-0 top-0 h-full w-80 text-[#82B82E]/[0.14] pointer-events-none hidden md:block"
+            viewBox="0 0 320 320"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle cx="280" cy="160" r="90" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="280" cy="160" r="140" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="280" cy="160" r="190" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="280" cy="160" r="240" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8 relative z-10">
+            <div class="max-w-2xl">
+              <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
+                Potensi Indonesia Layak
+                <span class="text-[#5C9A11]">Dikenal Lebih Dekat.</span>
+              </h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3.5 shrink-0">
+              <Link
+                href="/atlas"
+                class="inline-flex items-center gap-2.5 px-5 py-3 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] font-semibold text-xs sm:text-sm shadow-[0_6px_18px_rgba(163,217,34,0.3)] transition-all duration-200 hover:-translate-y-0.5"
+              >
+                <svg class="w-4 h-4 text-[#142608]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                  <line x1="8" y1="2" x2="8" y2="18"></line>
+                  <line x1="16" y1="6" x2="16" y2="22"></line>
+                </svg>
+                <span>Buka Geothermal Atlas</span>
+                <span class="font-bold text-xs">&rarr;</span>
+              </Link>
+
+              <Link
+                href="/wkp"
+                class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white hover:bg-[#F4FCE3] text-[#111C10] font-semibold text-xs sm:text-sm shadow-[0_4px_14px_rgba(20,38,8,0.06)] transition-all duration-200"
+              >
+                <span>Jelajahi WKP Explorer</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 8: SPATIAL PLTP EXPLORATION STAGE (Motion Section)
          Single-world 3D PLTP camera scrollytelling + direct interactive play
-         Positioned right above About GEONUSA
+         Positioned at the very bottom above Footer
          ======================================================================= -->
     <div
       ref="heroContainerRef"
@@ -2219,7 +3266,7 @@ onUnmounted(() => {
     >
       <section
         ref="heroStageRef"
-        class="sticky top-0 h-[100dvh] w-full overflow-hidden bg-gradient-to-b from-[#F1F7F3] via-[#FAFDFB] via-48% to-white text-[#16221D] select-none touch-pan-y"
+        class="sticky top-0 h-[100dvh] w-full overflow-hidden bg-gradient-to-b from-[#F9FBF6] via-[#F7FAF4] via-70% to-white text-[#16221D] select-none touch-pan-y"
         :class="isDraggingPltp ? 'cursor-grabbing' : 'cursor-grab'"
         @pointerdown="onStagePointerDown"
         @pointermove="onStagePointerMove"
@@ -2634,762 +3681,23 @@ onUnmounted(() => {
         </div>
       </section>
     </div>
-    <!-- =======================================================================
-         SECTION 2B: TENTANG GEONUSA (Pure White Canvas · Borderless Floating Portrait Cards)
-         ======================================================================= -->
-    <section id="tentang-geonusa" class="relative py-20 sm:py-24 lg:py-28 bg-white px-4 sm:px-6 lg:px-8 overflow-hidden">
-      <div class="relative z-10 max-w-7xl mx-auto">
-        <!-- Header Row: Geonusa Institute Intro + Editorial Link -->
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12">
-          <div class="flex-1 min-w-0 space-y-3.5">
-            <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16] lg:whitespace-nowrap">
-              Geothermal Energy Nusantara
-              <span class="text-[#5C9A11]">Institute</span>
-            </h2>
-
-            <p class="text-sm sm:text-[15px] text-[#5A6B58] leading-[1.7] max-w-2xl">
-              <strong class="font-semibold text-[#111C10]">Geonusa Institute</strong> adalah organisasi independen penggerak ekosistem panas bumi Indonesia melalui pendidikan, pengelolaan pengetahuan, dan advokasi kebijakan&mdash;memperkuat kedaulatan energi bersih yang bermanfaat bagi negara dan masyarakat melalui kolaborasi multipihak.
-            </p>
-          </div>
-
-          <Link
-            href="/about"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] text-xs sm:text-sm font-semibold shadow-[0_6px_18px_rgba(163,217,34,0.28)] transition-all duration-200 hover:-translate-y-0.5 self-start lg:self-end shrink-0 group"
-          >
-            <span>Kenali GEONUSA</span>
-            <span class="transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
-          </Link>
-        </div>
-
-        <!-- 4 Full-Bleed Portrait Pillar Cards (Pure white canvas · zero borders · hover lifts title smoothly) -->
-        <div
-          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch"
-          @mouseleave="hoveredGeonusaCardIdx = null"
-        >
-          <button
-            v-for="(card, idx) in geonusaCards"
-            :key="card.title"
-            type="button"
-            :aria-expanded="displayGeonusaCardIdx === idx"
-            class="group relative overflow-hidden rounded-[28px] bg-[#142608] min-h-[380px] sm:min-h-[410px] lg:h-[430px] p-6 flex flex-col justify-end text-left transition-all duration-500 ease-out cursor-pointer"
-            :class="displayGeonusaCardIdx === idx
-              ? 'shadow-[0_22px_52px_rgba(20,38,8,0.18),0_4px_14px_rgba(20,38,8,0.06)]'
-              : 'shadow-[0_12px_34px_rgba(20,38,8,0.10),0_2px_8px_rgba(20,38,8,0.04)] hover:shadow-[0_20px_46px_rgba(20,38,8,0.15)]'"
-            @mouseenter="hoveredGeonusaCardIdx = idx"
-            @focus="activeGeonusaCardIdx = idx"
-            @click="activeGeonusaCardIdx = idx"
-          >
-            <!-- Full-Card 3:4 Portrait Photograph -->
-            <img
-              :src="card.image"
-              :alt="card.title"
-              class="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-            />
-
-            <!-- Resting Bottom Scrim (desktop collapsed cards preserve maximum photo clarity) -->
-            <div
-              class="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0A1408]/88 via-[#0A1408]/45 to-transparent transition-opacity duration-500"
-              :class="displayGeonusaCardIdx === idx ? 'opacity-0' : 'opacity-0 lg:opacity-100'"
-            ></div>
-
-            <!-- Expanded Bottom Scrim (smoothly deepens behind lifted title + explanation) -->
-            <div
-              class="pointer-events-none absolute inset-x-0 bottom-0 h-[85%] bg-gradient-to-t from-[#0A1408]/95 via-[#0A1408]/76 to-transparent transition-opacity duration-500"
-              :class="displayGeonusaCardIdx === idx ? 'opacity-100' : 'opacity-100 lg:opacity-0'"
-            ></div>
-
-            <!-- Bottom Content: Title lifts upward cleanly when explanation expands -->
-            <div class="relative z-10 w-full mt-auto pt-6">
-              <h3 class="font-display text-[20px] sm:text-[21px] font-medium text-white tracking-tight leading-[1.2] drop-shadow-[0_1px_6px_rgba(0,0,0,0.28)]">
-                {{ card.title }}
-              </h3>
-
-              <div
-                class="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                :class="displayGeonusaCardIdx === idx
-                  ? 'grid-rows-[1fr]'
-                  : 'grid-rows-[1fr] lg:grid-rows-[0fr]'"
-              >
-                <div class="overflow-hidden">
-                  <div class="my-3 h-px w-full bg-white/25"></div>
-                  <p
-                    class="text-[13.5px] leading-[1.6] text-white/90 transition-opacity duration-200"
-                    :class="displayGeonusaCardIdx === idx ? 'opacity-100' : 'opacity-100 lg:opacity-0'"
-                  >
-                    {{ card.desc }}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================================
-         SECTION 3: GEOTHERMAL ATLAS & NATIONAL GEOTHERMAL OVERVIEW (Merged)
-         ======================================================================= -->
-    <section id="peta-persebaran" class="py-16 sm:py-20 bg-white px-4 sm:px-6 lg:px-8">
-      <div class="max-w-7xl mx-auto">
-        <!-- Editorial Header + CTA -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end mb-7">
-          <div class="lg:col-span-8 space-y-2.5">
-            <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
-              Menjelajahi Potensi Panas Bumi
-              <span class="text-[#5C9A11]">dalam Satu Peta.</span>
-            </h2>
-            <p class="text-xs sm:text-sm text-[#5A6B58] leading-relaxed max-w-2xl">
-              Platform peta interaktif untuk menelusuri persebaran potensi, wilayah kerja, lapangan panas bumi, dan pembangkit listrik di seluruh kepulauan Indonesia.
-            </p>
-          </div>
-
-          <div class="lg:col-span-4 flex lg:justify-end">
-            <Link
-              href="/atlas"
-              class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] text-xs sm:text-sm font-semibold shadow-[0_6px_18px_rgba(163,217,34,0.28)] transition-all duration-200 hover:-translate-y-0.5 group shrink-0"
-            >
-              <svg class="w-4 h-4 text-[#142608] transition-transform group-hover:scale-110 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
-                <line x1="8" y1="2" x2="8" y2="18"></line>
-                <line x1="16" y1="6" x2="16" y2="22"></line>
-              </svg>
-              <span>Buka Geothermal Atlas</span>
-              <span class="text-xs transition-transform group-hover:translate-x-0.5 font-bold">&rarr;</span>
-            </Link>
-          </div>
-        </div>
-
-        <!-- Integrated 4 National Key Metrics Above Atlas -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <!-- Metric 1: 23,96 GW -->
-          <div class="group relative overflow-hidden p-6 rounded-[24px] bg-white shadow-[0_6px_26px_rgba(20,38,8,0.04),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_14px_34px_rgba(130,184,46,0.12)] hover:-translate-y-0.5 transition-all duration-300">
-            <div class="relative z-10 pr-8">
-              <div class="flex items-baseline gap-1.5">
-                <span class="font-display text-2xl sm:text-[30px] font-semibold text-[#111C10] tracking-tight tabular-nums">23,96</span>
-                <span class="text-sm font-semibold text-[#5C9A11]">GW</span>
-              </div>
-              <p class="mt-2 text-xs text-[#5A6B58] leading-snug max-w-[185px]">
-                Potensi panas bumi nasional terpetakan.
-              </p>
-            </div>
-            <svg
-              class="pointer-events-none absolute -bottom-4 -right-3.5 w-24 h-24 text-[#82B82E]/14 group-hover:text-[#5C9A11]/20 group-hover:scale-105 transition-all duration-500"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-
-          <!-- Metric 2: Installed MW -->
-          <div class="group relative overflow-hidden p-6 rounded-[24px] bg-white shadow-[0_6px_26px_rgba(20,38,8,0.04),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_14px_34px_rgba(130,184,46,0.12)] hover:-translate-y-0.5 transition-all duration-300">
-            <div class="relative z-10 pr-8">
-              <div class="flex items-baseline gap-1.5">
-                <span class="font-display text-2xl sm:text-[30px] font-semibold text-[#111C10] tracking-tight tabular-nums">{{ formattedInstalledMw }}</span>
-                <span class="text-sm font-semibold text-[#5C9A11]">MW</span>
-              </div>
-              <p class="mt-2 text-xs text-[#5A6B58] leading-snug max-w-[185px]">
-                Kapasitas terpasang pembangkit beroperasi.
-              </p>
-            </div>
-            <svg
-              class="pointer-events-none absolute -bottom-4 -right-3.5 w-24 h-24 text-[#82B82E]/14 group-hover:text-[#5C9A11]/20 group-hover:scale-105 transition-all duration-500"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-          </div>
-
-          <!-- Metric 3: 61 WKP -->
-          <div class="group relative overflow-hidden p-6 rounded-[24px] bg-white shadow-[0_6px_26px_rgba(20,38,8,0.04),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_14px_34px_rgba(130,184,46,0.12)] hover:-translate-y-0.5 transition-all duration-300">
-            <div class="relative z-10 pr-8">
-              <div class="flex items-baseline gap-1.5">
-                <span class="font-display text-2xl sm:text-[30px] font-semibold text-[#111C10] tracking-tight tabular-nums">{{ stats.total_wkp || 61 }}</span>
-                <span class="text-sm font-semibold text-[#5C9A11]">WKP</span>
-              </div>
-              <p class="mt-2 text-xs text-[#5A6B58] leading-snug max-w-[185px]">
-                Wilayah kerja panas bumi terdata.
-              </p>
-            </div>
-            <svg
-              class="pointer-events-none absolute -bottom-4 -right-3.5 w-24 h-24 text-[#82B82E]/14 group-hover:text-[#5C9A11]/20 group-hover:scale-105 transition-all duration-500"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-            </svg>
-          </div>
-
-          <!-- Metric 4: 18 PLTP -->
-          <div class="group relative overflow-hidden p-6 rounded-[24px] bg-white shadow-[0_6px_26px_rgba(20,38,8,0.04),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_14px_34px_rgba(130,184,46,0.12)] hover:-translate-y-0.5 transition-all duration-300">
-            <div class="relative z-10 pr-8">
-              <div class="flex items-baseline gap-1.5">
-                <span class="font-display text-2xl sm:text-[30px] font-semibold text-[#111C10] tracking-tight tabular-nums">{{ stats.total_power_plants || 18 }}</span>
-                <span class="text-sm font-semibold text-[#5C9A11]">PLTP</span>
-              </div>
-              <p class="mt-2 text-xs text-[#5A6B58] leading-snug max-w-[185px]">
-                Fasilitas pembangkit aktif tercatat.
-              </p>
-            </div>
-            <svg
-              class="pointer-events-none absolute -bottom-4 -right-3.5 w-24 h-24 text-[#82B82E]/14 group-hover:text-[#5C9A11]/20 group-hover:scale-105 transition-all duration-500"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-            </svg>
-          </div>
-        </div>
-
-        <!-- Island Quick Filter + Dynamic Summary -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 select-none">
-          <div class="inline-flex items-center p-1 bg-[#F3F6EE] rounded-full max-w-full overflow-x-auto no-scrollbar">
-            <button
-              v-for="group in HOME_ISLAND_GROUPS"
-              :key="group.key"
-              type="button"
-              @click="filterRegion(group.key)"
-              class="px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer shrink-0 whitespace-nowrap"
-              :class="selectedRegion === group.key ? 'bg-white text-[#111C10] shadow-[0_2px_8px_rgba(20,38,8,0.07)] font-bold' : 'text-[#5A6B58] hover:text-[#111C10]'"
-            >
-              {{ group.label }}
-            </button>
-          </div>
-
-          <div class="hidden sm:flex items-center gap-2 text-xs text-[#5A6B58] font-medium">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#82B82E]"></span>
-            <span class="font-bold text-[#111C10]">{{ regionSummary.count }} PLTP Utama</span>
-            <span class="text-[#C8D4C2]">&middot;</span>
-            <span class="font-bold text-[#5C9A11]">{{ regionSummary.mw }} MW</span>
-            <span v-if="regionSummary.wkpCount > 0" class="text-[#C8D4C2]">&middot;</span>
-            <span v-if="regionSummary.wkpCount > 0" class="text-[#5A6B58]">{{ regionSummary.wkpCount }} WKP</span>
-          </div>
-        </div>
-
-        <!-- Interactive MapLibre WebGIS Container -->
-        <div class="relative w-full h-[500px] sm:h-[540px] lg:h-[580px] rounded-[28px] overflow-hidden shadow-[0_14px_38px_rgba(20,38,8,0.07)] bg-[#d4e9ec]">
-          <div ref="homeMapContainer" class="absolute inset-0 w-full h-full"></div>
-
-          <!-- Top-Left: Live Status + Instant Layer Toggles (Jaringan Listrik, Polygon WKP, Geologi) -->
-          <div class="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-2 max-w-[calc(100%-9rem)] pointer-events-none">
-            <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/94 backdrop-blur-md text-[#111C10] text-xs shadow-[0_4px_14px_rgba(20,38,8,0.08)] pointer-events-auto">
-              <span class="w-2 h-2 rounded-full bg-[#82B82E] animate-pulse"></span>
-              <span class="font-semibold">Geothermal Atlas Interaktif</span>
-            </div>
-
-            <button
-              type="button"
-              @click="toggleHomePowerGrid"
-              class="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md shadow-[0_4px_14px_rgba(20,38,8,0.08)] transition-all cursor-pointer"
-              :class="homeLayers.powerGrid
-                ? 'bg-[#C9F330] text-[#142608] font-bold'
-                : 'bg-white/94 text-[#111C10] hover:bg-[#F4FCE3]'"
-              title="Tampilkan / Sembunyikan Jaringan Listrik Nasional (Transmisi & Gardu Induk)"
-            >
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-              <span>Jaringan Listrik</span>
-              <span
-                class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold"
-                :class="homeLayers.powerGrid ? 'bg-[#142608]/12 text-[#142608]' : 'bg-[#EEF5E4] text-[#4A6B22]'"
-              >
-                {{ powerGridLoading ? '...' : homeLayers.powerGrid ? 'ON' : 'OFF' }}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              @click="toggleHomeWkpPolygons"
-              class="pointer-events-auto hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md shadow-[0_4px_14px_rgba(20,38,8,0.08)] transition-all cursor-pointer"
-              :class="homeLayers.wkpPolygons
-                ? 'bg-[#C9F330] text-[#142608] font-bold'
-                : 'bg-white/94 text-[#5A6B58] hover:text-[#111C10] hover:bg-[#F4FCE3]'"
-            >
-              <span class="w-2 h-2 rounded-xs bg-[#82B82E]"></span>
-              <span>Polygon WKP</span>
-            </button>
-
-            <button
-              type="button"
-              @click="toggleHomeGeology"
-              class="pointer-events-auto hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md shadow-[0_4px_14px_rgba(20,38,8,0.08)] transition-all cursor-pointer"
-              :class="homeLayers.geology
-                ? 'bg-white/94 text-[#111C10]'
-                : 'bg-white/75 text-[#8A998E] hover:text-[#111C10]'"
-            >
-              <span class="w-3 h-0 border-t-2 border-dashed border-[#ef4444]"></span>
-              <span>Geologi</span>
-            </button>
-          </div>
-
-          <!-- Top-Right: Basemap Switcher -->
-          <div class="absolute top-4 right-14 z-10 flex items-center gap-2">
-            <div class="inline-flex p-1 bg-white/94 backdrop-blur-md rounded-full text-xs shadow-[0_4px_14px_rgba(20,38,8,0.08)]">
-              <button
-                type="button"
-                @click="switchHomeBasemap('atlas')"
-                :class="[
-                  'px-3 py-1 rounded-full transition-all text-xs cursor-pointer',
-                  currentBasemap === 'atlas'
-                    ? 'bg-[#C9F330] text-[#142608] font-semibold shadow-2xs'
-                    : 'text-[#5A6B58] hover:text-[#111C10]',
-                ]"
-              >
-                Atlas RI
-              </button>
-              <button
-                type="button"
-                @click="switchHomeBasemap('topo')"
-                :class="[
-                  'px-3 py-1 rounded-full transition-all text-xs cursor-pointer',
-                  currentBasemap === 'topo'
-                    ? 'bg-[#C9F330] text-[#142608] font-semibold shadow-2xs'
-                    : 'text-[#5A6B58] hover:text-[#111C10]',
-                ]"
-              >
-                Topografi
-              </button>
-              <button
-                type="button"
-                @click="switchHomeBasemap('satellite')"
-                :class="[
-                  'px-3 py-1 rounded-full transition-all text-xs cursor-pointer',
-                  currentBasemap === 'satellite'
-                    ? 'bg-[#C9F330] text-[#142608] font-semibold shadow-2xs'
-                    : 'text-[#5A6B58] hover:text-[#111C10]',
-                ]"
-              >
-                Satelit
-              </button>
-              <button
-                type="button"
-                @click="switchHomeBasemap('dark')"
-                :class="[
-                  'hidden sm:inline-flex px-3 py-1 rounded-full transition-all text-xs cursor-pointer',
-                  currentBasemap === 'dark'
-                    ? 'bg-[#C9F330] text-[#142608] font-semibold shadow-2xs'
-                    : 'text-[#5A6B58] hover:text-[#111C10]',
-                ]"
-              >
-                Dark
-              </button>
-            </div>
-          </div>
-
-          <!-- Bottom-Left: Minimalist Atlas & Grid Legend Indicator -->
-          <div class="absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3.5 py-2 rounded-2xl bg-white/94 backdrop-blur-md text-[#5A6B58] text-xs shadow-[0_4px_14px_rgba(20,38,8,0.08)] select-none max-w-[calc(100%-2rem)]">
-            <span class="inline-flex items-center gap-1.5 font-semibold text-[#111C10]">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] ring-2 ring-[#C9F330]"></span>
-              Pin PLTP ({{ stats.total_power_plants || 17 }})
-            </span>
-            <span class="text-[#C8D4C2]">&middot;</span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-[#74c476] border border-white shadow-2xs"></span>
-              WKP ({{ stats.total_wkp || 61 }})
-            </span>
-
-            <template v-if="homeLayers.powerGrid">
-              <span class="text-[#C8D4C2] hidden sm:inline">&middot;</span>
-              <span class="inline-flex items-center gap-2 text-[11px] font-medium text-[#111C10]">
-                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-[#d62728]"></span>500 kV</span>
-                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-[#9467bd]"></span>275 kV</span>
-                <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-[#1f77b4]"></span>150 kV</span>
-                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 bg-[#1f77b4] border border-[#222]"></span>GI</span>
-              </span>
-            </template>
-            <template v-else>
-              <span class="text-[#C8D4C2] hidden sm:inline">&middot;</span>
-              <span class="text-[#5A6B58] hidden sm:inline">Klik pin PLTP atau WKP untuk detail</span>
-            </template>
-          </div>
-
-          <!-- Bottom-Right: Quick Nusantara Reset when zoomed/filtered -->
-          <button
-            v-if="selectedRegion !== 'all'"
-            type="button"
-            @click="filterRegion('all')"
-            class="absolute bottom-4 right-4 z-10 px-3.5 py-1.5 rounded-full bg-white/94 backdrop-blur-md text-xs font-semibold text-[#111C10] hover:bg-[#C9F330] shadow-[0_4px_14px_rgba(20,38,8,0.10)] transition-colors cursor-pointer"
-          >
-            Reset Nusantara
-          </button>
-        </div>
-
-        <!-- Dataset Provenance Footnote -->
-        <p class="mt-4 text-xs text-[#8A998E] italic flex items-center gap-2">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#82B82E]/70 shrink-0"></span>
-          <span>Data ditampilkan berdasarkan sumber dan periode pembaruan yang dicantumkan pada masing-masing dataset.</span>
-        </p>
-      </div>
-    </section>
-
-    <!-- =======================================================================
-         SECTION 4: WKP EXPLORER (Clean Pure-White Light Card Carousel)
-         ======================================================================= -->
-    <section id="wkp-explorer" class="py-16 sm:py-20 bg-[#F9FBF6] overflow-hidden">
-      <!-- Clean Editorial Header + Controls (Aligned to max-w-7xl) -->
-      <div class="px-4 sm:px-6 lg:px-8">
-        <div class="max-w-7xl mx-auto">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end mb-8">
-            <div class="lg:col-span-8 space-y-2.5">
-              <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
-                Mengenal Wilayah Kerja
-                <span class="text-[#5C9A11]">Panas Bumi Indonesia.</span>
-              </h2>
-
-              <p class="text-xs sm:text-sm text-[#5A6B58] leading-relaxed max-w-2xl">
-                Direktori wilayah kerja panas bumi Indonesia untuk menelusuri lokasi, estimasi potensi, tahapan pengembangan, dan badan usaha pengelolanya.
-              </p>
-            </div>
-
-            <div class="lg:col-span-4 flex flex-wrap items-center lg:justify-end gap-3">
-              <button
-                type="button"
-                @click="toggleWkpAutoScroll"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-medium transition-all cursor-pointer bg-white shadow-[0_4px_14px_rgba(20,38,8,0.04)] shrink-0"
-                :class="
-                  isWkpCarouselPaused
-                    ? 'text-[#5A6B58] hover:text-[#111C10]'
-                    : 'text-[#4D7C0F] bg-[#F4FCE3]'
-                "
-                :title="isWkpCarouselPaused ? 'Klik untuk aktifkan auto-scroll' : 'Klik untuk jeda auto-scroll'"
-              >
-                <span
-                  class="w-1.5 h-1.5 rounded-full"
-                  :class="isWkpCarouselPaused ? 'bg-[#9CA899]' : 'bg-[#82B82E] animate-pulse'"
-                ></span>
-                <span>{{ isWkpCarouselPaused ? 'Gulir Dijeda' : 'Gulir Otomatis' }}</span>
-              </button>
-
-              <Link
-                href="/wkp"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] text-xs sm:text-sm font-semibold shadow-[0_6px_18px_rgba(163,217,34,0.28)] transition-all duration-200 hover:-translate-y-0.5 shrink-0"
-              >
-                <span>Jelajahi Direktori WKP</span>
-                <span>&rarr;</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Full-Viewport Edge-to-Edge Single-Row Carousel -->
-      <div v-if="featuredWkps.length > 0" class="relative w-full">
-        <div
-          ref="wkpCarouselRef"
-          class="wkp-carousel-strip w-full flex flex-nowrap gap-5 sm:gap-6 overflow-x-auto no-scrollbar pt-2 pb-8 px-4 sm:px-6 lg:px-8"
-          @mouseenter="isWkpCarouselPaused = true"
-          @mouseleave="isWkpCarouselPaused = false"
-          @touchstart.passive="isWkpCarouselPaused = true"
-          @touchend.passive="isWkpCarouselPaused = false"
-        >
-          <article
-            v-for="(wkp, idx) in loopedWkps"
-            :key="`${wkp.id}-${idx}`"
-            :aria-hidden="idx >= featuredWkps.length ? 'true' : undefined"
-            class="w-[300px] sm:w-[344px] shrink-0 select-none"
-          >
-            <Link
-              :href="'/wkp/' + wkp.slug"
-              :tabindex="idx >= featuredWkps.length ? -1 : undefined"
-              class="h-full rounded-[28px] bg-white px-1.5 pt-1.5 pb-3.5 shadow-[0_8px_28px_rgba(20,38,8,0.045),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_18px_40px_rgba(130,184,46,0.14)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group"
-            >
-              <div>
-                <div class="relative h-[218px] sm:h-[232px] rounded-[22px] overflow-hidden bg-[#F4FCE3] shadow-[0_8px_20px_-4px_rgba(20,38,8,0.14),0_2px_6px_-1px_rgba(20,38,8,0.06)] group-hover:shadow-[0_12px_24px_-4px_rgba(20,38,8,0.18),0_4px_10px_-2px_rgba(20,38,8,0.08)] transition-shadow duration-300">
-                  <img
-                    v-if="wkp.image_url"
-                    :src="wkp.image_url"
-                    :alt="wkp.name"
-                    class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                    :loading="idx < 6 ? 'eager' : 'lazy'"
-                    decoding="async"
-                    draggable="false"
-                  />
-                  <div
-                    v-else
-                    class="w-full h-full bg-gradient-to-br from-[#EFFAD2] via-[#F6FCEB] to-[#E4F4C4]"
-                    aria-hidden="true"
-                  ></div>
-
-                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-md text-[10.5px] font-semibold text-[#111C10] shadow-xs">
-                    {{ wkp.province || 'Indonesia' }}
-                  </span>
-                </div>
-
-                <div class="px-3 pt-3.5">
-                  <h3
-                    class="font-display text-[19px] font-semibold text-[#111C10] group-hover:text-[#4D7C0F] tracking-tight leading-snug line-clamp-1 transition-colors"
-                    :title="wkp.name"
-                  >
-                    {{ formatWkpCardTitle(wkp as unknown as Record<string, unknown>) }}
-                  </h3>
-                  <p
-                    class="text-xs text-[#5A6B58] mt-1 line-clamp-1"
-                    :title="formatWkpCardSubtitle(wkp as unknown as Record<string, unknown>)"
-                  >
-                    {{ formatWkpCardSubtitle(wkp as unknown as Record<string, unknown>) }}
-                  </p>
-                </div>
-              </div>
-
-              <div class="mx-3 pt-3 mt-3 border-t border-[#EFF3EA] flex items-center justify-between gap-3">
-                <span
-                  class="text-[11px] font-medium text-[#5A6B58] truncate"
-                  :title="wkp.developer?.name || wkp.operator?.name || 'Ditjen EBTKE Kementerian ESDM'"
-                >
-                  {{ wkp.developer?.name || wkp.operator?.name || 'Ditjen EBTKE Kementerian ESDM' }}
-                </span>
-                <span class="w-8 h-8 rounded-full bg-[#F4FCE3] group-hover:bg-[#C9F330] text-[#4D7C0F] group-hover:text-[#142608] flex items-center justify-center shrink-0 transition-colors">
-                  <svg class="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </span>
-              </div>
-            </Link>
-          </article>
-        </div>
-      </div>
-
-      <div v-else class="px-4 sm:px-6 lg:px-8">
-        <div class="max-w-7xl mx-auto">
-          <GNEmptyState
-            title="Data Wilayah Kerja Panas Bumi Sedang Diverifikasi"
-            description="Data wilayah kerja panas bumi sedang dalam pembaruan berkala."
-            actionText="Jelajahi Direktori WKP"
-            actionHref="/wkp"
-          />
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================================
-         SECTION 5: KNOWLEDGE & INFORMATION (Memperluas Pengetahuan)
-         ======================================================================= -->
-    <section class="py-16 sm:py-20 bg-white px-4 sm:px-6 lg:px-8">
-      <div class="max-w-7xl mx-auto">
-        <div class="max-w-3xl mb-10 space-y-2.5">
-          <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
-            Memperluas Pengetahuan
-            <span class="text-[#5C9A11]">tentang Panas Bumi.</span>
-          </h2>
-          <p class="text-xs sm:text-sm text-[#5A6B58] leading-relaxed max-w-2xl">
-            Ruang referensi dan pembelajaran terbuka mengenai geosains, data spasial, teknologi pembangkitan, hingga pengelolaan sumber daya panas bumi.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
-          <!-- Pillar 1: Publikasi dan Geosains -->
-          <Link href="/research" class="p-7 sm:p-8 rounded-[28px] bg-[#FAFDF7] hover:bg-white shadow-[0_6px_26px_rgba(20,38,8,0.035),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_14px_36px_rgba(130,184,46,0.12)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
-            <div>
-              <div class="w-12 h-12 rounded-2xl bg-[#F4FCE3] text-[#5C9A11] flex items-center justify-center mb-6">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                </svg>
-              </div>
-              <h3 class="text-lg font-bold text-[#111C10] tracking-tight mb-2.5 group-hover:text-[#4D7C0F] transition-colors">
-                Publikasi dan Geosains
-              </h3>
-              <p class="text-xs sm:text-sm text-[#5A6B58] leading-relaxed mb-6">
-                Referensi geologi, geofisika, geokimia, serta perkembangan riset eksplorasi panas bumi.
-              </p>
-            </div>
-            <div class="pt-4 border-t border-[#EFF3EA] flex items-center justify-between">
-              <span class="text-xs sm:text-[13px] font-semibold text-[#4D7C0F]">Jelajahi Publikasi</span>
-              <span class="w-8 h-8 rounded-full bg-[#F4FCE3] group-hover:bg-[#C9F330] text-[#4D7C0F] group-hover:text-[#142608] flex items-center justify-center transition-colors">
-                <span class="text-xs font-bold transition-transform group-hover:translate-x-0.5">&rarr;</span>
-              </span>
-            </div>
-          </Link>
-
-          <!-- Pillar 2: Data Geospasial -->
-          <Link href="/data" class="p-7 sm:p-8 rounded-[28px] bg-[#FAFDF7] hover:bg-white shadow-[0_6px_26px_rgba(20,38,8,0.035),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_14px_36px_rgba(130,184,46,0.12)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
-            <div>
-              <div class="w-12 h-12 rounded-2xl bg-[#F4FCE3] text-[#5C9A11] flex items-center justify-center mb-6">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
-                </svg>
-              </div>
-              <h3 class="text-lg font-bold text-[#111C10] tracking-tight mb-2.5 group-hover:text-[#4D7C0F] transition-colors">
-                Data Geospasial
-              </h3>
-              <p class="text-xs sm:text-sm text-[#5A6B58] leading-relaxed mb-6">
-                Kumpulan data spasial wilayah kerja, lapangan, pembangkit, dan elemen pendukung panas bumi.
-              </p>
-            </div>
-            <div class="pt-4 border-t border-[#EFF3EA] flex items-center justify-between">
-              <span class="text-xs sm:text-[13px] font-semibold text-[#4D7C0F]">Jelajahi Data</span>
-              <span class="w-8 h-8 rounded-full bg-[#F4FCE3] group-hover:bg-[#C9F330] text-[#4D7C0F] group-hover:text-[#142608] flex items-center justify-center transition-colors">
-                <span class="text-xs font-bold transition-transform group-hover:translate-x-0.5">&rarr;</span>
-              </span>
-            </div>
-          </Link>
-
-          <!-- Pillar 3: Pendidikan dan Literasi -->
-          <Link href="/academy" class="p-7 sm:p-8 rounded-[28px] bg-[#FAFDF7] hover:bg-white shadow-[0_6px_26px_rgba(20,38,8,0.035),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_14px_36px_rgba(130,184,46,0.12)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
-            <div>
-              <div class="w-12 h-12 rounded-2xl bg-[#F4FCE3] text-[#5C9A11] flex items-center justify-center mb-6">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222" />
-                </svg>
-              </div>
-              <h3 class="text-lg font-bold text-[#111C10] tracking-tight mb-2.5 group-hover:text-[#4D7C0F] transition-colors">
-                Pendidikan dan Literasi
-              </h3>
-              <p class="text-xs sm:text-sm text-[#5A6B58] leading-relaxed mb-6">
-                Materi pembelajaran mengenai sistem panas bumi, teknologi pembangkitan, dan perkembangan industrinya.
-              </p>
-            </div>
-            <div class="pt-4 border-t border-[#EFF3EA] flex items-center justify-between">
-              <span class="text-xs sm:text-[13px] font-semibold text-[#4D7C0F]">Pelajari Panas Bumi</span>
-              <span class="w-8 h-8 rounded-full bg-[#F4FCE3] group-hover:bg-[#C9F330] text-[#4D7C0F] group-hover:text-[#142608] flex items-center justify-center transition-colors">
-                <span class="text-xs font-bold transition-transform group-hover:translate-x-0.5">&rarr;</span>
-              </span>
-            </div>
-          </Link>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================================
-         SECTION 6: GEOTHERMAL INDUSTRY (Ekosistem Pengembangan Panas Bumi)
-         ======================================================================= -->
-    <section class="py-16 sm:py-20 bg-[#F9FBF6] px-4 sm:px-6 lg:px-8">
-      <div class="max-w-7xl mx-auto">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end mb-8">
-          <div class="lg:col-span-8 space-y-2.5">
-            <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
-              Mengenal Ekosistem Pengembangan
-              <span class="text-[#5C9A11]">Panas Bumi Indonesia.</span>
-            </h2>
-            <p class="text-xs sm:text-sm text-[#5A6B58] leading-relaxed max-w-2xl">
-              Profil badan usaha dan operator yang mengelola wilayah kerja serta mengoperasikan pembangkit panas bumi di Indonesia.
-            </p>
-          </div>
-
-          <div class="lg:col-span-4 flex lg:justify-end">
-            <Link
-              href="/organizations"
-              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#F4FCE3] text-[#111C10] text-xs sm:text-sm font-semibold shadow-[0_4px_14px_rgba(20,38,8,0.05)] transition-all duration-200 shrink-0"
-            >
-              <span>Jelajahi Ekosistem Industri</span>
-              <span class="text-[#5C9A11]">&rarr;</span>
-            </Link>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <Link
-            v-for="player in industryPlayers"
-            :key="player.name"
-            href="/organizations"
-            class="p-6 sm:p-7 rounded-[26px] bg-white shadow-[0_6px_24px_rgba(20,38,8,0.035),0_1px_3px_rgba(20,38,8,0.02)] hover:shadow-[0_14px_36px_rgba(130,184,46,0.12)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group"
-          >
-            <div>
-              <div class="flex items-center justify-between gap-3 mb-3.5">
-                <span class="px-2.5 py-1 rounded-full bg-[#F4FCE3] text-[#4D7C0F] font-semibold text-[11px]">
-                  {{ player.category }}
-                </span>
-                <span class="text-[11px] font-medium text-[#8A998E]">
-                  {{ player.roleTag }}
-                </span>
-              </div>
-              <h3 class="text-sm sm:text-[15px] font-bold text-[#111C10] group-hover:text-[#4D7C0F] transition-colors">
-                {{ player.name }}
-              </h3>
-              <p class="text-xs text-[#5A6B58] mt-2 leading-relaxed">
-                {{ player.description }}
-              </p>
-            </div>
-            <div class="mt-4 pt-3.5 border-t border-[#EFF3EA] flex items-center justify-between text-xs">
-              <span class="text-[#5A6B58] truncate pr-2">{{ player.highlight }}</span>
-              <span class="w-7 h-7 rounded-full bg-[#F4FCE3] group-hover:bg-[#C9F330] text-[#4D7C0F] group-hover:text-[#142608] flex items-center justify-center shrink-0 transition-colors">
-                <span class="text-xs font-bold transition-transform group-hover:translate-x-0.5">&rarr;</span>
-              </span>
-            </div>
-          </Link>
-        </div>
-      </div>
-    </section>
-
-    <!-- =======================================================================
-         SECTION 7: CLOSING SECTION (Potensi Indonesia Layak Dikenal Lebih Dekat)
-         ======================================================================= -->
-    <section class="py-16 sm:py-20 bg-white px-4 sm:px-6 lg:px-8">
-      <div class="max-w-7xl mx-auto">
-        <div class="rounded-[32px] bg-gradient-to-br from-[#F4FCE3] via-[#FAFDF4] to-white p-8 sm:p-12 lg:p-14 relative overflow-hidden shadow-[0_12px_40px_rgba(130,184,46,0.10)]">
-          <!-- Subtle Botanical Topographic Contour Accent -->
-          <svg
-            class="absolute right-0 top-0 h-full w-80 text-[#82B82E]/[0.14] pointer-events-none hidden md:block"
-            viewBox="0 0 320 320"
-            fill="none"
-            aria-hidden="true"
-          >
-            <circle cx="280" cy="160" r="90" stroke="currentColor" stroke-width="1.5" />
-            <circle cx="280" cy="160" r="140" stroke="currentColor" stroke-width="1.5" />
-            <circle cx="280" cy="160" r="190" stroke="currentColor" stroke-width="1.5" />
-            <circle cx="280" cy="160" r="240" stroke="currentColor" stroke-width="1.5" />
-          </svg>
-
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8 relative z-10">
-            <div class="max-w-2xl space-y-3">
-              <div class="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 max-w-full text-xs">
-                <span class="font-bold text-[#142608]">GEONUSA Institute</span>
-                <span class="hidden sm:inline text-[#C8D4C2]">&middot;</span>
-                <span class="italic font-medium text-[#5C9A11]">Mendekatkan Potensi pada Pemiliknya.</span>
-              </div>
-
-              <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
-                Potensi Indonesia Layak
-                <span class="text-[#5C9A11]">Dikenal Lebih Dekat.</span>
-              </h2>
-
-              <p class="text-xs sm:text-sm text-[#5A6B58] leading-relaxed max-w-xl">
-                Jelajahi peta interaktif dan direktori wilayah kerja untuk mengenal sumber daya panas bumi Nusantara.
-              </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-3.5 shrink-0">
-              <Link
-                href="/atlas"
-                class="inline-flex items-center gap-2.5 px-5 py-3 rounded-full bg-[#C9F330] hover:bg-[#BAE622] text-[#142608] font-semibold text-xs sm:text-sm shadow-[0_6px_18px_rgba(163,217,34,0.3)] transition-all duration-200 hover:-translate-y-0.5"
-              >
-                <svg class="w-4 h-4 text-[#142608]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
-                  <line x1="8" y1="2" x2="8" y2="18"></line>
-                  <line x1="16" y1="6" x2="16" y2="22"></line>
-                </svg>
-                <span>Buka Geothermal Atlas</span>
-                <span class="font-bold text-xs">&rarr;</span>
-              </Link>
-
-              <Link
-                href="/wkp"
-                class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white hover:bg-[#F4FCE3] text-[#111C10] font-semibold text-xs sm:text-sm shadow-[0_4px_14px_rgba(20,38,8,0.06)] transition-all duration-200"
-              >
-                <span>Jelajahi WKP Explorer</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   </PublicLayout>
 </template>
 
 <style scoped>
+/* ========= WKP CAROUSEL: GPU TRANSLATE3D UNIFIED STEP ENGINE ========= */
+.wkp-carousel-viewport {
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
+}
+
+.wkp-carousel-track {
+  will-change: transform;
+}
+
+.wkp-carousel-track.is-animating {
+  transition: transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 /* ========= PLTP MOTION ANIMATION KEYFRAMES ========= */
 

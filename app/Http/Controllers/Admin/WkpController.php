@@ -10,6 +10,7 @@ use App\Models\DataSource;
 use App\Models\Developer;
 use App\Models\Operator;
 use App\Models\Wkp;
+use App\Services\GeothermalMediaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -133,6 +134,7 @@ class WkpController extends Controller
     {
         return Inertia::render('Admin/Wkp/Edit', [
             'wkp' => $wkp->load(['developer', 'operator', 'dataSource']),
+            'wkpMedia' => GeothermalMediaService::resolveForWkp($wkp),
             'developers' => Developer::select('id', 'name')->orderBy('name')->get(),
             'operators' => Operator::select('id', 'name')->orderBy('name')->get(),
             'dataSources' => DataSource::select('id', 'name', 'type')->orderBy('name')->get(),

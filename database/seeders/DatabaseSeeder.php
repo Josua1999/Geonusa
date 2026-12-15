@@ -98,5 +98,8 @@ class DatabaseSeeder extends Seeder
 
         // 8. Synchronize PLTP & WKP coordinates with kelistrikan dataset
         $this->call(SyncPltpPowerGridCoordinatesSeeder::class);
+
+        // 9. Populate verified timeline, spatial layers, reserves & transparency docs
+        $this->call(WkpIntelligenceSeeder::class);
     }
 }

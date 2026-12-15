@@ -71,7 +71,6 @@ watch(search, () => {
                 <th class="py-2.5 px-3">Akses</th>
                 <th class="py-2.5 px-3 text-right">Ukuran</th>
                 <th class="py-2.5 px-3 text-center">Unduhan</th>
-                <th class="py-2.5 px-3 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gn-border">
@@ -96,11 +95,6 @@ watch(search, () => {
                 </td>
                 <td class="py-2.5 px-3 text-right font-mono">{{ ds.file_size_bytes ? `${Math.round(ds.file_size_bytes / 1024)} KB` : '-' }}</td>
                 <td class="py-2.5 px-3 text-center font-mono font-bold">{{ ds.download_count || 0 }}</td>
-                <td class="py-2.5 px-3 text-right">
-                  <Link :href="'/data/' + ds.slug" class="text-2xs font-semibold text-gn-deep-forest hover:underline">
-                    Lihat Publik →
-                  </Link>
-                </td>
               </tr>
             </tbody>
           </table>

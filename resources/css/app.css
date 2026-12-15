@@ -3,9 +3,17 @@
 @config '../../tailwind.config.js';
 
 /* ============================================
-   Typography System — Google Sans Series
-   Google Sans Display (headings), Google Sans Text (UI/body) & DM Mono
+   Typography System — Google Sans Series & Hero Inter
+   Google Sans Display (headings), Google Sans Text (UI/body), DM Mono & Inter (Hero Wordmark)
    ============================================ */
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter/Inter-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 @font-face {
   font-family: 'Google Sans Display';

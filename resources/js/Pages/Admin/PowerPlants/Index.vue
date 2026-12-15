@@ -77,8 +77,22 @@ watch(search, () => {
             <tbody class="divide-y divide-gn-border">
               <tr v-for="plant in powerPlants.data" :key="plant.id" class="hover:bg-gn-soft/20 transition-colors">
                 <td class="py-2.5 px-3">
-                  <span class="font-bold text-gn-text block">{{ plant.name }}</span>
-                  <span class="text-2xs font-mono text-gn-text-secondary">{{ plant.slug }}</span>
+                  <div class="flex items-center gap-3">
+                    <div class="w-14 h-9 rounded-lg overflow-hidden bg-gn-bg border border-gn-border shrink-0 flex items-center justify-center">
+                      <img
+                        v-if="plant.image_url"
+                        :src="plant.image_url"
+                        :alt="plant.name"
+                        class="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                      <span v-else class="text-[9px] text-gn-text-secondary">No Img</span>
+                    </div>
+                    <div>
+                      <span class="font-bold text-gn-text block">{{ plant.name }}</span>
+                      <span class="text-2xs font-mono text-gn-text-secondary">{{ plant.slug }}</span>
+                    </div>
+                  </div>
                 </td>
                 <td class="py-2.5 px-3">
                   <div v-if="plant.wkp" class="font-medium text-gn-text">{{ plant.wkp.name }}</div>
@@ -98,7 +112,10 @@ watch(search, () => {
                     {{ plant.status }}
                   </span>
                 </td>
-                <td class="py-2.5 px-3 text-right">
+                <td class="py-2.5 px-3 text-right space-x-3">
+                  <Link :href="`/admin/media?search=${encodeURIComponent(plant.slug)}`" class="text-2xs font-semibold text-emerald-700 hover:underline">
+                    Ganti Foto
+                  </Link>
                   <Link :href="'/power-plants/' + plant.slug" class="text-2xs font-semibold text-gn-deep-forest hover:underline">
                     Lihat Publik →
                   </Link>

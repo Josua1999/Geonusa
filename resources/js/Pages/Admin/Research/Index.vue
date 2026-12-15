@@ -70,7 +70,6 @@ watch(search, () => {
                 <th class="py-2.5 px-3">Induk WKP</th>
                 <th class="py-2.5 px-3">Tanggal</th>
                 <th class="py-2.5 px-3 text-center">Sitasi</th>
-                <th class="py-2.5 px-3 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gn-border">
@@ -94,11 +93,6 @@ watch(search, () => {
                 </td>
                 <td class="py-2.5 px-3 text-center font-mono font-bold text-gn-deep-forest">
                   {{ pub.citation_count || 0 }}
-                </td>
-                <td class="py-2.5 px-3 text-right">
-                  <Link :href="'/research/' + pub.slug" class="text-2xs font-semibold text-gn-deep-forest hover:underline">
-                    Lihat Publik →
-                  </Link>
                 </td>
               </tr>
             </tbody>

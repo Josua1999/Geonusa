@@ -13,14 +13,18 @@ class Document extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'name', 'slug', 'type', 'description', 'wkp_id', 'file_path',
-        'file_size_bytes', 'mime_type', 'access_level', 'data_source_id',
+        'name', 'slug', 'type', 'category', 'publisher', 'publication_year',
+        'published_date', 'description', 'wkp_id', 'file_path', 'source_url',
+        'file_size_bytes', 'mime_type', 'access_level', 'access_status',
+        'data_source_id', 'verification_status',
     ];
 
     protected function casts(): array
     {
         return [
             'access_level' => AccessLevel::class,
+            'publication_year' => 'integer',
+            'published_date' => 'date',
         ];
     }
 

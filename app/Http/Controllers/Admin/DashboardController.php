@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Dataset;
 use App\Models\GeothermalField;
+use App\Models\GeothermalMediaAsset;
 use App\Models\GeothermalWell;
 use App\Models\PowerPlant;
 use App\Models\ResearchPublication;
 use App\Models\Wkp;
+use App\Services\GeothermalMediaService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,6 +34,10 @@ class DashboardController extends Controller
         $totalPowerPlants = PowerPlant::count();
         $totalDatasets = Dataset::count();
         $totalResearch = ResearchPublication::count();
+        $customMediaCount = GeothermalMediaAsset::count();
+        $mediaCoveredWkp = Wkp::all(['id', 'slug'])
+            ->filter(fn (Wkp $w) => GeothermalMediaService::getMediaForSlug($w->slug) !== null)
+            ->count();
 
         // Recent activity from real audit logs
         $recentLogs = AuditLog::with('user:id,name,email')
@@ -55,6 +61,8 @@ class DashboardController extends Controller
                 'total_power_plants' => $totalPowerPlants,
                 'total_datasets' => $totalDatasets,
                 'total_research' => $totalResearch,
+                'media_custom_count' => $customMediaCount,
+                'media_covered_wkp' => $mediaCoveredWkp,
                 'completeness_avg' => $totalWkp > 0 ? round(($verifiedWkp / $totalWkp) * 100) : 0,
             ],
             'recentLogs' => $recentLogs,

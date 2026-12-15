@@ -27,43 +27,13 @@ class Phase3KnowledgePlatformTest extends TestCase
         $this->seed(KnowledgePlatformSeeder::class);
     }
 
-    public function test_academy_index_renders_curriculum_and_stats(): void
-    {
-        $response = $this->get('/academy');
-
-        $response->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('Public/Academy')
-                ->has('modules.data')
-                ->has('stats.total_modules')
-                ->where('stats.total_modules', 4)
-            );
-    }
-
-    public function test_academy_module_detail_renders_content_and_cross_references(): void
+    public function test_removed_academy_routes_return_not_found(): void
     {
         $module = AcademyModule::where('slug', 'dasar-sistem-panas-bumi-indonesia')->first();
         $this->assertNotNull($module);
 
-        $response = $this->get("/academy/{$module->slug}");
-
-        $response->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('Public/AcademyDetail')
-                ->where('module.slug', $module->slug)
-                ->has('module.wkp')
-            );
-    }
-
-    public function test_academy_module_filter_by_category(): void
-    {
-        $response = $this->get('/academy?category=geology');
-
-        $response->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('Public/Academy')
-                ->where('modules.data.0.category', 'geology')
-            );
+        $this->get('/academy')->assertNotFound();
+        $this->get("/academy/{$module->slug}")->assertNotFound();
     }
 
     public function test_expeditions_index_renders_with_stops_count(): void

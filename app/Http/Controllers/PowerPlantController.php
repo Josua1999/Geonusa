@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PowerPlant;
+use App\Services\GeothermalMediaService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -49,6 +50,14 @@ class PowerPlantController extends Controller
         }
 
         $powerPlants = $query->paginate(12)->withQueryString();
+        $powerPlants->getCollection()->transform(function ($plant) {
+            $media = GeothermalMediaService::resolveForPowerPlant($plant);
+            $plant->image_url = $media['image_url'] ?? null;
+            $plant->image_caption = $media['caption'] ?? null;
+            $plant->image_source = $media['source'] ?? null;
+
+            return $plant;
+        });
 
         $stats = [
             'total_installed_mw' => PowerPlant::where('status', 'operational')->sum('installed_capacity_mw') ?: 0,
@@ -76,6 +85,11 @@ class PowerPlantController extends Controller
         $powerPlant = PowerPlant::where('slug', $slug)
             ->with(['wkp.developer', 'wkp.operator', 'developer', 'operator', 'units', 'dataSource'])
             ->firstOrFail();
+
+        $media = GeothermalMediaService::resolveForPowerPlant($powerPlant);
+        $powerPlant->image_url = $media['image_url'] ?? null;
+        $powerPlant->image_caption = $media['caption'] ?? null;
+        $powerPlant->image_source = $media['source'] ?? null;
 
         return Inertia::render('Public/PowerPlantDetail', [
             'powerPlant' => $powerPlant,

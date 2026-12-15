@@ -38,10 +38,26 @@ class Wkp extends Model
         'project_phase',
         'developer_id',
         'operator_id',
+        'permit_holder',
+        'concession_scheme',
+        'partners_info',
         'elevation_m',
         'reservoir_type',
         'estimated_potential_mwe',
         'proven_potential_mwe',
+        'resource_classification_standard',
+        'speculative_resource_mwe',
+        'hypothetical_resource_mwe',
+        'possible_reserve_mwe',
+        'probable_reserve_mwe',
+        'proven_reserve_mwe',
+        'expansion_potential_mwe',
+        'resource_data_year',
+        'resource_source_note',
+        'geology_profile',
+        'production_profile',
+        'legal_basis',
+        'designation_date',
         'description',
         'data_source_id',
         'source_url',
@@ -63,6 +79,16 @@ class Wkp extends Model
             'area_km2' => 'decimal:4',
             'estimated_potential_mwe' => 'decimal:2',
             'proven_potential_mwe' => 'decimal:2',
+            'speculative_resource_mwe' => 'decimal:2',
+            'hypothetical_resource_mwe' => 'decimal:2',
+            'possible_reserve_mwe' => 'decimal:2',
+            'probable_reserve_mwe' => 'decimal:2',
+            'proven_reserve_mwe' => 'decimal:2',
+            'expansion_potential_mwe' => 'decimal:2',
+            'resource_data_year' => 'integer',
+            'geology_profile' => 'array',
+            'production_profile' => 'array',
+            'designation_date' => 'date',
             'source_date' => 'date',
             'verified_at' => 'datetime',
             'published' => 'boolean',
@@ -165,6 +191,18 @@ class Wkp extends Model
     public function learningModules(): HasMany
     {
         return $this->hasMany(WkpLearningModule::class, 'wkp_id')->orderBy('level');
+    }
+
+    public function timelineEvents(): HasMany
+    {
+        return $this->hasMany(WkpTimelineEvent::class, 'wkp_id')
+            ->orderBy('event_year')
+            ->orderBy('sort_order');
+    }
+
+    public function spatialFeatures(): HasMany
+    {
+        return $this->hasMany(WkpSpatialFeature::class, 'wkp_id');
     }
 
     // ─── Scopes ─────────────────────────────────────────────

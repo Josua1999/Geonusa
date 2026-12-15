@@ -18,11 +18,14 @@ test('homepage renders successfully with database stats', function () {
 test('public pages render successfully', function () {
     $this->get('/atlas')->assertStatus(200);
     $this->get('/wkp')->assertStatus(200);
-    $this->get('/data')->assertStatus(200);
-    $this->get('/research')->assertStatus(200);
-    $this->get('/academy')->assertStatus(200);
+    $this->get('/podcast')->assertStatus(200);
     $this->get('/expedition')->assertStatus(200);
     $this->get('/about')->assertStatus(200);
+
+    // Removed public knowledge pages return 404
+    $this->get('/data')->assertStatus(404);
+    $this->get('/research')->assertStatus(404);
+    $this->get('/academy')->assertStatus(404);
 });
 
 test('guest cannot access admin dashboard and is redirected to login', function () {

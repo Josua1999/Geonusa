@@ -39,6 +39,21 @@ defineProps<{
         </div>
       </div>
 
+      <!-- Centralized Facility Photo -->
+      <div v-if="powerPlant.image_url" class="mb-8 rounded-[24px] overflow-hidden border border-[#E6EDE0] bg-[#0B1E14] shadow-[0_10px_30px_rgba(20,38,8,0.06)]">
+        <div class="aspect-[16/7] w-full relative">
+          <img
+            :src="powerPlant.image_url"
+            :alt="powerPlant.image_caption || powerPlant.name"
+            class="w-full h-full object-cover object-center"
+          />
+          <div v-if="powerPlant.image_caption || powerPlant.image_source" class="px-5 py-2.5 bg-[#07160E]/80 backdrop-blur-md text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="truncate">{{ powerPlant.image_caption || powerPlant.name }}</span>
+            <span v-if="powerPlant.image_source" class="text-white/70 text-[11px]">{{ powerPlant.image_source }}</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Generator Units Detail Table -->
       <div class="space-y-6">
         <GNCard>

@@ -12,6 +12,12 @@ if (typeof window !== 'undefined') {
 
 const props = defineProps<{
   wkp: any
+  wkpMedia?: {
+    image_url?: string | null
+    caption?: string | null
+    source?: string | null
+    is_custom?: boolean
+  } | null
   developers: { id: number; name: string }[]
   operators: { id: number; name: string }[]
   dataSources: { id: number; name: string; type: string }[]
@@ -259,6 +265,41 @@ const submit = () => {
         </Link>
         <Link :href="`/wkp/${wkp.slug}`" target="_blank" class="text-xs text-gn-deep-forest hover:underline">
           Lihat Tampilan Publik ↗
+        </Link>
+      </div>
+
+      <!-- Synchronized Visual Media Banner -->
+      <div class="bg-white p-4 rounded-2xl border border-gn-border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="w-28 h-16 rounded-xl overflow-hidden bg-[#0B1E14] border border-gn-border shrink-0 flex items-center justify-center">
+            <img
+              v-if="wkpMedia?.image_url"
+              :src="wkpMedia.image_url"
+              :alt="wkp.name"
+              class="w-full h-full object-cover"
+            />
+            <span v-else class="text-[10px] text-white/60">Belum Ada Foto</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-gn-text">Media Visual Terpusat (Beranda · Explorer · Atlas)</span>
+              <span
+                v-if="wkpMedia?.is_custom"
+                class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold"
+              >
+                Custom Dasbor
+              </span>
+            </div>
+            <p class="text-[11px] text-gn-text-secondary truncate mt-0.5">
+              {{ wkpMedia?.caption || 'Kelola foto utama WKP dan sinkronisasi ke PLTP terhubung melalui Pusat Media.' }}
+            </p>
+          </div>
+        </div>
+        <Link
+          :href="`/admin/media?search=${encodeURIComponent(wkp.slug)}`"
+          class="px-3.5 py-2 rounded-lg bg-gn-deep-forest text-white text-xs font-semibold hover:bg-gn-forest transition-colors shrink-0 text-center"
+        >
+          Kelola Foto di Pusat Media →
         </Link>
       </div>
 

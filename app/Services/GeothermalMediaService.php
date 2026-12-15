@@ -2,6 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\GeothermalMediaAsset;
+use App\Models\PowerPlant;
+use App\Models\Wkp;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+
 /**
  * GeothermalMediaService
  *
@@ -185,6 +191,22 @@ class GeothermalMediaService
             'plant_name' => 'PLTP Lumut Balai',
             'capacity_mw' => 55.0,
         ],
+        'wkp-rantau-dedap' => [
+            'image_url' => '/images/pltp/pltp-rantau-dedap.jpg',
+            'caption' => 'Fasilitas Pembangkit Listrik Tenaga Panas Bumi Rantau Dedap (91,2 MW)',
+            'source' => 'PT Supreme Energy Rantau Dedap',
+            'location' => 'Muara Enim & Lahat, Sumatera Selatan',
+            'plant_name' => 'PLTP Rantau Dedap Phase 1',
+            'capacity_mw' => 91.2,
+        ],
+        'pltp-rantau-dedap' => [
+            'image_url' => '/images/pltp/pltp-rantau-dedap.jpg',
+            'caption' => 'PLTP Rantau Dedap Phase 1 (91,2 MW) Pegunungan Bukit Barisan',
+            'source' => 'PT Supreme Energy Rantau Dedap',
+            'location' => 'Muara Enim & Lahat, Sumatera Selatan',
+            'plant_name' => 'PLTP Rantau Dedap Phase 1',
+            'capacity_mw' => 91.2,
+        ],
         'wkp-karaha-bodas' => [
             'image_url' => '/images/pltp/pltp-karaha.jpg',
             'caption' => 'Pembangkit Listrik Tenaga Panas Bumi Karaha Unit 1 (30 MW)',
@@ -217,44 +239,76 @@ class GeothermalMediaService
             'plant_name' => 'PLTP Ulumbu',
             'capacity_mw' => 10.0,
         ],
+        'wkp-mataloko' => [
+            'image_url' => '/images/pltp/pltp-mataloko.jpg',
+            'caption' => 'Pembangkit Listrik Tenaga Panas Bumi Mataloko di Dataran Tinggi Ngada',
+            'source' => 'PT PLN (Persero) / Ditjen EBTKE',
+            'location' => 'Kabupaten Ngada, Pulau Flores, NTT',
+            'plant_name' => 'PLTP Mataloko',
+            'capacity_mw' => 2.5,
+        ],
+        'pltp-mataloko' => [
+            'image_url' => '/images/pltp/pltp-mataloko.jpg',
+            'caption' => 'Fasilitas Pembangkit Panas Bumi Mataloko, Flores NTT',
+            'source' => 'PT PLN (Persero) / Ditjen EBTKE',
+            'location' => 'Kabupaten Ngada, Flores, NTT',
+            'plant_name' => 'PLTP Mataloko',
+            'capacity_mw' => 2.5,
+        ],
 
         // ─── 2. Dokumentasi Otentik WKP & Area Panas Bumi Terverifikasi ───
         'wkp-patuha' => [
-            'image_url' => '/images/wkp/wkp-patuha.jpg',
-            'caption' => 'Kawasan Panas Bumi Kawah Putih Gunung Patuha (55 MW)',
-            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'image_url' => '/images/pltp/pltp-patuha.jpg',
+            'caption' => 'Fasilitas Pembangkit Listrik Tenaga Panas Bumi Patuha Unit 1 (55 MW)',
+            'source' => 'PT Geo Dipa Energi (Persero)',
             'location' => 'Ciwidey, Kabupaten Bandung, Jawa Barat',
             'plant_name' => 'PLTP Patuha Unit 1',
             'capacity_mw' => 55.0,
         ],
         'pltp-patuha' => [
-            'image_url' => '/images/wkp/wkp-patuha.jpg',
-            'caption' => 'Kawasan Panas Bumi Kawah Putih Gunung Patuha (55 MW)',
-            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'image_url' => '/images/pltp/pltp-patuha.jpg',
+            'caption' => 'PLTP Patuha Unit 1 (55 MW) Pegunungan Ciwidey Jawa Barat',
+            'source' => 'PT Geo Dipa Energi (Persero)',
             'location' => 'Bandung, Jawa Barat',
             'plant_name' => 'PLTP Patuha Unit 1',
             'capacity_mw' => 55.0,
         ],
         'wkp-blawan-ijen' => [
-            'image_url' => '/images/wkp/wkp-blawan-ijen-hero.jpg',
-            'caption' => 'Danau kawah Ijen dengan semburan uap fumarol — manifestasi panas bumi di Kaldera Ijen',
-            'source' => 'Cccefalon / Wikimedia Commons (CC BY-SA 3.0)',
+            'image_url' => '/images/pltp/pltp-blawan-ijen.jpg',
+            'caption' => 'Kompleks Pembangkit Listrik Tenaga Panas Bumi (PLTP) Blawan Ijen (34,9 MW) di dataran tinggi Bondowoso',
+            'source' => 'Dokumentasi Lapangan PLTP Blawan Ijen',
             'location' => 'Bondowoso & Banyuwangi, Jawa Timur',
             'plant_name' => 'PLTP Ijen',
             'capacity_mw' => 34.0,
         ],
+        'pltp-blawan-ijen' => [
+            'image_url' => '/images/pltp/pltp-blawan-ijen.jpg',
+            'caption' => 'Kompleks Pembangkit Listrik Tenaga Panas Bumi (PLTP) Blawan Ijen (34,9 MW) di dataran tinggi Bondowoso',
+            'source' => 'Dokumentasi Lapangan PLTP Blawan Ijen',
+            'location' => 'Bondowoso & Banyuwangi, Jawa Timur',
+            'plant_name' => 'PLTP Blawan Ijen',
+            'capacity_mw' => 34.0,
+        ],
         'pltp-ijen' => [
-            'image_url' => '/images/wkp/wkp-blawan-ijen-hero.jpg',
-            'caption' => 'Danau kawah Ijen dengan semburan uap fumarol — manifestasi panas bumi di Kaldera Ijen',
-            'source' => 'Cccefalon / Wikimedia Commons (CC BY-SA 3.0)',
+            'image_url' => '/images/pltp/pltp-blawan-ijen.jpg',
+            'caption' => 'Kompleks Pembangkit Listrik Tenaga Panas Bumi (PLTP) Blawan Ijen (34,9 MW) di dataran tinggi Bondowoso',
+            'source' => 'Dokumentasi Lapangan PLTP Blawan Ijen',
             'location' => 'Jawa Timur',
             'plant_name' => 'PLTP Ijen',
             'capacity_mw' => 34.0,
         ],
         'wkp-gunung-sibayak-gunung-sinabung' => [
-            'image_url' => '/images/wkp/wkp-sibayak.jpg',
-            'caption' => 'Kawah Solfatara & Fumarol Panas Bumi Gunung Sibayak (13,3 MW)',
-            'source' => 'Wikimedia Commons (CC BY-SA 3.0)',
+            'image_url' => '/images/pltp/pltp-sibayak.jpg',
+            'caption' => 'Fasilitas Pembangkit Listrik Tenaga Panas Bumi (PLTP) Sibayak (12 MW) di lereng Gunung Sibayak, Karo',
+            'source' => 'Dokumentasi Lapangan PLTP Sibayak',
+            'location' => 'Kabupaten Karo, Sumatera Utara',
+            'plant_name' => 'PLTP Sibayak',
+            'capacity_mw' => 13.3,
+        ],
+        'pltp-sibayak' => [
+            'image_url' => '/images/pltp/pltp-sibayak.jpg',
+            'caption' => 'Fasilitas Pembangkit Listrik Tenaga Panas Bumi (PLTP) Sibayak (12 MW) di lereng Gunung Sibayak, Karo',
+            'source' => 'Dokumentasi Lapangan PLTP Sibayak',
             'location' => 'Kabupaten Karo, Sumatera Utara',
             'plant_name' => 'PLTP Sibayak',
             'capacity_mw' => 13.3,
@@ -332,9 +386,17 @@ class GeothermalMediaService
             'capacity_mw' => null,
         ],
         'wkp-sokoria' => [
-            'image_url' => '/images/wkp/wkp-sokoria.jpg',
-            'caption' => 'Kompleks Vulkanik Danau Kelimutu — Area WKP Sokoria Flores (5 MW)',
-            'source' => 'Wikimedia Commons (CC BY-SA 4.0)',
+            'image_url' => '/images/pltp/pltp-sokoria.jpg',
+            'caption' => 'Unit Pembangkit Panas Bumi Modular PLTP Sokoria di lembah vulkanik Kabupaten Ende, Flores',
+            'source' => 'Dokumentasi Lapangan PLTP Sokoria',
+            'location' => 'Kabupaten Ende, Pulau Flores, NTT',
+            'plant_name' => 'PLTP Sokoria Unit 1 & 2',
+            'capacity_mw' => 5.0,
+        ],
+        'pltp-sokoria' => [
+            'image_url' => '/images/pltp/pltp-sokoria.jpg',
+            'caption' => 'Unit Pembangkit Panas Bumi Modular PLTP Sokoria di lembah vulkanik Kabupaten Ende, Flores',
+            'source' => 'Dokumentasi Lapangan PLTP Sokoria',
             'location' => 'Kabupaten Ende, Pulau Flores, NTT',
             'plant_name' => 'PLTP Sokoria Unit 1 & 2',
             'capacity_mw' => 5.0,
@@ -413,10 +475,96 @@ class GeothermalMediaService
         ],
     ];
 
+    private const CACHE_KEY = 'geothermal_media_assets.by_slug.v1';
+
     /**
-     * Get verified media details by WKP or Power Plant slug.
-     * Returns null if no verified authentic photograph exists.
-     * Strictly avoids fake fallback photos for unphotographed prospects.
+     * Per-request in-memory overrides cache so loops across 61 WKPs incur 0 extra queries.
+     *
+     * @var array<string, array<string, mixed>>|null
+     */
+    private static ?array $requestOverrides = null;
+
+    /**
+     * Flush both in-memory and application cache after any media mutation.
+     */
+    public static function flushCache(): void
+    {
+        static::$requestOverrides = null;
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
+     * Load database media overrides keyed by slug.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function getOverrides(): array
+    {
+        if (static::$requestOverrides !== null) {
+            return static::$requestOverrides;
+        }
+
+        try {
+            if (! Schema::hasTable('geothermal_media_assets')) {
+                return static::$requestOverrides = [];
+            }
+
+            $rows = Cache::remember(self::CACHE_KEY, now()->addHours(12), function (): array {
+                return GeothermalMediaAsset::query()
+                    ->get()
+                    ->keyBy('slug')
+                    ->map(fn (GeothermalMediaAsset $asset): array => [
+                        'id' => $asset->id,
+                        'slug' => $asset->slug,
+                        'entity_type' => $asset->entity_type,
+                        'entity_id' => $asset->entity_id,
+                        'image_url' => $asset->image_url,
+                        'storage_path' => $asset->storage_path,
+                        'caption' => $asset->caption,
+                        'source' => $asset->source,
+                        'plant_name' => $asset->plant_name,
+                        'capacity_mw' => $asset->capacity_mw !== null ? (float) $asset->capacity_mw : null,
+                        'updated_ts' => $asset->updated_at?->timestamp,
+                    ])
+                    ->all();
+            });
+
+            return static::$requestOverrides = is_array($rows) ? $rows : [];
+        } catch (\Throwable) {
+            return static::$requestOverrides = [];
+        }
+    }
+
+    /**
+     * Append a filemtime / updated_at cache-buster to local static or uploaded media URLs
+     * so browsers immediately pick up refreshed hero photographs instead of stale cache.
+     */
+    private static function withVersionedUrl(array $item): array
+    {
+        $url = $item['image_url'] ?? null;
+        $item['raw_image_url'] = $url;
+
+        if (! is_string($url) || $url === '' || str_contains($url, '?')) {
+            return $item;
+        }
+
+        if (str_starts_with($url, '/images/') || str_starts_with($url, '/storage/')) {
+            $path = public_path(ltrim($url, '/'));
+            if (is_file($path)) {
+                $item['image_url'] = $url.'?v='.filemtime($path);
+            } elseif (! empty($item['updated_ts'])) {
+                $item['image_url'] = $url.'?v='.$item['updated_ts'];
+            }
+        } elseif (! empty($item['updated_ts'])) {
+            $item['image_url'] = $url.'?v='.$item['updated_ts'];
+        }
+
+        return $item;
+    }
+
+    /**
+     * Get centralized media details by WKP or Power Plant slug.
+     * Priority: Database Dashboard Override -> Built-in Verified Catalog -> null.
      */
     public static function getMediaForSlug(?string $slug): ?array
     {
@@ -424,18 +572,143 @@ class GeothermalMediaService
             return null;
         }
 
-        if (isset(static::$mediaMap[$slug])) {
-            return static::$mediaMap[$slug];
+        $overrides = static::getOverrides();
+        $default = static::$mediaMap[$slug] ?? null;
+
+        if (isset($overrides[$slug])) {
+            $ov = $overrides[$slug];
+            $merged = [
+                'id' => $ov['id'] ?? null,
+                'image_url' => $ov['image_url'],
+                'storage_path' => $ov['storage_path'] ?? null,
+                'caption' => $ov['caption'] ?: ($default['caption'] ?? null),
+                'source' => $ov['source'] ?: ($default['source'] ?? 'GEONUSA Media Hub'),
+                'location' => $default['location'] ?? null,
+                'plant_name' => $ov['plant_name'] ?: ($default['plant_name'] ?? null),
+                'capacity_mw' => $ov['capacity_mw'] ?? ($default['capacity_mw'] ?? null),
+                'updated_ts' => $ov['updated_ts'] ?? null,
+                'is_custom' => true,
+            ];
+
+            return static::withVersionedUrl($merged);
+        }
+
+        if ($default !== null) {
+            $default['is_custom'] = false;
+
+            return static::withVersionedUrl($default);
         }
 
         return null;
     }
 
     /**
-     * Get all verified media.
+     * Resolve media centrally for a WKP model (checks WKP override -> linked PLTP override -> built-in default).
+     */
+    public static function resolveForWkp(Wkp $wkp): ?array
+    {
+        $direct = static::getMediaForSlug($wkp->slug);
+        if ($direct !== null && ($direct['is_custom'] ?? false)) {
+            return $direct;
+        }
+
+        $plants = $wkp->relationLoaded('powerPlants')
+            ? $wkp->powerPlants
+            : $wkp->powerPlants()->get(['id', 'wkp_id', 'slug', 'name', 'installed_capacity_mw']);
+
+        foreach ($plants as $plant) {
+            $plantMedia = static::getMediaForSlug($plant->slug);
+            if ($plantMedia !== null && ($plantMedia['is_custom'] ?? false)) {
+                return $plantMedia;
+            }
+        }
+
+        if ($direct !== null) {
+            return $direct;
+        }
+
+        foreach ($plants as $plant) {
+            $plantMedia = static::getMediaForSlug($plant->slug);
+            if ($plantMedia !== null) {
+                return $plantMedia;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolve media centrally for a PowerPlant (PLTP) model
+     * (checks PLTP override -> built-in PLTP default -> parent WKP override/default).
+     */
+    public static function resolveForPowerPlant(PowerPlant $plant): ?array
+    {
+        $direct = static::getMediaForSlug($plant->slug);
+        if ($direct !== null && ($direct['is_custom'] ?? false)) {
+            return $direct;
+        }
+
+        $wkp = $plant->relationLoaded('wkp')
+            ? $plant->wkp
+            : ($plant->wkp_id ? Wkp::select('id', 'slug', 'name')->find($plant->wkp_id) : null);
+
+        if ($wkp) {
+            $wkpMedia = static::getMediaForSlug($wkp->slug);
+            if ($wkpMedia !== null && ($wkpMedia['is_custom'] ?? false)) {
+                return $wkpMedia;
+            }
+        }
+
+        if ($direct !== null) {
+            return $direct;
+        }
+
+        return $wkp ? static::getMediaForSlug($wkp->slug) : null;
+    }
+
+    /**
+     * Get built-in local preset images (PLTP & WKP) for quick picking inside Admin Media Hub.
+     *
+     * @return array<int, array<string, string>>
+     */
+    public static function getPresetLibrary(): array
+    {
+        $presets = [];
+        $seen = [];
+
+        foreach (static::$mediaMap as $slug => $item) {
+            $url = $item['image_url'] ?? null;
+            if (! $url || isset($seen[$url])) {
+                continue;
+            }
+            $seen[$url] = true;
+            $presets[] = [
+                'slug' => $slug,
+                'url' => static::withVersionedUrl($item)['image_url'],
+                'raw_url' => $url,
+                'label' => $item['plant_name'] ?: ucwords(str_replace(['wkp-', 'pltp-', '-'], ['', '', ' '], $slug)),
+                'category' => str_contains($url, '/images/pltp/') ? 'PLTP' : 'WKP',
+            ];
+        }
+
+        return $presets;
+    }
+
+    /**
+     * Get all centralized media (built-in + DB overrides merged).
      */
     public static function getAll(): array
     {
-        return static::$mediaMap;
+        $all = [];
+        $slugs = array_unique(array_merge(array_keys(static::$mediaMap), array_keys(static::getOverrides())));
+
+        foreach ($slugs as $slug) {
+            $resolved = static::getMediaForSlug($slug);
+            if ($resolved !== null) {
+                $all[$slug] = $resolved;
+            }
+        }
+
+        return $all;
     }
 }
