@@ -48,7 +48,8 @@ test('wkp detail renders with comprehensive relationships', function () {
         ->has('wkp.wells')
         ->has('wkp.power_plants')
         ->has('wkp.manifestations')
-        ->has('relatedWkps')
+        ->has('wkp.timeline_events')
+        ->missing('relatedWkps')
     );
 });
 

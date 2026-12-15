@@ -14,14 +14,25 @@ class EnvironmentalRecord extends Model
 
     protected $fillable = [
         'wkp_id',
+        'amdal_document',
+        'proper_rating',
         'environmental_baseline',
         'water_management',
+        'air_quality_monitoring',
+        'noise_monitoring',
+        'waste_management',
+        'geothermal_fluid_management',
         'biodiversity_conservation',
+        'land_rehabilitation',
         'land_use_and_zoning',
         'monitoring_findings',
         'mitigation_programs',
+        'public_monitoring_access',
+        'public_grievance_followup',
         'monitoring_year',
         'source',
+        'verification_status',
+        'source_url',
     ];
 
     protected function casts(): array

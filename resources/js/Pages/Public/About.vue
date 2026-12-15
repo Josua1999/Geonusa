@@ -142,65 +142,55 @@ const teamMembers = [
     shortName: 'Josua Sondakh',
     fullName: 'Josua Sondakh',
     role: 'Ketua Umum Geonusa',
-    institution: 'Latar Belakang · Geosains & Kepemimpinan Ekosistem',
-    image: '/images/tentang/team-josua-sondakh.jpg',
+    image: '/images/tentang/team-josua-sondakh.jpg?v=20261215',
     bio: [
-      'Berlatar belakang pendidikan dan keterlibatan aktif di bidang geosains serta kajian transisi energi bersih, dengan perhatian mendalam terhadap potensi panas bumi sebagai pilar ketahanan energi Indonesia.',
-      'Memiliki rekam jejak membangun ruang inisiatif kolektif lintas disiplin—menjembatani akademisi kebumian, penggerak ekosistem muda, dan pemangku kepentingan agar diskursus energi bersih berpijak pada sains yang terverifikasi.',
+      'Lulusan Sarjana Teknik Informatika Universitas Sam Ratulangi (UNSRAT) yang aktif menggerakkan isu transisi energi bersih serta keberlanjutan di tingkat daerah hingga nasional, dengan rekam jejak kepemimpinan sebagai Ketua Dewan Energi Mahasiswa (DEM) Sulawesi Utara dan Kepala Divisi EBTKE Dewan Energi Mahasiswa Indonesia.',
+      'Sebagai Ketua Umum GEONUSA Institute, ia mendorong optimalisasi panas bumi sebagai energi beban dasar (baseload) nasional yang stabil dan ramah lingkungan—termasuk pemanfaatannya untuk ekosistem industri hijau, green data center, dan infrastruktur kecerdasan buatan di Indonesia.',
     ],
-    expertise: ['Geosains & Energi', 'Kepemimpinan Organisasi', 'Ekosistem Kolaborasi'],
   },
   {
     id: 2,
     shortName: 'Erwin Damanik',
     fullName: 'Erwin Damanik',
     role: 'Direktur Eksekutif',
-    institution: 'Latar Belakang · Manajemen & Tata Kelola Institusi',
-    image: '/images/tentang/team-erwin-damanik.jpg',
+    image: '/images/tentang/team-erwin-damanik.jpg?v=20261215',
     bio: [
-      'Berpengalaman dalam tata kelola kelembagaan, perencanaan strategis, serta penguatan sistem organisasi lintas unit di sektor pengelolaan sumber daya dan pembangunan berkelanjutan.',
-      'Rekam jejaknya terbentuk melalui pengelolaan inisiatif multi-pemangku kepentingan yang menekankan akuntabilitas, kesiapan struktur kelembagaan, dan kesinambungan organisasi dalam menjawab agenda jangka panjang sektor energi bersih.',
+      'Pegiat transisi energi yang turut mendeklarasikan sekaligus menjabat Ketua Dewan Energi Mahasiswa Sulawesi Utara (2019–2022)—wadah DEM pertama di kawasan Indonesia Tengah dan Timur—dengan inisiatif pengabdian Desa Energi termasuk pengembangan PLTS mandiri di Pulau Mantehage, Minahasa Utara.',
+      'Di tingkat nasional, ia aktif mengemban peran sebagai Ketua Umum Pemuda Energi Indonesia serta Direktur Eksekutif GEONUSA Institute, yang konsisten menyuarakan penguatan SDM muda sektor hulu panas bumi, hilirisasi energi, serta keadilan akses listrik bagi wilayah 3T.',
     ],
-    expertise: ['Tata Kelola Organisasi', 'Manajemen Strategis', 'Pengembangan Institusi'],
   },
   {
     id: 3,
     shortName: 'Dede Indraswara',
     fullName: 'Dede Indraswara',
     role: 'Direktur Komunikasi dan Publikasi',
-    institution: 'Latar Belakang · Komunikasi & Media Publikasi',
-    image: '/images/tentang/team-dede-indraswara.jpg',
+    image: '/images/tentang/team-dede-indraswara.jpg?v=20261215',
     bio: [
-      'Memiliki latar belakang di bidang ilmu komunikasi, penulisan editorial, dan pengembangan media publikasi edukatif yang berfokus pada isu lingkungan, sains kebumian, dan transisi energi.',
-      'Sepanjang rekam jejaknya, ia menekuni komunikasi sains dan perumusan narasi publik—mengolah konsep teknis panas bumi yang kompleks menjadi karya informasi yang jernih, visual, dan mudah dipahami masyarakat luas.',
+      'Akademisi dan peneliti hukum dengan latar belakang Sarjana dan Magister Hukum yang aktif mengajar di Fakultas Hukum Universitas Negeri Semarang (UNNES), serta berpengalaman sebagai Direktur Hukum dan Kebijakan Pemuda Energi Indonesia dan penulis opini di berbagai media nasional.',
+      'Sebagai Direktur Komunikasi dan Publikasi GEONUSA Institute, ia mengawal komunikasi strategis serta keterbukaan informasi transisi energi bersih—mendorong pelibatan aktif masyarakat lokal, akademisi, dan mahasiswa agar pengembangan panas bumi berjalan partisipatif.',
     ],
-    expertise: ['Ilmu Komunikasi', 'Komunikasi Sains', 'Media & Editorial'],
   },
   {
     id: 4,
     shortName: 'Tubagus Rafli',
     fullName: 'Tubagus Rafli',
     role: 'Direktur Program dan Kemitraan',
-    institution: 'Latar Belakang · Relasi Komunitas & Kemitraan',
     image: '/images/tentang/team-tubagus-rafli.jpg',
     bio: [
-      'Berlatar belakang aktivitas organisasi kemasyarakatan, koordinasi inisiatif lapangan, serta pembangunan jejaring relasi antara lingkungan kampus, komunitas daerah, dan mitra sektor energi.',
-      'Pengalamannya berakar pada pendekatan dialog partisipatif bersama masyarakat di tingkat tapak, dengan perhatian kuat terhadap pemerataan manfaat sosial serta keterbukaan ruang kolaborasi di wilayah pengembangan energi bersih.',
+      'Berlatar belakang keilmuan teknik dari Universitas Pembangunan Nasional "Veteran" Jawa Timur (UPNV Jatim) dengan keterlibatan riset ilmiah material membran dan kajian pasar energi, serta aktif di lingkungan Society of Renewable Energy (SRE) UPNV Jatim.',
+      'Pernah memimpin Dewan Energi Mahasiswa Surabaya (DEMS) periode 2023–2024, kini ia merancang program dan kemitraan multipihak antara lingkungan kampus, komunitas daerah, dan pemangku kepentingan untuk memperluas kontribusi konkret generasi muda dalam mengawal keadilan energi.',
     ],
-    expertise: ['Pengembangan Komunitas', 'Relasi Multipihak', 'Inisiatif Lapangan'],
   },
   {
     id: 5,
     shortName: 'Daffa Izaohar',
     fullName: 'Daffa Indraprawira Izaohar',
     role: 'Direktur Riset dan Kebijakan',
-    institution: 'Latar Belakang · Kebijakan Energi & Regulasi',
     image: '/images/tentang/team-daffa-izaohar.jpg',
     bio: [
-      'Menekuni latar belakang keilmuan di bidang kebijakan publik, regulasi sumber daya energi, serta tata kelola sektor kelistrikan nasional dalam konteks agenda dekarbonisasi.',
-      'Terbiasa bekerja dengan metodologi riset berbasis data, telaah literatur regulasi, dan analisis kebijakan lintas sektor untuk menyusun argumen yang objektif dan terukur bagi penguatan arah transisi energi nasional.',
+      'Lulusan Sarjana Teknik Fisika dari Departemen Teknik Nuklir dan Teknik Fisika, Fakultas Teknik Universitas Gadjah Mada (UGM) yang aktif dalam Society of Renewable Energy (SRE) UGM serta memimpin Tim Pemberdayaan Desa Energi DEM UGM dalam proyek Desa Mandiri Energi melalui revitalisasi biodigester dan panel surya di Dusun Cageran, Sleman.',
+      'Memiliki pengalaman profesional internasional sebagai Outfitting Design Engineer di Imabari Shipbuilding Co., Ltd., Jepang melalui program Global Edge Career FT UGM, ia membawa ketajaman rekayasa sistem perpipaan dan analisis data untuk memperkuat riset kebijakan panas bumi di GEONUSA.',
     ],
-    expertise: ['Kebijakan Energi', 'Analisis Regulasi', 'Metodologi Riset'],
   },
 ]
 </script>
@@ -213,59 +203,31 @@ const teamMembers = [
          SECTION 1: HERO SECTION (Full 100dvh Geothermal Caldera Panorama)
          ======================================================================= -->
     <section class="relative h-[100dvh] w-full flex flex-col justify-between overflow-hidden bg-[#0A261E] text-white select-none">
-      <!-- Layer 0: Panoramic Indonesian Geothermal Caldera Landscape Background -->
+      <h1 class="sr-only">Geonusa — Geothermal Energy Nusantara Institute</h1>
+
+      <!-- Layer 0: Panoramic Indonesian Geothermal Caldera Landscape with Permanently Integrated Wordmark -->
       <div class="absolute inset-0 z-0">
-        <img
-          src="/images/about-hero-geothermal.jpg"
-          alt="Lanskap Kaldera dan Lembah Panas Bumi Nusantara"
-          class="w-full h-full object-cover object-bottom"
-        />
+        <picture class="block w-full h-full">
+          <source media="(max-width: 767px), (orientation: portrait)" srcset="/images/about-hero-mobile.jpg?v=20261215g" />
+          <img
+            src="/images/about-hero-geothermal.jpg?v=20261215"
+            alt="Geonusa — Lanskap Kaldera dan Lembah Panas Bumi Nusantara"
+            class="w-full h-full object-cover object-bottom"
+          />
+        </picture>
       </div>
 
-      <!-- Top Spacer / Floating Navbar Clearance -->
-      <div class="pt-24 sm:pt-28"></div>
-
-      <!-- Layer 1: Massive White Wordmark (Interactive Lime Hover on Each Letter) -->
-      <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center my-auto py-2 -translate-y-1 sm:-translate-y-2 md:-translate-y-3 pointer-events-none">
-        <h1 class="font-hero-wordmark text-[20vw] sm:text-[19vw] lg:text-[18vw] xl:text-[260px] font-bold text-white tracking-[-0.05em] leading-[0.88] select-none text-center drop-shadow-[0_4px_30px_rgba(0,0,0,0.22)]">
-          <span
-            v-for="(char, idx) in 'Geonusa'.split('')"
-            :key="idx"
-            class="inline-block pointer-events-auto transition-colors duration-200 ease-out cursor-pointer hover:text-[#C9F330]"
-          >{{ char }}</span>
-        </h1>
-      </div>
-
-      <!-- Bottom Spacer -->
-      <div class="relative z-10 pb-12 sm:pb-16 pointer-events-none"></div>
-
-      <!-- Layer 2: Foreground Landscape Depth Cutout (Organic Ridge Silhouette Layered OVER Wordmark) -->
-      <div class="absolute inset-0 z-[15] pointer-events-none">
-        <img
-          src="/images/about-hero-foreground.png"
-          alt=""
-          aria-hidden="true"
-          class="w-full h-full object-cover object-bottom"
-        />
-      </div>
-
-      <!-- Subtle Feathered Transition to Pure White Section 2 -->
-      <div class="absolute inset-x-0 bottom-0 z-20 pointer-events-none overflow-hidden h-14 sm:h-16 md:h-20">
-        <div
-          class="absolute inset-0"
-          style="backdrop-filter: blur(8px) saturate(130%); -webkit-backdrop-filter: blur(8px) saturate(130%); mask-image: linear-gradient(to bottom, transparent 0%, transparent 40%, rgba(0,0,0,0.25) 70%, black 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 40%, rgba(0,0,0,0.25) 70%, black 100%);"
-        ></div>
-        <div
-          class="absolute inset-0"
-          style="background: linear-gradient(to bottom, transparent 0%, transparent 45%, rgba(255,255,255,0.45) 75%, #FFFFFF 100%);"
-        ></div>
-      </div>
+      <!-- Smooth Feathered Transition to Section 2 (#F9FBF6 Canvas, Zero Hard Divider) -->
+      <div
+        class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 sm:h-20 md:h-24"
+        style="background: linear-gradient(to bottom, rgba(249,251,246,0) 0%, rgba(249,251,246,0.12) 32%, rgba(249,251,246,0.48) 64%, rgba(249,251,246,0.88) 86%, #F9FBF6 100%);"
+      ></div>
     </section>
 
     <!-- =======================================================================
          SECTION 2: EDITORIAL STATEMENT + 4 PILAR UTAMA (Unified Clean Canvas)
          ======================================================================= -->
-    <section class="py-20 sm:py-24 lg:py-28 bg-white px-4 sm:px-6 lg:px-8">
+    <section class="py-20 sm:py-24 lg:py-28 bg-[#F9FBF6] px-4 sm:px-6 lg:px-8">
       <div class="max-w-7xl mx-auto">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           <!-- Left Minimal Geonusa Eyebrow + Editorial Motto -->
@@ -482,7 +444,7 @@ const teamMembers = [
     <!-- =======================================================================
          SECTION 4: TATA KELOLA & STANDAR DATA (Swiss Architectural Rows)
          ======================================================================= -->
-    <section class="py-20 sm:py-24 bg-white px-4 sm:px-6 lg:px-8">
+    <section class="py-20 sm:py-24 bg-[#F9FBF6] px-4 sm:px-6 lg:px-8">
       <div class="max-w-7xl mx-auto">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           <!-- Sticky Left Editorial Header -->
@@ -730,24 +692,11 @@ const teamMembers = [
                         />
                       </div>
                     </div>
-
-                    <!-- Subtle Clean Editorial Metadata Strip Below Portrait -->
-                    <div class="mt-4 w-full max-w-[340px] sm:max-w-[380px] lg:max-w-none mx-auto flex items-center justify-between px-4 py-2.5 rounded-2xl bg-white/85 border border-[#E3ECE0] text-xs">
-                      <span class="font-medium text-[#5A6B58]">Basis Keilmuan</span>
-                      <span class="font-semibold text-[#142608] truncate ml-3">
-                        {{ selectedTeamMember.institution.replace('Latar Belakang · ', '') }}
-                      </span>
-                    </div>
                   </div>
 
-                  <!-- Right Column: Editorial Biography & Track Record -->
+                  <!-- Right Column: Clean Name, Position & Editorial Biography -->
                   <div class="lg:col-span-7 space-y-6">
-                    <div class="space-y-3">
-                      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4FCE3] border border-[#D8EDB5] text-xs font-semibold text-[#4D7C0F]">
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#82B82E]"></span>
-                        {{ selectedTeamMember.role }}
-                      </span>
-
+                    <div class="space-y-2.5">
                       <h3
                         :id="'team-modal-title-' + selectedTeamMember.id"
                         class="font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold text-[#111C10] tracking-[-0.03em] leading-[1.12]"
@@ -755,12 +704,12 @@ const teamMembers = [
                         {{ selectedTeamMember.fullName }}
                       </h3>
 
-                      <p class="text-sm font-medium text-[#5C9A11]">
-                        {{ selectedTeamMember.institution }}
+                      <p class="text-sm sm:text-[15px] font-semibold text-[#5C9A11]">
+                        {{ selectedTeamMember.role }}
                       </p>
 
                       <!-- Refined GEONUSA Lime Accent Divider -->
-                      <div class="pt-1">
+                      <div class="pt-1.5">
                         <div class="w-14 h-1 rounded-full bg-gradient-to-r from-[#82B82E] to-[#C9F330]"></div>
                       </div>
                     </div>
@@ -774,22 +723,6 @@ const teamMembers = [
                         <p v-for="(paragraph, pIdx) in selectedTeamMember.bio" :key="pIdx">
                           {{ paragraph }}
                         </p>
-                      </div>
-                    </div>
-
-                    <!-- Track Record & Disciplines -->
-                    <div class="space-y-2.5 pt-1">
-                      <span class="block text-[11px] font-semibold text-[#5C9A11] uppercase tracking-[0.14em]">
-                        Rekam Jejak &amp; Disiplin
-                      </span>
-                      <div class="flex flex-wrap gap-2">
-                        <span
-                          v-for="tag in selectedTeamMember.expertise"
-                          :key="tag"
-                          class="px-3.5 py-1.5 rounded-full bg-[#EFF5E9] border border-[#DCE8D3] text-xs font-medium text-[#2E4A10]"
-                        >
-                          {{ tag }}
-                        </span>
                       </div>
                     </div>
                   </div>
@@ -823,13 +756,14 @@ const teamMembers = [
     </section>
 
     <!-- =======================================================================
-         SECTION 6: CLOSING CTA SECTION (Matched Editorial Lime Finish)
+         SECTION 6: CLOSING CTA SECTION (Identical to Beranda)
          ======================================================================= -->
-    <section class="py-16 sm:py-20 bg-white px-4 sm:px-6 lg:px-8">
+    <section class="py-16 sm:py-20 bg-[#F9FBF6] px-4 sm:px-6 lg:px-8">
       <div class="max-w-7xl mx-auto">
-        <div class="rounded-[32px] bg-gradient-to-br from-[#F4FCE3] via-[#FAFDF4] to-white p-8 sm:p-12 lg:p-14 relative overflow-hidden shadow-[0_12px_38px_rgba(130,184,46,0.10)]">
+        <div class="rounded-[32px] bg-gradient-to-br from-[#F4FCE3] via-[#FAFDF4] to-white p-8 sm:p-12 lg:p-14 relative overflow-hidden shadow-[0_12px_40px_rgba(130,184,46,0.10)]">
+          <!-- Subtle Botanical Topographic Contour Accent -->
           <svg
-            class="hidden lg:block absolute right-0 top-0 h-full w-auto text-[#82B82E]/12 pointer-events-none"
+            class="hidden md:block absolute right-0 top-0 h-full w-80 text-[#82B82E]/[0.14] pointer-events-none"
             viewBox="0 0 320 320"
             fill="none"
             aria-hidden="true"
@@ -841,22 +775,11 @@ const teamMembers = [
           </svg>
 
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8 relative z-10">
-            <div class="max-w-2xl space-y-3">
-              <div class="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                <span class="w-2 h-2 rounded-full bg-[#82B82E]"></span>
-                <span class="font-bold text-[#142608]">GEONUSA Institute</span>
-                <span class="hidden sm:inline text-[#C8D4C2]">&middot;</span>
-                <span class="italic font-medium text-[#5C9A11]">Mendekatkan Potensi pada Pemiliknya.</span>
-              </div>
-
+            <div class="max-w-2xl">
               <h2 class="font-display text-2xl sm:text-3xl lg:text-[38px] font-semibold text-[#111C10] tracking-[-0.025em] leading-[1.16]">
-                Mulai Menjelajahi
-                <span class="text-[#5C9A11]">Potensi Panas Bumi Nusantara.</span>
+                Potensi Indonesia Layak
+                <span class="text-[#5C9A11]">Dikenal Lebih Dekat.</span>
               </h2>
-
-              <p class="text-xs sm:text-sm text-[#5A6B58] leading-relaxed max-w-xl">
-                Buka Geothermal Atlas untuk mengamati sebaran PLTP secara interaktif atau jelajahi direktori wilayah kerja panas bumi di seluruh Indonesia.
-              </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-3.5 shrink-0">
@@ -877,7 +800,7 @@ const teamMembers = [
                 href="/wkp"
                 class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white hover:bg-[#F4FCE3] text-[#111C10] font-semibold text-xs sm:text-sm shadow-[0_4px_14px_rgba(20,38,8,0.06)] transition-all duration-200"
               >
-                <span>Jelajahi Direktori WKP</span>
+                <span>Jelajahi WKP Explorer</span>
               </Link>
             </div>
           </div>

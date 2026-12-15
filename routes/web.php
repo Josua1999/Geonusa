@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Controllers\AcademyController;
 use App\Http\Controllers\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DatasetController as AdminDatasetController;
 use App\Http\Controllers\Admin\FieldController as AdminFieldController;
 use App\Http\Controllers\Admin\GeospatialController as AdminGeospatialController;
+use App\Http\Controllers\Admin\MediaController as AdminMediaController;
 use App\Http\Controllers\Admin\PowerPlantController as AdminPowerPlantController;
 use App\Http\Controllers\Admin\ResearchController as AdminResearchController;
 use App\Http\Controllers\Admin\WellController as AdminWellController;
@@ -14,18 +14,19 @@ use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AtlasController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\ComparisonController;
-use App\Http\Controllers\DatasetController;
+use App\Http\Controllers\EducationController;
 use App\Http\Controllers\ExpeditionController;
 use App\Http\Controllers\FieldController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\PodcastController;
 use App\Http\Controllers\PowerPlantController;
 use App\Http\Controllers\ProjectController;
-use App\Http\Controllers\ResearchController;
 use App\Http\Controllers\ResearcherController;
 use App\Http\Controllers\WellController;
 use App\Http\Controllers\WkpController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -42,6 +43,16 @@ Route::get('/atlas', [AtlasController::class, 'index'])->name('atlas');
 // WKP Intelligence
 Route::get('/wkp', [WkpController::class, 'index'])->name('wkp.index');
 Route::get('/wkp/{slug}', [WkpController::class, 'show'])->name('wkp.show');
+Route::get('/edukasi', [EducationController::class, 'index'])->name('education.index');
+Route::get('/pltp-3d', function (Request $request) {
+    if (! str_ends_with($request->getPathInfo(), '/')) {
+        return redirect('/pltp-3d/', 301);
+    }
+
+    return response()->file(public_path('pltp-3d/index.html'), [
+        'Content-Type' => 'text/html; charset=UTF-8',
+    ]);
+})->name('pltp-3d');
 
 // Fields Explorer
 Route::get('/fields', [FieldController::class, 'index'])->name('fields.index');
@@ -55,18 +66,8 @@ Route::get('/wells/{id}', [WellController::class, 'show'])->name('wells.show');
 Route::get('/power-plants', [PowerPlantController::class, 'index'])->name('power-plants.index');
 Route::get('/power-plants/{slug}', [PowerPlantController::class, 'show'])->name('power-plants.show');
 
-// Datasets Explorer
-Route::get('/data', [DatasetController::class, 'index'])->name('data.index');
-Route::get('/data/{slug}', [DatasetController::class, 'show'])->name('data.show');
-Route::get('/data/{dataset:id}/download', [DatasetController::class, 'download'])->name('data.download');
-
-// Research & Publications Repository
-Route::get('/research', [ResearchController::class, 'index'])->name('research.index');
-Route::get('/research/{slug}', [ResearchController::class, 'show'])->name('research.show');
-
-// Geothermal Academy
-Route::get('/academy', [AcademyController::class, 'index'])->name('academy.index');
-Route::get('/academy/{academyModule:slug}', [AcademyController::class, 'show'])->name('academy.show');
+// Geothermal Podcast
+Route::get('/podcast', [PodcastController::class, 'index'])->name('podcast.index');
 
 // Nusantara Expeditions
 Route::get('/expedition', [ExpeditionController::class, 'index'])->name('expedition.index');
@@ -134,6 +135,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/fields', [AdminFieldController::class, 'index'])->name('fields.index');
     Route::get('/wells', [AdminWellController::class, 'index'])->name('wells.index');
     Route::get('/power-plants', [AdminPowerPlantController::class, 'index'])->name('power-plants.index');
+    Route::get('/media', [AdminMediaController::class, 'index'])->name('media.index');
+    Route::post('/media', [AdminMediaController::class, 'store'])->name('media.store');
+    Route::delete('/media/{slug}', [AdminMediaController::class, 'destroy'])->name('media.destroy');
     Route::get('/datasets', [AdminDatasetController::class, 'index'])->name('datasets.index');
     Route::get('/research', [AdminResearchController::class, 'index'])->name('research.index');
     Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit-logs.index');

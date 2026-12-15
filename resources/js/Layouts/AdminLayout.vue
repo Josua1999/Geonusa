@@ -13,6 +13,7 @@ const navGroups = [
       { name: 'Geothermal Fields', href: '/admin/fields', icon: 'layers' },
       { name: 'Wells & Drilling', href: '/admin/wells', icon: 'disc' },
       { name: 'Power Plants', href: '/admin/power-plants', icon: 'zap' },
+      { name: 'Pusat Media (WKP & PLTP)', href: '/admin/media', icon: 'image' },
       { name: 'Projects', href: '/admin/projects', icon: 'activity' },
     ]
   },

@@ -1,7 +1,5 @@
 <?php
 
-use App\Enums\AccessLevel;
-use App\Models\Dataset;
 use App\Models\GeothermalField;
 use App\Models\GeothermalWell;
 use App\Models\User;
@@ -49,7 +47,7 @@ test('well explorer renders with stats and drilling catalog', function () {
         ->has('wells.data')
         ->has('stats')
         ->has('wellTypes')
-        ->where('totalCount', 9)
+        ->where('totalCount', 13)
     );
 });
 
@@ -86,7 +84,7 @@ test('power plant explorer renders with installed mw and units stats', function 
         ->has('powerPlants.data')
         ->has('stats')
         ->where('stats.total_plants', 18)
-        ->where('stats.total_units', 39)
+        ->where('stats.total_units', 40)
     );
 });
 
@@ -103,77 +101,10 @@ test('power plant detail renders with generator units table', function () {
     );
 });
 
-test('data explorer renders with dataset categories and formats', function () {
-    $response = $this->get('/data');
-
-    $response->assertStatus(200);
-    $response->assertInertia(fn (Assert $page) => $page
-        ->component('Public/DataExplorer')
-        ->has('datasets.data')
-        ->has('categories')
-        ->has('formats')
-        ->where('totalCount', 4)
-    );
-});
-
-test('guest can download public dataset and increments download counter', function () {
-    $publicDataset = Dataset::where('access_level', AccessLevel::Public)->first();
-    $initialDownloads = $publicDataset->download_count;
-
-    $response = $this->get("/data/{$publicDataset->id}/download");
-
-    $response->assertStatus(200);
-    $response->assertHeader('Content-Type', 'application/json');
-
-    $publicDataset->refresh();
-    expect($publicDataset->download_count)->toBe($initialDownloads + 1);
-
-    $this->assertDatabaseHas('audit_logs', [
-        'action' => 'downloaded',
-        'auditable_type' => Dataset::class,
-        'auditable_id' => $publicDataset->id,
-    ]);
-});
-
-test('guest is blocked from downloading restricted dataset', function () {
-    $restrictedDataset = Dataset::where('access_level', AccessLevel::Restricted)->first();
-
-    $response = $this->get("/data/{$restrictedDataset->id}/download");
-
-    $response->assertStatus(403);
-});
-
-test('admin can download restricted dataset', function () {
-    $admin = User::where('role', User::ROLE_ADMIN)->first();
-    $restrictedDataset = Dataset::where('access_level', AccessLevel::Restricted)->first();
-
-    $response = $this->actingAs($admin)->get("/data/{$restrictedDataset->id}/download");
-
-    $response->assertStatus(200);
-});
-
-test('research repository renders with publications and citations', function () {
-    $response = $this->get('/research');
-
-    $response->assertStatus(200);
-    $response->assertInertia(fn (Assert $page) => $page
-        ->component('Public/Research')
-        ->has('publications.data')
-        ->has('types')
-        ->where('totalCount', 4)
-    );
-});
-
-test('research detail renders with abstract and doi', function () {
-    $response = $this->get('/research/forty-years-kamojang-vapour-dominated-field');
-
-    $response->assertStatus(200);
-    $response->assertInertia(fn (Assert $page) => $page
-        ->component('Public/ResearchDetail')
-        ->has('publication')
-        ->where('publication.slug', 'forty-years-kamojang-vapour-dominated-field')
-        ->where('publication.doi', '10.1016/j.geothermics.2021.102145')
-    );
+test('removed data and research public routes return 404', function () {
+    $this->get('/data')->assertStatus(404);
+    $this->get('/research')->assertStatus(404);
+    $this->get('/research/forty-years-kamojang-vapour-dominated-field')->assertStatus(404);
 });
 
 test('admin geospatial endpoint validates geojson geometry and bounds', function () {

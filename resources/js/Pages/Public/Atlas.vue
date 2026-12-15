@@ -267,9 +267,9 @@ const activeLayers = ref({
   manifestations: true,
   powerPlants: true,
   infrastructure: true,
-  geologicalStructures: true,
-  volcanicArcs: true,
-  activeFaults: true,
+  geologicalStructures: false,
+  volcanicArcs: false,
+  activeFaults: false,
   researchLocations: false,
   powerGrid: false,
   gridPltpConnections: true,
@@ -443,9 +443,9 @@ const applyPreset = (preset: 'all' | 'potential' | 'infrastructure' | 'geology' 
     activeLayers.value.manifestations = false
     activeLayers.value.powerPlants = true
     activeLayers.value.infrastructure = false
-    activeLayers.value.geologicalStructures = true
-    activeLayers.value.volcanicArcs = true
-    activeLayers.value.activeFaults = true
+    activeLayers.value.geologicalStructures = false
+    activeLayers.value.volcanicArcs = false
+    activeLayers.value.activeFaults = false
     activeLayers.value.researchLocations = false
     activeLayers.value.powerGrid = false
   }

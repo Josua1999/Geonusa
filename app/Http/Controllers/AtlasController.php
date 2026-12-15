@@ -111,7 +111,7 @@ class AtlasController extends Controller
         // ─── 1. WKP Boundaries & Exact PLTP / WKP Map Points ─────────────
         foreach ($wkps as $wkp) {
             $geometry = $wkp->getDecodedGeometry();
-            $media = GeothermalMediaService::getMediaForSlug($wkp->slug);
+            $media = GeothermalMediaService::resolveForWkp($wkp);
             $activePlant = $wkp->powerPlants->first();
             $installedCap = $wkp->powerPlants->sum('installed_capacity_mw');
             $plantName = $media['plant_name'] ?? ($activePlant?->name ?? null);
@@ -208,6 +208,18 @@ class AtlasController extends Controller
 
                 $gridMeta = $this->matchPltpGridIntegration($pt['gen_id'] ?? null, $ptLat, $ptLon, $pltpGridIndex);
 
+                $pointMedia = $media;
+                if ($isPltp && $ptName) {
+                    $matchedPlant = $wkp->powerPlants->first(
+                        fn ($pl) => strcasecmp((string) $pl->name, (string) $ptName) === 0
+                    );
+                    $plantSlug = $matchedPlant?->slug ?: Str::slug((string) $ptName);
+                    $plantCandidate = GeothermalMediaService::getMediaForSlug($plantSlug);
+                    if ($plantCandidate !== null && (($plantCandidate['is_custom'] ?? false) || ! ($media['is_custom'] ?? false))) {
+                        $pointMedia = $plantCandidate;
+                    }
+                }
+
                 $features[] = [
                     'type' => 'Feature',
                     'id' => $featureId,
@@ -241,9 +253,9 @@ class AtlasController extends Controller
                         'longitude' => $ptLon,
                         'has_polygon' => (bool) $geometry,
                         'bbox' => $bbox,
-                        'image_url' => $media['image_url'] ?? null,
-                        'image_caption' => $media['caption'] ?? null,
-                        'image_source' => $media['source'] ?? null,
+                        'image_url' => $pointMedia['image_url'] ?? null,
+                        'image_caption' => $pointMedia['caption'] ?? null,
+                        'image_source' => $pointMedia['source'] ?? null,
                         'power_plant_name' => $ptName,
                         'is_pltp' => $isPltp,
                         'pltp_label' => $pltpLabel,

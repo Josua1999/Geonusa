@@ -68,6 +68,9 @@ class WkpApiController extends Controller
                 'projects',
                 'researchPublications',
                 'datasets',
+                'documents',
+                'timelineEvents',
+                'spatialFeatures',
             ])
             ->first();
 

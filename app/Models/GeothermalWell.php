@@ -15,8 +15,8 @@ class GeothermalWell extends Model
     protected $fillable = [
         'wkp_id', 'field_id', 'name', 'code', 'well_type',
         'latitude', 'longitude', 'geometry', 'depth_m', 'status',
-        'spud_date', 'completion_date', 'temperature_c', 'pressure_bar',
-        'flow_rate_tph', 'description', 'data_source_id',
+        'spud_date', 'drilled_year', 'completion_date', 'temperature_c', 'pressure_bar',
+        'flow_rate_tph', 'description', 'data_source_id', 'verification_status', 'source_note',
     ];
 
     protected function casts(): array
@@ -26,6 +26,7 @@ class GeothermalWell extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'depth_m' => 'decimal:2',
+            'drilled_year' => 'integer',
             'temperature_c' => 'decimal:2',
             'pressure_bar' => 'decimal:2',
             'flow_rate_tph' => 'decimal:2',

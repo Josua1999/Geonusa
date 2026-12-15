@@ -2969,6 +2969,9 @@
       "id": "geological-structures-line",
       "type": "line",
       "source": "wkp-data",
+      "layout": {
+        "visibility": "none"
+      },
       "filter": [
         "==",
         [

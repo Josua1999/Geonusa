@@ -17,17 +17,25 @@ class CommunityProfile extends Model
         'nearby_villages',
         'administrative_context',
         'population_context',
+        'population_stats',
         'local_economic_activities',
+        'land_use_context',
         'stakeholder_relationships',
         'social_dynamics_and_issues',
         'community_engagement_mechanisms',
+        'grievance_channel',
+        'public_consultation_notes',
+        'production_bonus_notes',
         'source',
+        'verification_status',
+        'source_url',
     ];
 
     protected function casts(): array
     {
         return [
             'nearby_villages' => 'array',
+            'population_stats' => 'array',
         ];
     }
 

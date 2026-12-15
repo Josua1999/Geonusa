@@ -12,7 +12,8 @@ class PowerPlantUnit extends Model
 
     protected $fillable = [
         'power_plant_id', 'name', 'unit_number', 'capacity_mw',
-        'type', 'status', 'commercial_operation_date',
+        'type', 'owner_name', 'location_name', 'status', 'commercial_operation_date',
+        'photo_url', 'verification_status', 'source_url',
     ];
 
     protected function casts(): array
